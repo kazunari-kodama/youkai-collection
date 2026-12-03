@@ -1,0 +1,46 @@
+# 生成ログ
+
+採用候補・採用カットのツール・プロンプト・設定を記録する（指示書 2章・6章）。
+
+| 日付 | ファイル | ツール | 設定 | 状態 |
+|---|---|---|---|---|
+| 2026-12-03 | drafts/yokaiya_exterior_a.png | 自作MCP（OpenAI GPT Image / gpt-image-2.6-sunburst） | 1536x1024, quality medium | 試作 |
+| 2026-12-03 | drafts/yokaiya_exterior_b.png | 同上 | 同上 | 不採用（Aを選択） |
+| 2026-12-03 | drafts/yokaiya_exterior_a_noren1.png | 同上（edit_image、元画像はA） | 1536x1024, quality high | 暖簾ロゴ案 |
+| 2026-12-03 | drafts/yokaiya_exterior_a_noren2.png | 同上 | 同上 | 暖簾ロゴ案 |
+
+| 2026-12-03 | drafts/yokaiya_exterior_a_logo.png | noren2 を元に Pillow で合成 | 朱の紋を周囲の布で埋め、公式ロゴ（brand/logo2026_cream.png、youkaiya.jp より）を文字色 #F3B070・布の陰影付きで重ねた | 採用候補 |
+
+| 2026-12-03 | drafts/yokaiya_interior_a.png | 自作MCP（GPT Image） | 1536x1024, medium | 採用候補（外観Aと画風が揃う） |
+| 2026-12-03 | drafts/yokaiya_interior_b.png | 同上 | 同上 | 不採用 |
+| 2026-12-03 | drafts/yokaiya_night_a.png | edit_image（元：interior_a） | 同上 | 夜案 |
+| 2026-12-03 | drafts/yokaiya_night_b.png | 同上 | 同上 | 夜案（人魂が翡翠色・小妖多め） |
+| 2026-12-03 | drafts/owner_sheet_a.png | edit_image（元：代表本人の写真を切り抜いたもの） | 1536x1024, high | 店主 設定画案 |
+| 2026-12-03 | drafts/owner_sheet_b.png | 同上 | 同上 | 店主 設定画案（左上に名前枠） |
+
+| 2026-12-04 | drafts/owner_sheet_a_named.png | owner_sheet_a に Pillow で名前を合成（HG行書体・游明朝） | 「朱野 番／あけの ばん／妖怪屋 店主」＋朱の払いと角印 | **店主 採用** |
+
+| 2026-12-04 | drafts/hero_onmyoji.png | 自作MCP（GPT Image） | 1536x1024, medium, 男女並び | 主人公 試作1 |
+| 2026-12-04 | drafts/hero_kitoshi.png | 同上 | 同上 | 試作1（背景の東京タワー風の塔・鳥居は要修正） |
+| 2026-12-04 | drafts/hero_miko.png | 同上 | 同上 | 試作1 |
+| 2026-12-04 | drafts/hero_yojutsushi.png | 同上 | 同上 | 試作1 |
+| 2026-12-04 | drafts/hero_yamabushi.png | 同上 | 同上 | 試作1 |
+| 2026-12-04 | drafts/hero_jujutsushi.png | 同上 | 同上 | 試作1 |
+
+- 主人公のプロンプトは ai-visual-brief.md 3章の固定記述をもとに、男女並び（young man 左／young woman 右）・顔アップ付きで生成。
+
+- 店主の元写真は代表本人の提供（本人の希望で店主のモデルにする）。写り込んだ他人は切り落としてから使用。生成のために S3 に15分だけ置き、使用後に削除済み。
+
+暖簾の編集プロンプト（Aに対して）:
+
+```
+Keep the entire image exactly the same. Only change the dark noren curtain hanging over the shop entrance: add the shop name "妖怪屋" (three Japanese kanji: 妖 怪 屋, exactly these characters, correct strokes) dyed onto the noren as a logo, written vertically or spread one character per panel across the three panels, in bold sumi brush calligraphy style, washi-cream/off-white dyed color on the dark charcoal fabric, with a small vermilion round crest (a simple stylized hitodama / spirit flame mark) above the characters. The text should look naturally dyed into the cloth, following the folds of the fabric. No other text anywhere in the image.
+```
+
+## 妖怪屋 外観（夕暮れ）試作1 のプロンプト
+
+GPT Image はネガティブプロンプト欄がないので、除外指定を本文末尾に入れている。
+
+```
+A narrow old curio shop in a quiet modern Japanese back alley at dusk (magic hour). Wooden facade, a dark plain cloth noren curtain with no text, paper lanterns glowing warm, a cluttered display window with old masks, mirrors and wooden boxes. Power lines overhead and a vending machine glowing nearby. Faint ghostly yokai silhouettes reflected in the shop window. Style: Japanese folklore dark-pop illustration, sumi ink brush linework with varied stroke weight, cel shading with washi paper texture, ink-bleed shadows, moonlight highlights, limited palette of ink black, washi cream, vermilion, antique gold and pale moonlight yellow. Eerie yet charming, modern-day Japan, high detail, clean silhouettes. Important: absolutely no text, letters, kanji, signs, logos, signatures or watermarks anywhere. Not photorealistic, not 3D render, no gore.
+```
