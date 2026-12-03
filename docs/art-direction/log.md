@@ -27,6 +27,8 @@
 | 2026-12-04 | drafts/hero_yamabushi.png | 同上 | 同上 | 試作1 |
 | 2026-12-04 | drafts/hero_jujutsushi.png | 同上 | 同上 | 試作1 |
 
+| 2026-12-04 | drafts/ban_stand.png | edit_image（元：owner_sheet_a、S3に15分だけ置いて削除） | 1024x1536, high, 背景透過で出力された | **店主 立ち絵 採用**（frontend/assets/story/ban_stand.webp） |
+
 - 主人公のプロンプトは ai-visual-brief.md 3章の固定記述をもとに、男女並び（young man 左／young woman 右）・顔アップ付きで生成。
 
 - 店主の元写真は代表本人の提供（本人の希望で店主のモデルにする）。写り込んだ他人は切り落としてから使用。生成のために S3 に15分だけ置き、使用後に削除済み。

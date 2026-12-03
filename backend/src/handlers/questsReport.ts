@@ -1,0 +1,90 @@
+/**
+ * POST /quests/report { deviceId, quest_id }  妖怪屋に戻って依頼の完了を報告し、報酬を受け取る。
+ * 目標の達成はサーバーの記録で判定する。報酬の二重取りは status の条件付き更新で防ぐ。
+ */
+import type { APIGatewayProxyHandler } from 'aws-lambda';
+import { UpdateCommand } from '@aws-sdk/lib-dynamodb';
+import { ddb, PLAYER_PROFILE_TABLE } from '../lib/dynamodb';
+import { isValidDeviceId } from '../lib/deviceId';
+import { QUEST_BY_ID } from '../config/quests';
+import { isComplete } from '../lib/quests/logic';
+import { loadQuestRecords, QUEST_PROGRESS_TABLE } from '../lib/quests/store';
+import { computeRank } from '../lib/rank';
+
+const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
+const res = (status: number, body: unknown) => ({ statusCode: status, headers: HEADERS, body: JSON.stringify(body) });
+
+export const handler: APIGatewayProxyHandler = async (event) => {
+  let body: { deviceId?: string; quest_id?: string };
+  try { body = JSON.parse(event.body ?? ''); } catch { return res(400, { error: 'Invalid JSON' }); }
+
+  const { deviceId, quest_id } = body;
+  if (!isValidDeviceId(deviceId)) return res(400, { error: 'deviceId required' });
+  const def = quest_id ? QUEST_BY_ID[quest_id] : undefined;
+  if (!def) return res(404, { error: 'Unknown quest' });
+
+  const records = await loadQuestRecords(deviceId);
+  const rec = records.get(def.id);
+  if (!rec) return res(409, { error: 'Not accepted' });
+  if (rec.status === 'done') return res(409, { error: 'Already reported' });
+  if (!isComplete(def, rec)) return res(409, { error: 'Not complete' });
+
+  const now = new Date().toISOString();
+  try {
+    await ddb.send(new UpdateCommand({
+      TableName: QUEST_PROGRESS_TABLE,
+      Key: { deviceId, quest_id: def.id },
+      UpdateExpression: 'SET #s = :done, reported_at = :now',
+      ConditionExpression: '#s = :active',
+      ExpressionAttributeNames: { '#s': 'status' },
+      ExpressionAttributeValues: { ':done': 'done', ':active': 'active', ':now': now },
+    }));
+  } catch (e) {
+    if ((e as { name?: string }).name === 'ConditionalCheckFailedException') return res(409, { error: 'Already reported' });
+    throw e;
+  }
+
+  // 報酬: 経験値と称号
+  const { exp, title } = def.rewards;
+  const names: Record<string, string> = {};
+  const values: Record<string, unknown> = { ':gain': exp, ':now': now };
+  let setExpr = 'updated_at = :now';
+  if (title) {
+    names['#t'] = 'title';
+    values[':t'] = title;
+    values[':ts'] = new Set([title]);
+    setExpr += ', #t = :t';
+  }
+  const upd = await ddb.send(new UpdateCommand({
+    TableName: PLAYER_PROFILE_TABLE,
+    Key: { deviceId },
+    UpdateExpression: `SET ${setExpr} ADD exp :gain${title ? ', titles :ts' : ''}`,
+    ...(Object.keys(names).length ? { ExpressionAttributeNames: names } : {}),
+    ExpressionAttributeValues: values,
+    ReturnValues: 'ALL_NEW',
+  }));
+
+  const newExp  = (upd.Attributes?.exp as number | undefined) ?? exp;
+  const oldRank = (upd.Attributes?.rank as string | undefined) ?? 'C';
+  const newRank = computeRank(newExp);
+  if (newRank !== oldRank) {
+    await ddb.send(new UpdateCommand({
+      TableName: PLAYER_PROFILE_TABLE,
+      Key: { deviceId },
+      UpdateExpression: 'SET #r = :r',
+      ExpressionAttributeNames: { '#r': 'rank' },
+      ExpressionAttributeValues: { ':r': newRank },
+    }));
+  }
+
+  return res(200, {
+    ok: true,
+    quest_id: def.id,
+    exp_gained: exp,
+    exp: newExp,
+    rank: newRank,
+    rank_up: newRank !== oldRank,
+    title: title ?? null,
+    scene: def.scenes?.report ?? null,
+  });
+};

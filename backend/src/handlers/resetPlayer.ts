@@ -11,6 +11,7 @@ import {
   PLAYER_PROFILE_TABLE,
 } from '../lib/dynamodb';
 import { isValidDeviceId } from '../lib/deviceId';
+import { QUEST_PROGRESS_TABLE } from '../lib/quests/store';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
 
@@ -42,13 +43,14 @@ export const handler: APIGatewayProxyHandler = async (event) => {
     return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'deviceId required' }) };
   }
 
-  const [captures, stones, barriers, yamaStones, prayers, summons] = await Promise.all([
+  const [captures, stones, barriers, yamaStones, prayers, summons, quests] = await Promise.all([
     deleteAllByDevice(CAPTURES_TABLE,         deviceId, 'youkaiId'),
     deleteAllByDevice(KEKKAI_STONES_TABLE,    deviceId, 'stone_id'),
     deleteAllByDevice(KEKKAI_BARRIERS_TABLE,  deviceId, 'barrier_id'),
     deleteAllByDevice(YAMABUSHI_STONES_TABLE, deviceId, 'stone_id'),
     deleteAllByDevice(KITOSHI_PRAYERS_TABLE,  deviceId, 'prayer_id'),
     deleteAllByDevice(SHOUJUTSU_TABLE,        deviceId, 'shoujutsu_id'),
+    deleteAllByDevice(QUEST_PROGRESS_TABLE,   deviceId, 'quest_id'),
   ]);
 
   // プロフィール削除（ランク・経験値・職業・各スキル状態をすべて消去）
@@ -59,7 +61,7 @@ export const handler: APIGatewayProxyHandler = async (event) => {
     headers: HEADERS,
     body: JSON.stringify({
       ok: true,
-      deleted: { captures, stones, barriers, yamaStones, prayers, summons },
+      deleted: { captures, stones, barriers, yamaStones, prayers, summons, quests },
     }),
   };
 };

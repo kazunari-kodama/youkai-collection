@@ -44,6 +44,7 @@ Globals:
         NOROI_CURSES_TABLE:     !Ref NoroiCursesTable
         SHOUJUTSU_TABLE:        !Ref ShoujutsuTable
         SPAWN_CAPTURES_TABLE:   !Ref SpawnCapturesTable
+        QUEST_PROGRESS_TABLE:   !Ref QuestProgressTable
 
 Resources:
   # API Gateway
@@ -309,6 +310,27 @@ Resources:
       TimeToLiveSpecification:
         AttributeName: ttl
         Enabled: true
+
+  # QuestProgress Table (妖怪屋の依頼 — ユーザー × quest_id の受注・進み具合・報告)
+  QuestProgressTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: youkai-quest-progress
+      BillingMode: PAY_PER_REQUEST
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      AttributeDefinitions:
+        - AttributeName: deviceId
+          AttributeType: S
+        - AttributeName: quest_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: deviceId
+          KeyType: HASH
+        - AttributeName: quest_id
+          KeyType: RANGE
 
   # Aragami Table (呪術師 魂振)
   AragamiTable:
@@ -589,6 +611,9 @@ Resources:
               Action:
                 - dynamodb:GetItem
               Resource: !GetAtt NoroiCursesTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:Query, dynamodb:UpdateItem]
+              Resource: !GetAtt QuestProgressTable.Arn
       Events:
         Api:
           Type: Api
@@ -637,6 +662,93 @@ Resources:
             Path: /spawns
             Method: GET
 
+  # Lambda: GET /quests
+  QuestsListFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        Sourcemap: false
+        EntryPoints: [src/handlers/questsList.ts]
+    Properties:
+      CodeUri: ../backend/
+      Handler: src/handlers/questsList.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:Query]
+              Resource: !GetAtt QuestProgressTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
+              Resource: !GetAtt PlayerProfileTable.Arn
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            RestApiId: !Ref YokaiApi
+            Path: /quests
+            Method: GET
+
+  # Lambda: POST /quests/accept
+  QuestsAcceptFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        Sourcemap: false
+        EntryPoints: [src/handlers/questsAccept.ts]
+    Properties:
+      CodeUri: ../backend/
+      Handler: src/handlers/questsAccept.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:Query, dynamodb:PutItem]
+              Resource: !GetAtt QuestProgressTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
+              Resource: !GetAtt PlayerProfileTable.Arn
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            RestApiId: !Ref YokaiApi
+            Path: /quests/accept
+            Method: POST
+
+  # Lambda: POST /quests/report
+  QuestsReportFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        Sourcemap: false
+        EntryPoints: [src/handlers/questsReport.ts]
+    Properties:
+      CodeUri: ../backend/
+      Handler: src/handlers/questsReport.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:Query, dynamodb:UpdateItem]
+              Resource: !GetAtt QuestProgressTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:UpdateItem]
+              Resource: !GetAtt PlayerProfileTable.Arn
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            RestApiId: !Ref YokaiApi
+            Path: /quests/report
+            Method: POST
+
   # Lambda: DELETE /player/reset (職業選び直し: 全進捗リセット)
   ResetPlayerFunction:
     Type: AWS::Serverless::Function
@@ -661,6 +773,7 @@ Resources:
                 - !GetAtt YamabushiStonesTable.Arn
                 - !GetAtt KitoshiPrayersTable.Arn
                 - !GetAtt ShoujutsuTable.Arn
+                - !GetAtt QuestProgressTable.Arn
             - Effect: Allow
               Action: [dynamodb:DeleteItem]
               Resource: !GetAtt PlayerProfileTable.Arn

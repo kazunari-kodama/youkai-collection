@@ -12,6 +12,8 @@ import { SPAWN_CONFIG } from '../config/spawn';
 import type { YokaiDBItem } from '../types/youkai';
 import { YOURYOKU_RANKS, JUTSU_COST, rankBeatsYouryoku, NOROI_EFFECT_HOURS } from '../types/skill';
 import { isValidDeviceId } from '../lib/deviceId';
+import { computeRank } from '../lib/rank';
+import { recordQuestEvent } from '../lib/quests/store';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
 
@@ -58,8 +60,38 @@ export const handler: APIGatewayProxyHandler = async (event) => {
   try { body = JSON.parse(event.body ?? ''); }
   catch { return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'Invalid JSON' }) }; }
 
-  if (body.spawn_id !== undefined) return captureComputed(body);
+  const computed = body.spawn_id !== undefined;
+  const result = computed ? await captureComputed(body) : await captureFixed(body);
+  return withQuestProgress(body, computed, result);
+};
 
+/**
+ * 封印・契約が成立したら、受注中の依頼の進み具合に反映し、進んだ依頼の ID を応答に添える。
+ * 依頼の記録に失敗しても、封印・契約そのものは成功として返す。
+ */
+async function withQuestProgress(
+  body: CaptureRequest, computed: boolean, result: APIGatewayProxyResult,
+): Promise<APIGatewayProxyResult> {
+  if (result.statusCode !== 200) return result;
+  const r = JSON.parse(result.body) as Record<string, unknown>;
+  const done = r.success === true && (r.sealed === true || r.already_in_zukan === true);
+  if (!done) return result;
+
+  const action = (r.actionType === 'bond' || body.actionType === 'bond') ? 'bond' : 'seal';
+  try {
+    const advanced = await recordQuestEvent(body.deviceId, {
+      type: 'capture', computed, action,
+      youryoku: typeof r.youryoku === 'number' ? r.youryoku : 1,
+    });
+    if (advanced.length === 0) return result;
+    return { ...result, body: JSON.stringify({ ...r, quests_advanced: advanced }) };
+  } catch (e) {
+    console.error('quest progress failed', e);
+    return result;
+  }
+}
+
+async function captureFixed(body: CaptureRequest): Promise<APIGatewayProxyResult> {
   const { deviceId, youkaiId, userLat, userLon } = body;
   if (!isValidDeviceId(deviceId) || !youkaiId || userLat == null || userLon == null) {
     return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'Missing fields' }) };
@@ -92,7 +124,7 @@ export const handler: APIGatewayProxyHandler = async (event) => {
     rallyKey:   body.rallyKey,
     debug:      body.debug,
   });
-};
+}
 
 // ---- 計算配置の捕獲 --------------------------------------------------------
 
@@ -416,13 +448,6 @@ async function applyCapture(ctx: CaptureContext): Promise<APIGatewayProxyResult>
     curse_applied: curseApplied || undefined,
   })};
 };
-
-function computeRank(exp: number): string {
-  if (exp >= 2000) return 'S';
-  if (exp >= 500)  return 'A';
-  if (exp >= 100)  return 'B';
-  return 'C';
-}
 
 async function updatePlayerProfile(deviceId: string, faction: Faction, expGain: number, jobOverride?: string) {
   const job = jobOverride ?? (faction === 'supernatural' ? 'jujutsushi' : 'onmyoji');

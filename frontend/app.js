@@ -705,6 +705,10 @@ async function confirmCapture() {
 
   const isRally   = !!detail.rally_key;
   const resData   = result.data ?? {};
+  // 妖怪屋の依頼が進んだら、封印の結果を見せたあとで知らせる
+  if (resData.quests_advanced?.length && typeof onQuestsAdvanced === 'function') {
+    setTimeout(() => onQuestsAdvanced(resData.quests_advanced), 2400);
+  }
 
   if (spawn) {
     _removeComputedSpawn(spawn.spawn_id);
@@ -1321,11 +1325,13 @@ function setStatus(msg) {
   document.getElementById('status-bar').textContent = msg;
 }
 
-function showToast(msg) {
+let _toastTimer = null;
+function showToast(msg, durationMs = 2200) {
   const t = document.getElementById('toast');
   t.textContent = msg;
   t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2200);
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => t.classList.remove('show'), durationMs);
 }
 
 function toggleDebug() {
@@ -1523,6 +1529,8 @@ function confirmRole() {
   updateFactionHUD();
   _initSkillUI();
   showToast(`${ROLE_INFO[role].kanji}の道を歩む`);
+  // 初めてなら、妖怪屋の店主との出会いの場面へ
+  if (typeof storyOnRoleReady === 'function') storyOnRoleReady();
 }
 
 function retakeQuiz() {
@@ -1687,7 +1695,10 @@ async function dismissIntro() {
       await restoreRallyFromStorage();
     });
     if (!currentRole) showRoleQuiz();
-    else _syncJobToBackend(currentRole, currentFaction);
+    else {
+      _syncJobToBackend(currentRole, currentFaction);
+      if (typeof storyOnRoleReady === 'function') storyOnRoleReady();
+    }
     refreshGlobalStats();
     setInterval(refreshGlobalStats, 5 * 60 * 1000);
   }, 600);
