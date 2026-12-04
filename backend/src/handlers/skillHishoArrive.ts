@@ -9,6 +9,7 @@ import {
 import { isInsideAnyBarrier } from '../lib/geometry';
 import type { YokaiDBItem } from '../types/youkai';
 import { isValidDeviceId } from '../lib/deviceId';
+import { guarded } from '../lib/ownerGuard';
 
 const HEADERS = {
   'Content-Type': 'application/json',
@@ -19,7 +20,7 @@ const EXP_GAIN_TRIAL   = 5;   // 試行成功（進捗加算）
 const EXP_GAIN_SEALED  = 15;  // 封印完了
 const EXP_GAIN_MISS    = 2;   // 試行失敗
 
-export const handler: APIGatewayProxyHandler = async (event) => {
+const _handler: APIGatewayProxyHandler = async (event) => {
   let body: { deviceId?: string; shikigamiId?: string };
   try {
     body = JSON.parse(event.body ?? '');
@@ -210,3 +211,6 @@ function _addExp(deviceId: string, gain: number, now: string) {
     ExpressionAttributeValues: { ':gain': gain, ':now': now },
   })).catch((e) => console.error('exp update failed', e));
 }
+
+// アカウント連携した記録は、持ち主のログインが無いと読み書きできない（lib/ownerGuard.ts）
+export const handler = guarded(_handler);

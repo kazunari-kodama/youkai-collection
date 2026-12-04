@@ -163,8 +163,31 @@ let map, playerMarker, rangeCircle;
 let youkaiMarkers = {};  // id -> { marker, data }
 
 // --- API helpers --------------------------------------------
+// アカウント連携した記録は、ログインの証（ID トークン）が無いとサーバーが受け付けない（なりすまし対策）。
+// ログインしているときは、すべての通信にトークンを添える
+async function _authHeaders() {
+  let has = false;
+  try { has = !!localStorage.getItem('ac_refresh_token') || !!localStorage.getItem('ac_id_token'); } catch { /* 無視 */ }
+  if (!has) return {};
+  const t = await _adminIdToken();
+  return t ? { Authorization: `Bearer ${t}` } : {};
+}
+
+let _ownerAuthNotified = false;
+function _onOwnerAuthRequired() {
+  if (_ownerAuthNotified) return;
+  _ownerAuthNotified = true;
+  showNotice({
+    title: 'ロ グ イ ン が 必 要',
+    body: 'この記録はアカウントに保存されています。\n続けて遊ぶには、もう一度ログインしてください。',
+    actionLabel: 'ロ グ イ ン',
+    onAction: () => { location.href = 'academic.html?from=game'; },
+  });
+}
+
 async function apiGet(path) {
-  const res = await fetch(API_BASE_URL + path);
+  const res = await fetch(API_BASE_URL + path, { headers: await _authHeaders() });
+  if (res.status === 401) _onOwnerAuthRequired();
   if (!res.ok) throw new Error(`${res.status}`);
   return res.json();
 }
@@ -176,9 +199,10 @@ async function _apiSend(method, path, body) {
   try {
     const res = await fetch(API_BASE_URL + path, {
       method,
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(await _authHeaders()) },
       body: JSON.stringify(payload),
     });
+    if (res.status === 401) _onOwnerAuthRequired();
     const data = await res.json().catch(() => ({}));
     // スキルの通信が通ったら、そのスキル専用の演出を出す（どのスキルでも漏れなく出るよう、ここで一括で）
     if (res.ok && typeof playSkillFlashForPath === 'function') playSkillFlashForPath(path);
@@ -1375,6 +1399,7 @@ async function clearCollection() {
   if (!confirm('図鑑データをすべてクリアしますか？\n（この操作はサーバーのデータも削除します）')) return;
   try {
     const res = await fetch(`${API_BASE_URL}/collection?deviceId=${encodeURIComponent(DEVICE_ID)}`, {
+      headers: await _authHeaders(),
       method: 'DELETE',
     });
     if (!res.ok) throw new Error(await res.text());
@@ -1624,7 +1649,7 @@ function handleBadgeClick() {
 async function _resetAllProgressAndReselect() {
   showToast('これまでの記録を消去しています…');
   try {
-    const res = await fetch(`${API_BASE_URL}/player/reset?deviceId=${encodeURIComponent(DEVICE_ID)}`, { method: 'DELETE' });
+    const res = await fetch(`${API_BASE_URL}/player/reset?deviceId=${encodeURIComponent(DEVICE_ID)}`, { method: 'DELETE', headers: await _authHeaders() });
     if (!res.ok) throw new Error(await res.text());
   } catch (e) {
     showToast('リセットに失敗しました: ' + e.message);

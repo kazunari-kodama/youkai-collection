@@ -8,6 +8,7 @@ import { getParam } from '../lib/ssm';
 import { isValidDeviceId } from '../lib/deviceId';
 import { EVENT_BY_ID } from '../config/events';
 import { grantPurchase } from '../lib/events/store';
+import { guarded } from '../lib/ownerGuard';
 
 const cognito = new CognitoIdentityProviderClient({});
 
@@ -21,7 +22,7 @@ const PREMIUM_GROUP = 'premium';
  *  - 催しの解放（metadata.kind = 'event'）… 端末に解放を付け、復元コードを発行する
  *  - それ以外（買い切り）… 該当ユーザーを Cognito premium グループへ追加する
  */
-export const handler: APIGatewayProxyHandler = async (event) => {
+const _handler: APIGatewayProxyHandler = async (event) => {
   const sig =
     event.headers['Stripe-Signature'] ?? event.headers['stripe-signature'];
   if (!sig || !event.body) {
@@ -88,3 +89,6 @@ export const handler: APIGatewayProxyHandler = async (event) => {
 
   return { statusCode: 200, body: 'ok' };
 };
+
+// アカウント連携した記録は、持ち主のログインが無いと読み書きできない（lib/ownerGuard.ts）
+export const handler = guarded(_handler);

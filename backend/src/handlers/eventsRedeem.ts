@@ -6,13 +6,14 @@ import type { APIGatewayProxyHandler } from 'aws-lambda';
 import { isValidDeviceId } from '../lib/deviceId';
 import { isPurchasable, normalizeCode } from '../lib/events/logic';
 import { deviceIsTester, redeemCode } from '../lib/events/store';
+import { guarded } from '../lib/ownerGuard';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
 const res = (status: number, body: unknown) => ({ statusCode: status, headers: HEADERS, body: JSON.stringify(body) });
 
 const STATUS = { NOT_FOUND: 404, CLOSED: 403, TRANSFER_LIMIT: 409, RETRY: 409 } as const;
 
-export const handler: APIGatewayProxyHandler = async (event) => {
+const _handler: APIGatewayProxyHandler = async (event) => {
   let body: { deviceId?: string; code?: string };
   try { body = JSON.parse(event.body ?? ''); } catch { return res(400, { error: 'Invalid JSON' }); }
 
@@ -25,3 +26,6 @@ export const handler: APIGatewayProxyHandler = async (event) => {
   if (!r.ok) return res(STATUS[r.error], { error: r.error });
   return res(200, { ok: true, event_id: r.eventId, transferred: r.transferred });
 };
+
+// アカウント連携した記録は、持ち主のログインが無いと読み書きできない（lib/ownerGuard.ts）
+export const handler = guarded(_handler);

@@ -5,6 +5,7 @@ import { ddb, PLAYER_PROFILE_TABLE, KITOSHI_PRAYERS_TABLE } from '../lib/dynamod
 import { deductJutsu } from '../lib/jutsuriyoku';
 import { JUTSU_COST, RANK_KITOSHI_PRAYER_LIMIT, PRAYER_DURATION_HOURS } from '../types/skill';
 import { isValidDeviceId } from '../lib/deviceId';
+import { guarded } from '../lib/ownerGuard';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
 
@@ -14,7 +15,7 @@ interface PlacePrayerRequest {
   userLon:  number;
 }
 
-export const handler: APIGatewayProxyHandler = async (event) => {
+const _handler: APIGatewayProxyHandler = async (event) => {
   let body: PlacePrayerRequest;
   try { body = JSON.parse(event.body ?? ''); }
   catch { return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'Invalid JSON' }) }; }
@@ -85,3 +86,6 @@ export const handler: APIGatewayProxyHandler = async (event) => {
     }),
   };
 };
+
+// アカウント連携した記録は、持ち主のログインが無いと読み書きできない（lib/ownerGuard.ts）
+export const handler = guarded(_handler);

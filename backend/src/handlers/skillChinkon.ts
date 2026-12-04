@@ -6,12 +6,13 @@ import { deductJutsu } from '../lib/jutsuriyoku';
 import { JUTSU_COST, YOURYOKU_RANKS, rankMeetsYouryoku } from '../types/skill';
 import type { YokaiDBItem } from '../types/youkai';
 import { isValidDeviceId } from '../lib/deviceId';
+import { guarded } from '../lib/ownerGuard';
 
 const CAPTURE_RADIUS_M = 13;
 const CHINKON_EXP      = 20;
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
 
-export const handler: APIGatewayProxyHandler = async (event) => {
+const _handler: APIGatewayProxyHandler = async (event) => {
   let body: { deviceId?: string; youkaiId?: string; userLat?: number; userLon?: number };
   try { body = JSON.parse(event.body ?? ''); }
   catch { return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'Invalid JSON' }) }; }
@@ -119,3 +120,6 @@ export const handler: APIGatewayProxyHandler = async (event) => {
     }),
   };
 };
+
+// アカウント連携した記録は、持ち主のログインが無いと読み書きできない（lib/ownerGuard.ts）
+export const handler = guarded(_handler);

@@ -10,6 +10,7 @@ import {
   SHOUJUTSU_RANGE_M_PER_OWN,
 } from '../types/skill';
 import { isValidDeviceId } from '../lib/deviceId';
+import { guarded } from '../lib/ownerGuard';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
 
@@ -21,7 +22,7 @@ interface LaunchRequest {
   userLon:           number;
 }
 
-export const handler: APIGatewayProxyHandler = async (event) => {
+const _handler: APIGatewayProxyHandler = async (event) => {
   let body: LaunchRequest;
   try { body = JSON.parse(event.body ?? ''); }
   catch { return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'Invalid JSON' }) }; }
@@ -140,3 +141,6 @@ export const handler: APIGatewayProxyHandler = async (event) => {
     }),
   };
 };
+
+// アカウント連携した記録は、持ち主のログインが無いと読み書きできない（lib/ownerGuard.ts）
+export const handler = guarded(_handler);

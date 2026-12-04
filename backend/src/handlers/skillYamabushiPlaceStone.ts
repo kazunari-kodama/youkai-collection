@@ -5,6 +5,7 @@ import { ddb, PLAYER_PROFILE_TABLE, YAMABUSHI_STONES_TABLE } from '../lib/dynamo
 import { deductJutsu } from '../lib/jutsuriyoku';
 import { JUTSU_COST } from '../types/skill';
 import { isValidDeviceId } from '../lib/deviceId';
+import { guarded } from '../lib/ownerGuard';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
 
@@ -15,7 +16,7 @@ interface PlaceStoneRequest {
   message?: string;
 }
 
-export const handler: APIGatewayProxyHandler = async (event) => {
+const _handler: APIGatewayProxyHandler = async (event) => {
   let body: PlaceStoneRequest;
   try { body = JSON.parse(event.body ?? ''); }
   catch { return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'Invalid JSON' }) }; }
@@ -62,3 +63,6 @@ export const handler: APIGatewayProxyHandler = async (event) => {
     }),
   };
 };
+
+// アカウント連携した記録は、持ち主のログインが無いと読み書きできない（lib/ownerGuard.ts）
+export const handler = guarded(_handler);

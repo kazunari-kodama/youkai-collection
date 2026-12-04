@@ -4,6 +4,7 @@ import { ddb, CAPTURES_TABLE, PLAYER_PROFILE_TABLE, NOROI_CURSES_TABLE } from '.
 import { deductJutsu } from '../lib/jutsuriyoku';
 import { JUTSU_COST, NOROI_DURATION_DAYS } from '../types/skill';
 import { isValidDeviceId } from '../lib/deviceId';
+import { guarded } from '../lib/ownerGuard';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
 
@@ -12,7 +13,7 @@ interface NoroiRequest {
   youkaiId: string;
 }
 
-export const handler: APIGatewayProxyHandler = async (event) => {
+const _handler: APIGatewayProxyHandler = async (event) => {
   let body: NoroiRequest;
   try { body = JSON.parse(event.body ?? ''); }
   catch { return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'Invalid JSON' }) }; }
@@ -74,3 +75,6 @@ export const handler: APIGatewayProxyHandler = async (event) => {
     }),
   };
 };
+
+// アカウント連携した記録は、持ち主のログインが無いと読み書きできない（lib/ownerGuard.ts）
+export const handler = guarded(_handler);

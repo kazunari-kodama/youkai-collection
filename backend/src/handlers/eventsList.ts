@@ -7,10 +7,11 @@ import { isValidDeviceId } from '../lib/deviceId';
 import { EVENTS, eventPhase } from '../config/events';
 import { finaleUnlocked, formatCode, isPlayable, isPurchasable } from '../lib/events/logic';
 import { deviceIsTester, loadEventProgress, loadEventYokaiIds, loadPasses } from '../lib/events/store';
+import { guarded } from '../lib/ownerGuard';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
 
-export const handler: APIGatewayProxyHandler = async (event) => {
+const _handler: APIGatewayProxyHandler = async (event) => {
   const deviceId = event.queryStringParameters?.deviceId;
   if (!isValidDeviceId(deviceId)) {
     return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'deviceId required' }) };
@@ -59,3 +60,6 @@ export const handler: APIGatewayProxyHandler = async (event) => {
   }
   return { statusCode: 200, headers: HEADERS, body: JSON.stringify({ events: out }) };
 };
+
+// アカウント連携した記録は、持ち主のログインが無いと読み書きできない（lib/ownerGuard.ts）
+export const handler = guarded(_handler);

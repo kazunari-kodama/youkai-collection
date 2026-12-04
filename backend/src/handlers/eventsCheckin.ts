@@ -7,11 +7,12 @@ import { isValidDeviceId } from '../lib/deviceId';
 import { EVENT_BY_ID } from '../config/events';
 import { checkSpot, isPlayable } from '../lib/events/logic';
 import { addVisited, deviceIsTester, getPass } from '../lib/events/store';
+import { guarded } from '../lib/ownerGuard';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
 const res = (status: number, body: unknown) => ({ statusCode: status, headers: HEADERS, body: JSON.stringify(body) });
 
-export const handler: APIGatewayProxyHandler = async (event) => {
+const _handler: APIGatewayProxyHandler = async (event) => {
   let body: { deviceId?: string; event_id?: string; spot_id?: string; lat?: number; lng?: number };
   try { body = JSON.parse(event.body ?? ''); } catch { return res(400, { error: 'Invalid JSON' }); }
 
@@ -32,3 +33,6 @@ export const handler: APIGatewayProxyHandler = async (event) => {
   const first = await addVisited(deviceId, def.id, spot.id);
   return res(200, { ok: true, first, spot_id: spot.id, scene: spot.scene ?? null });
 };
+
+// アカウント連携した記録は、持ち主のログインが無いと読み書きできない（lib/ownerGuard.ts）
+export const handler = guarded(_handler);

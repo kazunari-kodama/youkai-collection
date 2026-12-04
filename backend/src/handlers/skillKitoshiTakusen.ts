@@ -5,6 +5,7 @@ import { deductJutsu } from '../lib/jutsuriyoku';
 import { distanceMeters } from '../lib/distance';
 import { JUTSU_COST } from '../types/skill';
 import { isValidDeviceId } from '../lib/deviceId';
+import { guarded } from '../lib/ownerGuard';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
 const TAKUSEN_RADIUS_M   = 10_000;
@@ -16,7 +17,7 @@ interface TakusenRequest {
   userLon:  number;
 }
 
-export const handler: APIGatewayProxyHandler = async (event) => {
+const _handler: APIGatewayProxyHandler = async (event) => {
   let body: TakusenRequest;
   try { body = JSON.parse(event.body ?? ''); }
   catch { return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'Invalid JSON' }) }; }
@@ -109,3 +110,6 @@ export const handler: APIGatewayProxyHandler = async (event) => {
     }),
   };
 };
+
+// アカウント連携した記録は、持ち主のログインが無いと読み書きできない（lib/ownerGuard.ts）
+export const handler = guarded(_handler);

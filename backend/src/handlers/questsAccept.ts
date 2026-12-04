@@ -9,11 +9,12 @@ import { isValidDeviceId } from '../lib/deviceId';
 import { QUEST_BY_ID } from '../config/quests';
 import { evaluateQuest, isVisible, toQuestView } from '../lib/quests/logic';
 import { loadPlayerSnapshot, loadQuestRecords, QUEST_PROGRESS_TABLE } from '../lib/quests/store';
+import { guarded } from '../lib/ownerGuard';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
 const res = (status: number, body: unknown) => ({ statusCode: status, headers: HEADERS, body: JSON.stringify(body) });
 
-export const handler: APIGatewayProxyHandler = async (event) => {
+const _handler: APIGatewayProxyHandler = async (event) => {
   let body: { deviceId?: string; quest_id?: string };
   try { body = JSON.parse(event.body ?? ''); } catch { return res(400, { error: 'Invalid JSON' }); }
 
@@ -50,3 +51,6 @@ export const handler: APIGatewayProxyHandler = async (event) => {
   records.set(def.id, item);
   return res(200, { ok: true, quest: toQuestView(def, player, records) });
 };
+
+// アカウント連携した記録は、持ち主のログインが無いと読み書きできない（lib/ownerGuard.ts）
+export const handler = guarded(_handler);

@@ -6,6 +6,7 @@ import { ddb, YOUKAI_TABLE, CAPTURES_TABLE, PLAYER_PROFILE_TABLE } from '../lib/
 import { distanceMeters } from '../lib/distance';
 import type { YokaiDBItem } from '../types/youkai';
 import { isValidDeviceId } from '../lib/deviceId';
+import { guarded } from '../lib/ownerGuard';
 
 const DOKAISHU_RANGE_M = 50;
 const EXP_GAIN = 5;
@@ -15,7 +16,7 @@ const HEADERS = {
   'Access-Control-Allow-Origin': '*',
 };
 
-export const handler: APIGatewayProxyHandler = async (event) => {
+const _handler: APIGatewayProxyHandler = async (event) => {
   let body: { deviceId?: string; youkaiId?: string; userLat?: number; userLon?: number; debug?: boolean };
   try {
     body = JSON.parse(event.body ?? '');
@@ -120,3 +121,6 @@ export const handler: APIGatewayProxyHandler = async (event) => {
     }),
   };
 };
+
+// アカウント連携した記録は、持ち主のログインが無いと読み書きできない（lib/ownerGuard.ts）
+export const handler = guarded(_handler);

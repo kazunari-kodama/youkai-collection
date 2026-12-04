@@ -5,6 +5,7 @@ import { isValidDeviceId } from '../lib/deviceId';
 import { EVENT_BY_RALLY } from '../config/events';
 import { finaleUnlocked } from '../lib/events/logic';
 import { getPass, loadCollected } from '../lib/events/store';
+import { guarded } from '../lib/ownerGuard';
 
 const HEADERS = {
   'Content-Type': 'application/json',
@@ -16,7 +17,7 @@ const HEADERS = {
  * 催し（config/events.ts）のラリーは、解放した端末にだけ返す。
  * 結びの妖怪は、ほかの限定妖怪をすべて集めるまで一覧に出さない（集めたら座標なしで返し、フロントが現在地の近くに出す）。
  */
-export const handler: APIGatewayProxyHandler = async (event) => {
+const _handler: APIGatewayProxyHandler = async (event) => {
   const key = event.queryStringParameters?.key;
   const deviceId = event.queryStringParameters?.deviceId;
   if (!key) {
@@ -75,3 +76,6 @@ export const handler: APIGatewayProxyHandler = async (event) => {
     }),
   };
 };
+
+// アカウント連携した記録は、持ち主のログインが無いと読み書きできない（lib/ownerGuard.ts）
+export const handler = guarded(_handler);

@@ -3,6 +3,7 @@ import { ScanCommand } from '@aws-sdk/lib-dynamodb';
 import { ddb, YAMABUSHI_STONES_TABLE } from '../lib/dynamodb';
 import { isValidDeviceId } from '../lib/deviceId';
 import { encodeOwnerRef } from '../lib/ownerRef';
+import { guarded } from '../lib/ownerGuard';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
 
@@ -11,7 +12,7 @@ const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Orig
  * 全員の石積みを返す。持ち主やいいねした人の端末IDは返さない（端末IDは実質的な本人確認のため）。
  * 代わりに持ち主の不透明な参照 owner_ref と、閲覧者から見た is_own / liked_by_me を返す。
  */
-export const handler: APIGatewayProxyHandler = async (event) => {
+const _handler: APIGatewayProxyHandler = async (event) => {
   const viewer = event.queryStringParameters?.deviceId;
   const me = isValidDeviceId(viewer) ? viewer : null;
 
@@ -42,3 +43,6 @@ export const handler: APIGatewayProxyHandler = async (event) => {
     body: JSON.stringify({ stones }),
   };
 };
+
+// アカウント連携した記録は、持ち主のログインが無いと読み書きできない（lib/ownerGuard.ts）
+export const handler = guarded(_handler);

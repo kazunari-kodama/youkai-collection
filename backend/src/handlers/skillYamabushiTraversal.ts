@@ -2,12 +2,13 @@ import type { APIGatewayProxyHandler } from 'aws-lambda';
 import { GetCommand, QueryCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import { ddb, PLAYER_PROFILE_TABLE, CAPTURES_TABLE, YOUKAI_TABLE, scanAll } from '../lib/dynamodb';
 import { isValidDeviceId } from '../lib/deviceId';
+import { guarded } from '../lib/ownerGuard';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
 const BONUS_PER_20PCT = 1;
 const BONUS_MAX       = 5;
 
-export const handler: APIGatewayProxyHandler = async (event) => {
+const _handler: APIGatewayProxyHandler = async (event) => {
   const deviceId = event.queryStringParameters?.deviceId;
   if (!isValidDeviceId(deviceId)) {
     return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'Missing deviceId' }) };
@@ -84,3 +85,6 @@ export const handler: APIGatewayProxyHandler = async (event) => {
     body: JSON.stringify({ prefectures, overall_pct: overallPct, bonus }),
   };
 };
+
+// アカウント連携した記録は、持ち主のログインが無いと読み書きできない（lib/ownerGuard.ts）
+export const handler = guarded(_handler);

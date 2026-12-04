@@ -5,6 +5,7 @@ import { GetCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import { ddb, YOUKAI_TABLE, CAPTURES_TABLE, PLAYER_PROFILE_TABLE } from '../lib/dynamodb';
 import type { YokaiDBItem } from '../types/youkai';
 import { isValidDeviceId } from '../lib/deviceId';
+import { guarded } from '../lib/ownerGuard';
 
 const EXP_GAIN = 15;
 
@@ -13,7 +14,7 @@ const HEADERS = {
   'Access-Control-Allow-Origin': '*',
 };
 
-export const handler: APIGatewayProxyHandler = async (event) => {
+const _handler: APIGatewayProxyHandler = async (event) => {
   let body: { deviceId?: string; youkaiId?: string; debug?: boolean };
   try {
     body = JSON.parse(event.body ?? '');
@@ -91,3 +92,6 @@ export const handler: APIGatewayProxyHandler = async (event) => {
     body: JSON.stringify({ name, kana, notes, appearance, exp_gained: EXP_GAIN }),
   };
 };
+
+// アカウント連携した記録は、持ち主のログインが無いと読み書きできない（lib/ownerGuard.ts）
+export const handler = guarded(_handler);

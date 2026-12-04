@@ -6,10 +6,11 @@ import { isValidDeviceId } from '../lib/deviceId';
 import { QUESTS, QUEST_BY_ID } from '../config/quests';
 import { activeLimit, countActive, isVisible, toQuestView } from '../lib/quests/logic';
 import { loadPlayerSnapshot, loadQuestRecords } from '../lib/quests/store';
+import { guarded } from '../lib/ownerGuard';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
 
-export const handler: APIGatewayProxyHandler = async (event) => {
+const _handler: APIGatewayProxyHandler = async (event) => {
   const deviceId = event.queryStringParameters?.deviceId;
   if (!isValidDeviceId(deviceId)) {
     return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'deviceId required' }) };
@@ -57,3 +58,6 @@ export const handler: APIGatewayProxyHandler = async (event) => {
     }),
   };
 };
+
+// アカウント連携した記録は、持ち主のログインが無いと読み書きできない（lib/ownerGuard.ts）
+export const handler = guarded(_handler);

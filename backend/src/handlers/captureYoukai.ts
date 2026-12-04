@@ -17,6 +17,7 @@ import { recordQuestEvent } from '../lib/quests/store';
 import { EVENT_BY_RALLY } from '../config/events';
 import { finaleUnlocked, insideArea, isPlayable } from '../lib/events/logic';
 import { deviceIsTester, getPass, loadCollected, loadEventYokaiIds } from '../lib/events/store';
+import { guarded } from '../lib/ownerGuard';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
 
@@ -58,7 +59,7 @@ interface CaptureContext {
   singleAttempt?: boolean;
 }
 
-export const handler: APIGatewayProxyHandler = async (event) => {
+const _handler: APIGatewayProxyHandler = async (event) => {
   let body: CaptureRequest;
   try { body = JSON.parse(event.body ?? ''); }
   catch { return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'Invalid JSON' }) }; }
@@ -534,3 +535,6 @@ async function updatePlayerProfile(deviceId: string, faction: Faction, expGain: 
     }));
   }
 }
+
+// アカウント連携した記録は、持ち主のログインが無いと読み書きできない（lib/ownerGuard.ts）
+export const handler = guarded(_handler);

@@ -3,6 +3,7 @@ import { ScanCommand } from '@aws-sdk/lib-dynamodb';
 import { ddb, KITOSHI_PRAYERS_TABLE } from '../lib/dynamodb';
 import { isValidDeviceId } from '../lib/deviceId';
 import { encodeOwnerRef } from '../lib/ownerRef';
+import { guarded } from '../lib/ownerGuard';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
 
@@ -10,7 +11,7 @@ const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Orig
  * GET /skill/kitoshi/prayers?deviceId=
  * 有効な祈りを返す。持ち主の端末IDは返さず、owner_ref（受け取り API に渡す不透明な参照）と is_own を返す。
  */
-export const handler: APIGatewayProxyHandler = async (event) => {
+const _handler: APIGatewayProxyHandler = async (event) => {
   const viewer = event.queryStringParameters?.deviceId;
   const me = isValidDeviceId(viewer) ? viewer : null;
 
@@ -37,3 +38,6 @@ export const handler: APIGatewayProxyHandler = async (event) => {
     body: JSON.stringify({ prayers }),
   };
 };
+
+// アカウント連携した記録は、持ち主のログインが無いと読み書きできない（lib/ownerGuard.ts）
+export const handler = guarded(_handler);

@@ -8,11 +8,12 @@ import { ddb, PLAYER_PROFILE_TABLE } from '../lib/dynamodb';
 import { isValidDeviceId } from '../lib/deviceId';
 import { QUEST_BY_ID } from '../config/quests';
 import { loadQuestRecords } from '../lib/quests/store';
+import { guarded } from '../lib/ownerGuard';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
 const res = (status: number, body: unknown) => ({ statusCode: status, headers: HEADERS, body: JSON.stringify(body) });
 
-export const handler: APIGatewayProxyHandler = async (event) => {
+const _handler: APIGatewayProxyHandler = async (event) => {
   let body: { deviceId?: string; title?: string };
   try { body = JSON.parse(event.body ?? ''); } catch { return res(400, { error: 'Invalid JSON' }); }
   const { deviceId } = body;
@@ -41,3 +42,6 @@ export const handler: APIGatewayProxyHandler = async (event) => {
   }));
   return res(200, { ok: true, title });
 };
+
+// アカウント連携した記録は、持ち主のログインが無いと読み書きできない（lib/ownerGuard.ts）
+export const handler = guarded(_handler);

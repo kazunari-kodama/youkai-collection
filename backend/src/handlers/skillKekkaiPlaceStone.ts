@@ -12,6 +12,7 @@ import {
   KekkaiBarrierDBItem,
 } from '../types/skill';
 import { isValidDeviceId } from '../lib/deviceId';
+import { guarded } from '../lib/ownerGuard';
 
 const HEADERS = {
   'Content-Type': 'application/json',
@@ -31,7 +32,7 @@ function triangleAreaM2(
   return Math.abs((bx - ax) * (cy - ay) - (cx - ax) * (by - ay)) / 2;
 }
 
-export const handler: APIGatewayProxyHandler = async (event) => {
+const _handler: APIGatewayProxyHandler = async (event) => {
   let body: { deviceId?: string; userLat?: number; userLon?: number };
   try {
     body = JSON.parse(event.body ?? '');
@@ -160,3 +161,6 @@ export const handler: APIGatewayProxyHandler = async (event) => {
     }),
   };
 };
+
+// アカウント連携した記録は、持ち主のログインが無いと読み書きできない（lib/ownerGuard.ts）
+export const handler = guarded(_handler);

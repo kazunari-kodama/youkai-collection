@@ -3,6 +3,7 @@ import { GetCommand, QueryCommand, PutCommand, UpdateCommand } from '@aws-sdk/li
 import { ddb, CAPTURES_TABLE, PLAYER_PROFILE_TABLE } from '../lib/dynamodb';
 import { calcCurrentJutsu, maxJutsu, type JutsuProfile } from '../lib/jutsuriyoku';
 import { isValidDeviceId } from '../lib/deviceId';
+import { guarded } from '../lib/ownerGuard';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
 const OMIKUJI_COOLDOWN_HOURS = 24;
@@ -34,7 +35,7 @@ function pickRandom<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)];
 }
 
-export const handler: APIGatewayProxyHandler = async (event) => {
+const _handler: APIGatewayProxyHandler = async (event) => {
   let body: { deviceId?: string };
   try { body = JSON.parse(event.body ?? ''); }
   catch { return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'Invalid JSON' }) }; }
@@ -186,3 +187,6 @@ export const handler: APIGatewayProxyHandler = async (event) => {
     body: JSON.stringify({ success: true, result, ...effectPayload }),
   };
 };
+
+// アカウント連携した記録は、持ち主のログインが無いと読み書きできない（lib/ownerGuard.ts）
+export const handler = guarded(_handler);

@@ -7,6 +7,7 @@ import { getSpawnPool } from '../lib/spawn/pool';
 import { getSpawnSecret } from '../lib/spawn/secret';
 import { checkAndRecordMovement } from '../lib/spawn/movement';
 import { isValidDeviceId } from '../lib/deviceId';
+import { guarded } from '../lib/ownerGuard';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
 
@@ -18,7 +19,7 @@ const isoSec = (sec: number) => new Date(sec * 1000).toISOString().replace('.000
  * deviceId があれば捕獲済みかどうかを付け、移動速度チェック用に位置を記録する。
  * 固定配置の一覧は従来どおり GET /youkai（形式は変えていない）。
  */
-export const handler: APIGatewayProxyHandler = async (event) => {
+const _handler: APIGatewayProxyHandler = async (event) => {
   const q = event.queryStringParameters ?? {};
   const lat = Number(q.lat);
   const lng = Number(q.lng);
@@ -105,3 +106,6 @@ async function fetchCaptured(deviceId: string, spawnIds: string[], yokaiIds: str
   }
   return { capturedSpawns, capturedYokai };
 }
+
+// アカウント連携した記録は、持ち主のログインが無いと読み書きできない（lib/ownerGuard.ts）
+export const handler = guarded(_handler);

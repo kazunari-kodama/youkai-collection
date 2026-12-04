@@ -21,6 +21,7 @@ const _acIsMember = (token) => { const g = _acGroups(token); return g.includes('
 
 /** 端末IDを切り替えて開き直す（getDeviceId と同じクッキー） */
 function _acSwitchPlayer(playerId) {
+  try { localStorage.setItem('ac_player', playerId); } catch { /* 無視 */ }
   const exp = new Date(); exp.setFullYear(exp.getFullYear() + 10);
   document.cookie = `yokai_device_id=${encodeURIComponent(playerId)}; expires=${exp.toUTCString()}; path=/; SameSite=Lax`;
   try { localStorage.removeItem('rallyKey'); } catch { /* 無視 */ }
@@ -51,7 +52,7 @@ function _acHandle(r, { quiet = false } = {}) {
   }
   const d = r.data;
   if (d.status === 'linked') {
-    try { sessionStorage.setItem('ac_linked', DEVICE_ID); } catch { /* 無視 */ }
+    try { sessionStorage.setItem('ac_linked', DEVICE_ID); localStorage.setItem('ac_player', DEVICE_ID); } catch { /* 無視 */ }
     if (!quiet) showToast(d.created ? 'この端末の記録をアカウントに保存した。ほかの端末でもログインすれば続きから遊べる' : 'アカウントの記録で遊んでいる', 3500);
     return;
   }
@@ -133,9 +134,25 @@ async function openAccountModal() {
     out.className = 'ac-logout';
     out.textContent = 'ログアウト';
     out.addEventListener('click', () => {
-      try { localStorage.removeItem('ac_id_token'); localStorage.removeItem('ac_refresh_token'); sessionStorage.removeItem('ac_linked'); } catch { /* 無視 */ }
+      let linked = false;
+      try {
+        linked = localStorage.getItem('ac_player') === DEVICE_ID;
+        localStorage.removeItem('ac_id_token'); localStorage.removeItem('ac_refresh_token');
+        localStorage.removeItem('ac_player'); sessionStorage.removeItem('ac_linked');
+      } catch { /* 無視 */ }
       closeNotice();
-      showToast('ログアウトした（この端末の記録はそのまま）');
+      if (linked) {
+        // アカウントの記録はログインが無いと開けないので、この端末は新しい記録に切り替える
+        showNotice({
+          title: 'ロ グ ア ウ ト',
+          body: 'ログアウトしました。\nこの端末は新しい記録で始まります。アカウントの記録は、ログインすればいつでも戻せます。',
+          actionLabel: 'わ か っ た',
+          onAction: () => _acSwitchPlayer(crypto.randomUUID()),
+          dismissible: false,
+        });
+      } else {
+        showToast('ログアウトした（この端末の記録はそのまま）');
+      }
     });
     box.querySelector('.modal')?.appendChild(out);
     // 次に開いたときに残らないよう、閉じたら外す
