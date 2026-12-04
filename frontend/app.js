@@ -2284,7 +2284,7 @@ const SKILL_DEFS = {
   ],
   jujutsushi: [
     { id: 'reveal',      name: '言霊術',    desc: '言霊の力で妖怪の真名・伝承・出没地を解き明かす。封印・契約済みの妖怪からコレクション画面で発動。', locationBased: false },
-    { id: 'tamafuri',    name: '魂振',      desc: '図鑑の妖怪の魂を振り起こし、荒魂化させる。荒魂妖怪は周囲の結界を乱し、封印の試みを困難にする。コレクション画面の収録済み妖怪から発動。', locationBased: false },
+    { id: 'tamafuri',    name: '魂振',      desc: '図鑑の妖怪を1体選び、魂を振り起こして荒魂化させる（72時間）。その妖怪の居場所では結界が効かなくなり、祓い手が封印するのに1回多く必要になる。荒魂化した妖怪は、地図で紫の輪に包まれる。', locationBased: false },
     { id: 'utsushidori', name: '写し取り',  desc: '契約した妖怪の力（属性キーワード）を己の内に写し取る。', locationBased: false },
   ],
 };
@@ -2763,13 +2763,15 @@ async function activateTamafuri(youkaiId) {
   const expStr = new Date(d.expires_at).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   showSkillResult(
     '魂 振 — 荒 魂 化',
-    `${d.youkaiName}の魂を振り起こした。\n\n荒魂は周囲の祓い手の封印を妨げ、陰陽師の結界を乱す。\n\n有効期限：${expStr} まで\n\n（術力 -20）`,
+    `${d.youkaiName}の魂を振り起こした。\n\nこの妖怪の居場所では結界が効かず、祓い手が封印するのに1回多く必要になる。地図では紫の輪に包まれている。\n\n有効期限：${expStr} まで\n\n（術力 -20）`,
   );
   aragamiSet.add(youkaiId);
-  // 地図マーカーを更新
+  // 地図マーカーと荒魂の輪を更新し、その妖怪の居場所へ地図を寄せる
   const marker = youkaiMarkers[youkaiId];
   if (marker) refreshMarker(youkaiId);
-  if (_activeSkillId) openCollection(_activeSkillId);
+  _syncAragamiAuras();
+  const y = youkaiData.find((x) => x.id === youkaiId);
+  if (y && map) { closeCollection(); map.flyTo([y.lat, y.lon], 17, { duration: 1.2 }); }
 }
 
 // ---- 荒魂データ読み込み & 地図マーカー更新 ------------------
@@ -2857,6 +2859,29 @@ async function _loadAragami() {
   aragamiSet.forEach((id) => {
     if (!capturedIds.has(id)) refreshMarker(id);
   });
+  _syncAragamiAuras();
+}
+
+/**
+ * 荒魂化している妖怪の居場所を、地図に紫の輪で示す。
+ * 封印済みの妖怪（魂振は自分の図鑑の妖怪に使う）でも、どこが荒魂化しているか分かるように
+ */
+const _aragamiAuras = new Map();
+function _syncAragamiAuras() {
+  if (!map || typeof L === 'undefined') return;
+  for (const [id, layer] of _aragamiAuras) {
+    if (!aragamiSet.has(id)) { map.removeLayer(layer); _aragamiAuras.delete(id); }
+  }
+  for (const id of aragamiSet) {
+    if (_aragamiAuras.has(id)) continue;
+    const y = youkaiData.find((x) => x.id === id);
+    if (!y) continue;
+    const layer = L.circle([y.lat, y.lon], {
+      radius: 30, color: '#a04bd8', weight: 2, dashArray: '4 5', fillColor: '#8b2fc9', fillOpacity: 0.16,
+      className: 'aragami-aura', interactive: false,
+    }).addTo(map);
+    _aragamiAuras.set(id, layer);
+  }
 }
 
 // ---- 写し取り (コレクションから) ---------------------------
