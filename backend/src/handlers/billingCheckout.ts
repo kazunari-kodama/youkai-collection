@@ -1,13 +1,13 @@
 import type { APIGatewayProxyHandler } from 'aws-lambda';
 import { getStripe } from '../lib/stripe';
-import { getParam } from '../lib/ssm';
 
 const HEADERS = {
   'Content-Type': 'application/json',
   'Access-Control-Allow-Origin': '*',
 };
 
-const PRICE_ID_PARAM = process.env.STRIPE_PRICE_PARAM!;
+/** プレミアム（買い切り）の値段（円・税込）。tokushoho.html の表記と揃える */
+const PREMIUM_PRICE_YEN = 1500;
 const SUCCESS_URL = process.env.CHECKOUT_SUCCESS_URL!;
 const CANCEL_URL = process.env.CHECKOUT_CANCEL_URL!;
 
@@ -39,11 +39,17 @@ export const handler: APIGatewayProxyHandler = async (event) => {
 
   try {
     const stripe = await getStripe();
-    const priceId = await getParam(PRICE_ID_PARAM, false);
 
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
-      line_items: [{ price: priceId, quantity: 1 }],
+      line_items: [{
+        quantity: 1,
+        price_data: {
+          currency: 'jpy',
+          unit_amount: PREMIUM_PRICE_YEN,
+          product_data: { name: '妖怪コレクション プレミアム（学術モード・アカウント連携）' },
+        },
+      }],
       client_reference_id: username,
       metadata: { cognito_username: username, sub: sub ?? '', email: email ?? '' },
       ...(email ? { customer_email: email } : {}),

@@ -65,7 +65,7 @@
 
 | # | やること | 担当 | メモ |
 |---|---|---|---|
-| 1 | Stripe に商品と価格（500円）を作る | 代表 | 価格 ID を SSM `/youkai-collection/stripe/event-price/yukionna2027` に入れる（決定: 500円） |
+| 1 | Stripe を合同会社妖怪屋の本番アカウントにつなぐ | 代表 | 金額はコードから渡す（`events.ts` の `priceYen`）ので、商品・価格の登録は不要。SSM の `secret-key`・`webhook-secret` を本番アカウントのものにし、Webhook（`/billing/webhook`、`checkout.session.completed`）を登録する |
 | 2 | 参加店舗と座標を決める | 打合せ | 店ごとに眷属を1体。12/4 に仮の座標で登録済み（県道松之山温泉線沿い、ブラックシンボル〜滝見屋）：雪太郎＝白川屋、つらら女房＝鷹の湯、雪虫＝滝見屋。ほかの候補（野本旅館・ちとせ・柳家・日の出家・さか新・ふくずみ 等）は `scripts/data/yukionna2027-yokai.json` の `candidates`。座標は OpenStreetMap の位置。決まったら JSON を直して `--apply --force` |
 | 3 | 限定妖怪を登録 | 妖怪屋 | 絵は作成済み（生成AI、`docs/art-direction/drafts/yuki_*.png`）。座標を `backend/scripts/data/yukionna2027-yokai.json` に入れて `node scripts/register-event-yokai.mjs yukionna2027 --apply`。会期前テストは `--placeholder` で会場の中心に仮置きできる。眷属を増やすときは JSON に足す（同じ `rally_key`） |
 | 4 | 國學院大學の飲み歩きチケット用のコードを発行・印刷 | 妖怪屋 | `cd backend && node scripts/generate-event-codes.mjs yukionna2027 <枚数> --label kokugakuin`。CSV の `url` 列を QR に、`code` 列を券面に併記。受付販売分は `--label uketsuke`。CSV はお金と同じ扱い（コミットしない） |
@@ -80,4 +80,4 @@
 2. 限定妖怪を `kodama_db` に `rally_key` 付きで登録
 3. `quests.ts` に `kind: 'event'`・`requires.event` の依頼を足し、目標は `collect`（限定妖怪）か `visit`（立ち寄り所）
 4. `story.js` に台本、`events.js` の `EVENT_COPY` に案内文
-5. Stripe の価格 ID を SSM `/youkai-collection/stripe/event-price/<event_id>` に入れる
+5. 値段は `events.ts` の `priceYen` に書くだけ（Stripe 側の登録は不要）

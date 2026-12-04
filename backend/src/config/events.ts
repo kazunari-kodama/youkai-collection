@@ -31,8 +31,8 @@ export interface EventDef {
   rallyKey:  string;
   /** 有料なら、解放した端末だけが遊べる */
   paid:      boolean;
-  /** 画面に出す値段。Stripe の価格（SSM の価格 ID）と必ず揃える */
-  priceLabel?: string;
+  /** 解放の値段（円・税込）。決済画面にもこの金額をそのまま渡すので、Stripe に商品登録は要らない */
+  priceYen?: number;
   /** この時刻から催しの案内を出し、解放（購入）を受け付ける */
   visibleFrom: string;
   /** 限定妖怪・立ち寄り所が反応する期間（この間しか集められない） */
@@ -59,7 +59,7 @@ export const EVENTS: EventDef[] = [
     place: '松之山温泉',
     rallyKey: 'yukionna2027',
     paid: true,
-    priceLabel: '500円',
+    priceYen: 500,
     // 1月中に公開し、3月末まで松之山温泉で期間開催する（雪女まつり当日 2/13 はその山場）
     visibleFrom: '2027-01-15T00:00:00+09:00',
     startsAt:    '2027-01-15T00:00:00+09:00',

@@ -34,7 +34,7 @@ export const handler: APIGatewayProxyHandler = async (event) => {
       place: def.place,
       rally_key: def.rallyKey,
       paid: def.paid,
-      price_label: def.priceLabel ?? null,
+      price_label: def.priceYen ? `${def.priceYen.toLocaleString('ja-JP')}円` : null,
       phase,
       starts_at: def.startsAt,
       ends_at: def.endsAt,

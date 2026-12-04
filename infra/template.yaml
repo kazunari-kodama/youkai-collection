@@ -1480,7 +1480,6 @@ Resources:
       Environment:
         Variables:
           STRIPE_SECRET_PARAM: /youkai-collection/stripe/secret-key
-          STRIPE_PRICE_PARAM:  /youkai-collection/stripe/price-id
           CHECKOUT_SUCCESS_URL: 'https://www.youkai-collection.jp/academic.html?checkout=success'
           CHECKOUT_CANCEL_URL:  'https://www.youkai-collection.jp/academic.html?checkout=cancel'
       Policies:
@@ -1548,7 +1547,6 @@ Resources:
       Environment:
         Variables:
           STRIPE_SECRET_PARAM:      /youkai-collection/stripe/secret-key
-          EVENT_PRICE_PARAM_PREFIX: /youkai-collection/stripe/event-price/
           APP_URL: 'https://www.youkai-collection.jp/'
       Policies:
         - Statement:
