@@ -1411,12 +1411,13 @@ function showToast(msg, durationMs = 2200) {
 
 function toggleDebug() {
   state.debugMode = !state.debugMode;
+  document.body.classList.toggle('debug-on', state.debugMode);
   const btn = document.getElementById('btn-debug');
   const label = document.getElementById('debug-state');
   if (state.debugMode) {
     btn.classList.add('active');
     label.textContent = 'ON';
-    showToast('デバッグ ON: 地図をタップで現在地に');
+    showToast('デバッグ ON: 地図をタップで現在地に／術力の霊玉をタップで術力回復');
   } else {
     btn.classList.remove('active');
     label.textContent = 'OFF';
@@ -2170,6 +2171,31 @@ async function refreshJutsuHUD() {
     refreshTitleHUD(p.title ?? '');
   } catch { /* サイレント失敗 */ }
   _renderJutsuHUD();
+}
+
+/** デバッグモード（管理者だけ）のとき、術力の霊玉を押すと術力を最大まで回復する */
+let _jutsuRefilling = false;
+async function onJutsuOrbClick() {
+  if (!state.debugMode || _jutsuRefilling) return;
+  const token = await _adminIdToken();
+  if (!token) { showToast('[DEV] 管理者としてログインしていません'); return; }
+  _jutsuRefilling = true;
+  try {
+    const res = await fetch(`${API_BASE_URL}/debug/jutsu-refill`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ deviceId: DEVICE_ID }),
+    });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) { showToast(`[DEV] 術力を回復できなかった（${d.error ?? res.status}）`); return; }
+    _jutsu.current = d.jutsuriyoku; _jutsu.max = d.jutsuriyoku_max;
+    _renderJutsuHUD();
+    showToast(`[DEV] 術力を全回復した（${d.jutsuriyoku}）`);
+  } catch {
+    showToast('[DEV] 術力を回復できなかった（通信エラー）');
+  } finally {
+    _jutsuRefilling = false;
+  }
 }
 
 /** 名乗っている称号を地図の上に出す。title を省くと表示はそのまま */

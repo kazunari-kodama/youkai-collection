@@ -1168,6 +1168,38 @@ Resources:
             Path: /contact
             Method: POST
 
+  # Lambda: POST /debug/jutsu-refill (管理者のデバッグ: 術力を最大まで回復。Cognito 認証・admin のみ)
+  DebugJutsuRefillFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        Sourcemap: false
+        EntryPoints:
+          - src/handlers/debugJutsuRefill.ts
+    Properties:
+      CodeUri: ../backend/
+      Handler: src/handlers/debugJutsuRefill.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:UpdateItem]
+              Resource: !GetAtt PlayerProfileTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
+              Resource: !GetAtt AccountLinksTable.Arn  # なりすまし対策（lib/ownerGuard.ts）
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            RestApiId: !Ref YokaiApi
+            Path: /debug/jutsu-refill
+            Method: POST
+            Auth:
+              Authorizer: CognitoAuthorizer
+
   # Lambda: POST /quests/perk (現地の特典を使用済みにする)
   QuestsPerkFunction:
     Type: AWS::Serverless::Function

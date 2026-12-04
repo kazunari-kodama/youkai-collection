@@ -2910,3 +2910,6 @@ html, body {
 .skill-card.short .skill-icon { filter: grayscale(0.8); }
 .skill-short-note { font-size: 11px; color: #c8a890; margin-top: 6px; text-align: center; }
 .zk-skill-short { text-align: center; font-size: 12.5px; font-weight: 600; color: #fff; background: #8a1f1a; padding: 6px 10px; margin: 0 0 10px; }
+/* デバッグモード中は、術力の霊玉を押すと全回復できることを示す */
+body.debug-on .jutsu-orb { cursor: pointer; }
+body.debug-on .jutsu-orb .jo-label::after { content: ' ⟳'; color: #9ef0c0; }
