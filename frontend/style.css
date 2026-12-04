@@ -2885,3 +2885,20 @@ html, body {
 .fb-err { color: var(--vermilion-deep); font-size: 12.5px; min-height: 1em; margin-top: 6px; }
 .fb-card .quest-btn { width: 100%; margin-top: 8px; }
 .fb-card .fb-cancel { display: block; width: 100%; margin-top: 8px; }
+
+/* 図鑑でのスキルボタン（明るい地でもはっきり読めるよう塗りつぶし） */
+.zukan-modal .zk-skill-btn {
+  border: none !important; border-radius: 3px; font-weight: 700; letter-spacing: 0.08em !important;
+  font-size: 11px !important; padding: 6px 2px !important;
+  background: #7a3fc0 !important; color: #fff !important; box-shadow: 0 2px 4px rgba(60,20,90,0.35);
+}
+.zukan-modal .zk-skill-btn:hover { background: #5e2a9e !important; }
+.zukan-modal .zk-skill-btn.zk-release { background: #3a3a3a !important; }
+.zukan-modal .zk-skill-btn.zk-noroi { background: #6a1f6a !important; }
+.zukan-modal .zk-skill-btn.zk-summon { background: #24508f !important; }
+.zukan-modal .zk-skill-btn:disabled, .zukan-modal .zk-skill-btn.zk-done {
+  background: #c9c0b2 !important; color: #6a5d4c !important; box-shadow: none; cursor: default;
+}
+.zk-card.zk-unusable { filter: grayscale(0.7) brightness(0.82); opacity: 0.6; }
+.zk-skill-hint { text-align: center; font-size: 12px; color: #4a3a2c; margin: -2px 0 10px; }
+.zk-skill-hint b { color: #7a3fc0; }

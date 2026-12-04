@@ -2611,11 +2611,19 @@ async function activateKekkaiStone() {
 }
 
 // ---- 真名解明スキル (全ロール) ------------------------------
-async function activateReveal(youkaiId) {
+let _revealBusy = false;
+async function activateReveal(youkaiId, btn = null) {
   const revealSkill = currentRole && (SKILL_DEFS[currentRole] ?? []).find((s) => s.id === 'reveal');
   const skillName = revealSkill?.name ?? '真名解明';
+  // 二重押し・解明済みの妖怪には使わない
+  if (_revealBusy) return;
+  if (trueNameLearned.has(youkaiId)) { showToast('この妖怪の真名は、すでに解けている'); return; }
+  _revealBusy = true;
+  if (btn) { btn.disabled = true; btn.textContent = '解いている…'; }
   const res = await apiPost('/skill/reveal', { deviceId: DEVICE_ID, youkaiId });
+  _revealBusy = false;
   if (!res.ok) {
+    if (btn) { btn.disabled = false; btn.textContent = '真名を解く'; }
     showToast(`${skillName}失敗: ${res.data?.error ?? 'エラー'}`);
     return;
   }

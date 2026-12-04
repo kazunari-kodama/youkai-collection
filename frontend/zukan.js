@@ -73,7 +73,9 @@ function zkRender() {
   // ---- 見出し（全体の達成率） ----
   const pct = main.length ? Math.round((gotMain / main.length) * 100) : 0;
   let html = '';
-  if (_zk.skillId) html += `<div class="zk-skill-head">${zkSkillTitle(_zk.skillId)} ── 対象を選べ</div>` + zkSkillNote(_zk.skillId);
+  if (_zk.skillId) html += `<div class="zk-skill-head">${zkSkillTitle(_zk.skillId)} ── 対象を選べ</div>`
+    + '<div class="zk-skill-hint">妖怪の下の<b>ボタン</b>を押すと発動します。暗くなっている妖怪には使えません。</div>'
+    + zkSkillNote(_zk.skillId);
   html += `<div class="zk-progress">
       <div class="zk-progress-label">全国 <b>${gotMain}</b> / ${main.length}<span>雑妖 ${gotZ} / ${zatsuyoData.length}</span></div>
       <div class="zk-progress-bar"><div style="width:${pct}%"></div></div>
@@ -166,7 +168,13 @@ function zkFilteredList(main) {
     rank: (a, b) => ((b.youryoku ?? 1) - (a.youryoku ?? 1)) || byNo(a, b),
     near: (a, b) => zkDist(a) - zkDist(b) || byNo(a, b),
   };
-  return list.sort(sorters[_zk.sort] || byNo);
+  list.sort(sorters[_zk.sort] || byNo);
+  // スキルの対象選びでは、まだ使える妖怪を前に並べる
+  if (_zk.skillId) {
+    const usable = (y) => { const b = zkSkillButton(y, capturedIds.get(y.id)); return b && !b.includes('disabled') ? 0 : 1; };
+    list.sort((a, b) => usable(a) - usable(b));
+  }
+  return list;
 }
 
 function zkDist(y) {
@@ -198,7 +206,9 @@ function zkCard(y) {
   }
   const stamp = { seal: '封', bond: '契', release: '解' }[a] || '';
   const skillBtn = _zk.skillId ? zkSkillButton(y, a) : '';
-  return `<div class="zk-card got rank-${rank}" data-id="${_attr(y.id)}" ${_zk.skillId ? '' : `data-open="${_attr(y.id)}"`}>
+  // スキルの対象選びで、使えない（済み・対象外）妖怪は暗く沈める
+  const usable = !_zk.skillId || (skillBtn && !skillBtn.includes('disabled'));
+  return `<div class="zk-card got rank-${rank}${usable ? '' : ' zk-unusable'}" data-id="${_attr(y.id)}" ${_zk.skillId ? '' : `data-open="${_attr(y.id)}"`}>
     ${no}<div class="zk-img"><img src="${_attr(y.thumb_url || y.camera_url)}" alt="" loading="lazy" onerror="zkImgFallback(this)"></div>
     <div class="zk-label"><div class="zk-name">${_escapeHtml(zkShownName(y))}</div>
     <div class="zk-stars" title="${ZK_RANKS[rank]}">${'★'.repeat(rank)}</div></div>
@@ -354,6 +364,22 @@ function zkWareki(iso) {
 }
 
 /* ---------- スキルの対象選び（従来の openCollection(skillId) と同じボタン） ---------- */
+/* 図鑑から妖怪を選ぶスキルの共通部品: 発動中はボタンを止め、ほかのボタンも受け付けない */
+let _zkBusy = false;
+async function zkRun(button, fn) {
+  if (_zkBusy) return;
+  _zkBusy = true;
+  const label = button?.textContent;
+  if (button) { button.disabled = true; button.textContent = '発動中…'; }
+  try {
+    await fn();
+  } finally {
+    _zkBusy = false;
+    // 結果を反映して並べ直したあとは、新しいボタンに入れ替わっている
+    if (button && document.body.contains(button)) { button.disabled = false; button.textContent = label; }
+  }
+}
+
 function zkSkillTitle(skillId) {
   const revealName = currentRole && (SKILL_DEFS[currentRole] ?? []).find((s) => s.id === 'reveal')?.name;
   return { reveal: revealName || '真名解明', utsushidori: '写し取り', tamafuri: '魂振', noroi: '妖術', shoujutsu: '召喚術' }[skillId] || '';
@@ -368,10 +394,12 @@ function zkSkillNote(skillId) {
 function zkSkillButton(y, a) {
   const job = _currentJob();
   const id = _attr(y.id);
-  const btn = (label, onclick, extra = '') => `<button type="button" class="skill-action-btn zk-skill-btn ${extra}" onclick="event.stopPropagation();${onclick}">${label}</button>`;
+  // どのスキルも zkRun を通す（発動中はボタンを止め、二重押しを防ぐ）
+  const btn = (label, call, extra = '') => `<button type="button" class="skill-action-btn zk-skill-btn ${extra}" onclick="event.stopPropagation();zkRun(this, () => ${call})">${label}</button>`;
   const sk = _zk.skillId;
   if (sk === 'reveal' && (a === 'seal' || a === 'bond')) {
-    return btn('真名を解く', `activateReveal('${id}')`, ['yojutsushi', 'yamabushi', 'jujutsushi'].includes(currentRole) ? 'juju-btn' : '');
+    if (trueNameLearned.has(y.id)) return '<button type="button" class="skill-action-btn zk-skill-btn zk-done" disabled>真名判明済</button>';
+    return btn('真名を解く', `activateReveal('${id}')`, 'zk-act');
   }
   if (sk === 'utsushidori' && a === 'bond' && job === 'jujutsushi') return btn('力を写し取る', `openUtsushidoriPicker('${id}')`, 'juju-btn');
   if (sk === 'tamafuri' && (a === 'seal' || a === 'bond') && job === 'jujutsushi') {
