@@ -64,8 +64,14 @@
     <div class="stats">
       <span class="num" id="stat-captured">0</span> / <span id="stat-total">0</span> 体
     </div>
-    <button class="faction-badge" id="faction-badge" onclick="handleBadgeClick()"></button>
+    <div class="title-actions">
+      <button class="faction-badge" id="faction-badge" onclick="handleBadgeClick()"></button>
+      <button class="menu-btn" id="btn-menu" type="button" onclick="toggleMainMenu()" aria-label="メニュー" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
   </div>
+  <div class="main-menu" id="main-menu" hidden></div>
   <div class="jutsu-hud" id="jutsu-hud" style="display:none">
     <span class="jutsu-label">術力</span>
     <div class="jutsu-bar-wrap">
@@ -103,10 +109,6 @@
   <button class="side-btn" id="btn-rally" onclick="openRallyEntry()">
     <img class="side-icon-img" src="assets/images/nav/rally.webp" alt="スタンプ">
     <span class="side-label" id="rally-btn-label">スタンプ</span>
-  </button>
-  <button class="side-btn" id="btn-account" onclick="openAccountModal()">
-    <span class="side-icon-glyph" aria-hidden="true">継</span>
-    <span class="side-label">引継</span>
   </button>
   <!-- 学術モードは準備中のため一旦非表示（有識者による精度向上作業中）。公開時に復活。
   <a class="side-btn" id="btn-academic" href="academic.html">

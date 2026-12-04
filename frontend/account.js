@@ -161,4 +161,36 @@ async function openAccountModal() {
   }
 }
 
+/* ---------- 右上のメニュー（アカウント・ログイン・規約など） ---------- */
+async function toggleMainMenu(force) {
+  const menu = document.getElementById('main-menu');
+  const btn = document.getElementById('btn-menu');
+  const open = force ?? menu.hidden;
+  if (!open) { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); return; }
+
+  const token = await _adminIdToken();
+  const email = token ? _acParse(token)?.email : null;
+  const member = token && _acIsMember(token);
+  menu.innerHTML = `
+    <div class="mm-status">${token ? `ログイン中<br><b></b>${member ? '<span class="mm-premium">プレミアム</span>' : ''}` : 'ログインしていません'}</div>
+    <button type="button" class="mm-item" data-act="account">${member ? 'アカウント引継ぎ（記録の確認）' : token ? 'アカウント引継ぎ（プレミアム）' : 'ログイン／アカウント引継ぎ'}</button>
+    ${member ? '<a class="mm-item" href="academic.html">学術モード</a>' : ''}
+    <div class="mm-sep"></div>
+    <a class="mm-item small" href="terms.html">利用規約</a>
+    <a class="mm-item small" href="privacy.html">プライバシーポリシー</a>
+    <a class="mm-item small" href="tokushoho.html">特定商取引法に基づく表記</a>`;
+  if (email) menu.querySelector('.mm-status b').textContent = email;
+  menu.querySelector('[data-act="account"]').addEventListener('click', () => { toggleMainMenu(false); openAccountModal(); });
+  menu.hidden = false;
+  btn.setAttribute('aria-expanded', 'true');
+}
+
+// メニューの外を押したら閉じる
+document.addEventListener('click', (e) => {
+  const menu = document.getElementById('main-menu');
+  if (!menu || menu.hidden) return;
+  if (e.target.closest('#main-menu, #btn-menu')) return;
+  toggleMainMenu(false);
+});
+
 accountAutoLink();
