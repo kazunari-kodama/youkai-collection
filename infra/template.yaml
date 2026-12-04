@@ -47,6 +47,7 @@ Globals:
         QUEST_PROGRESS_TABLE:   !Ref QuestProgressTable
         EVENT_PASSES_TABLE:     !Ref EventPassesTable
         EVENT_CODES_TABLE:      !Ref EventCodesTable
+        ACCOUNT_LINKS_TABLE:    !Ref AccountLinksTable
 
 Resources:
   # API Gateway
@@ -364,6 +365,23 @@ Resources:
           KeyType: RANGE
 
   # EventCodes Table (催しの引換コード — 受付で売る販売コードと、決済時に出す復元コード)
+  # アカウント連携（sub#<Cognito sub> → 代表の端末ID、player#<端末ID> → 持ち主の sub）
+  AccountLinksTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: youkai-account-links
+      BillingMode: PAY_PER_REQUEST
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+
   EventCodesTable:
     Type: AWS::DynamoDB::Table
     DeletionPolicy: Retain
@@ -1024,6 +1042,41 @@ Resources:
             RestApiId: !Ref YokaiApi
             Path: /player/title
             Method: PUT
+
+  # Lambda: POST /account/link (アカウント連携。Cognito 認証・premium か admin)
+  AccountLinkFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        Sourcemap: false
+        EntryPoints:
+          - src/handlers/accountLink.ts
+    Properties:
+      CodeUri: ../backend/
+      Handler: src/handlers/accountLink.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:DeleteItem]
+              Resource: !GetAtt AccountLinksTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:Query]
+              Resource: !GetAtt CapturesTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
+              Resource: !GetAtt PlayerProfileTable.Arn
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            RestApiId: !Ref YokaiApi
+            Path: /account/link
+            Method: POST
+            Auth:
+              Authorizer: CognitoAuthorizer
 
   # Lambda: POST /quests/perk (現地の特典を使用済みにする)
   QuestsPerkFunction:

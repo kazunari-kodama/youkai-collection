@@ -1,0 +1,147 @@
+/* ============================================================
+ * アカウント連携（プレミアム：1,500円・買い切り。学術モードとセット）
+ *   ログインすると、どの端末でも同じ記録で遊べる。
+ *   ゲームの記録は端末IDに結びついているので、アカウントの「代表の端末ID」に
+ *   クッキーを切り替えて開き直す（POST /account/link）。
+ *   ログインは学術モードの画面（academic.html）で行い、トークンを共有する。
+ * app.js の後に読み込む。
+ * ============================================================ */
+
+const ACCOUNT_LOGIN_URL = 'academic.html?from=game';
+
+function _acParse(token) {
+  try { return JSON.parse(decodeURIComponent(escape(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))))); }
+  catch { return null; }
+}
+function _acGroups(token) {
+  const g = _acParse(token)?.['cognito:groups'];
+  return Array.isArray(g) ? g : String(g ?? '').split(',').filter(Boolean);
+}
+const _acIsMember = (token) => { const g = _acGroups(token); return g.includes('premium') || g.includes('admin'); };
+
+/** 端末IDを切り替えて開き直す（getDeviceId と同じクッキー） */
+function _acSwitchPlayer(playerId) {
+  const exp = new Date(); exp.setFullYear(exp.getFullYear() + 10);
+  document.cookie = `yokai_device_id=${encodeURIComponent(playerId)}; expires=${exp.toUTCString()}; path=/; SameSite=Lax`;
+  try { localStorage.removeItem('rallyKey'); } catch { /* 無視 */ }
+  location.reload();
+}
+
+async function _acLink(token, choose) {
+  try {
+    const res = await fetch(`${API_BASE_URL}/account/link`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ deviceId: DEVICE_ID, ...(choose ? { choose } : {}) }),
+    });
+    const data = await res.json().catch(() => ({}));
+    return { ok: res.ok, status: res.status, data };
+  } catch {
+    return { ok: false, status: 0, data: {} };
+  }
+}
+
+const _acSummary = (s) => `妖怪 ${s.captured} 体・ランク${s.rank}・経験 ${s.exp}`;
+
+/** 連携の結果に応じて、切り替え・選択・完了を案内する */
+function _acHandle(r, { quiet = false } = {}) {
+  if (!r.ok) {
+    if (!quiet) showToast(r.data?.error === 'PREMIUM_REQUIRED' ? 'プレミアムに入るとアカウント連携できる' : 'アカウント連携に失敗した。電波の良い場所で、もう一度');
+    return;
+  }
+  const d = r.data;
+  if (d.status === 'linked') {
+    try { sessionStorage.setItem('ac_linked', DEVICE_ID); } catch { /* 無視 */ }
+    if (!quiet) showToast(d.created ? 'この端末の記録をアカウントに保存した。ほかの端末でもログインすれば続きから遊べる' : 'アカウントの記録で遊んでいる', 3500);
+    return;
+  }
+  if (d.status === 'switch') {
+    showNotice({
+      title: '記 録 を 引 き 継 ぐ',
+      body: d.reason === 'device_owned_by_other'
+        ? 'この端末の記録は、別のアカウントのものです。\nこのアカウント用に新しい記録で始めます。'
+        : `アカウントに保存された記録に切り替えます。${d.account ? `\n\n${_acSummary(d.account)}` : ''}`,
+      actionLabel: '切 り 替 え る',
+      onAction: () => _acSwitchPlayer(d.player_id),
+    });
+    return;
+  }
+  if (d.status === 'conflict') {
+    _acChoose(d.account, d.device);
+  }
+}
+
+/** 端末にもアカウントにも記録があるとき、どちらを残すか選んでもらう */
+function _acChoose(account, device) {
+  const el = document.createElement('div');
+  el.className = 'reward-overlay show ac-choose';
+  el.innerHTML = `
+    <div class="reward-card">
+      <div class="reward-head">記 録 を 選 ぶ</div>
+      <div class="reward-item-desc">この端末とアカウントに、別々の記録があります。どちらで遊びますか？<br>選ばなかった記録は、この端末からは見えなくなります。</div>
+      <button type="button" class="quest-btn ac-pick" data-c="account">アカウントの記録<br><small>${_acSummary(account)}</small></button>
+      <button type="button" class="quest-btn ac-pick" data-c="device">この端末の記録をアカウントに保存<br><small>${_acSummary(device)}</small></button>
+      <button type="button" class="btn-secondary ac-cancel">あとで決める</button>
+    </div>`;
+  el.querySelector('.ac-cancel').addEventListener('click', () => el.remove());
+  el.querySelectorAll('.ac-pick').forEach((b) => b.addEventListener('click', async () => {
+    const token = await _adminIdToken();
+    if (!token) { el.remove(); showToast('ログインの期限が切れた。もう一度ログインしてほしい'); return; }
+    b.disabled = true;
+    const r = await _acLink(token, b.dataset.c);
+    el.remove();
+    if (r.ok && r.data.status === 'switch') _acSwitchPlayer(r.data.player_id);
+    else _acHandle(r);
+  }));
+  document.body.appendChild(el);
+}
+
+/** 起動時: プレミアムでログイン済みなら、黙って連携を確かめる（同じ端末IDなら何もしない） */
+async function accountAutoLink() {
+  let done = null;
+  try { done = sessionStorage.getItem('ac_linked'); } catch { /* 無視 */ }
+  if (done === DEVICE_ID) return;
+  const token = await _adminIdToken();
+  if (!token || !_acIsMember(token)) return;
+  _acHandle(await _acLink(token), { quiet: true });
+}
+
+/** 「引継」ボタン */
+async function openAccountModal() {
+  const token = await _adminIdToken();
+  const email = token ? _acParse(token)?.email : null;
+  let body, actionLabel, onAction;
+  if (!token) {
+    body = 'プレミアム（1,500円・買い切り）に入ると、記録をクラウドに保存して、機種変更しても・どの端末でも同じ記録で遊べます。学術モードも使えます。\n\nすでにアカウントをお持ちなら、ログインしてください。';
+    actionLabel = 'ロ グ イ ン';
+    onAction = () => { location.href = ACCOUNT_LOGIN_URL; };
+  } else if (!_acIsMember(token)) {
+    body = `${email ?? ''} でログイン中です。\n\nアカウント連携はプレミアム（1,500円・買い切り）の機能です。`;
+    actionLabel = 'プ レ ミ ア ム へ';
+    onAction = () => { location.href = ACCOUNT_LOGIN_URL; };
+  } else {
+    body = `${email ?? ''} でログイン中です。\n\nこの端末の記録がアカウントに保存されているかを確かめます。`;
+    actionLabel = '記 録 を 確 か め る';
+    onAction = async () => _acHandle(await _acLink(token));
+  }
+  showNotice({ title: 'ア カ ウ ン ト 連 携', body, actionLabel, onAction });
+  if (token) {
+    // ログアウトの小さなリンクを添える
+    const box = document.getElementById('notice-modal');
+    const out = document.createElement('button');
+    out.type = 'button';
+    out.className = 'ac-logout';
+    out.textContent = 'ログアウト';
+    out.addEventListener('click', () => {
+      try { localStorage.removeItem('ac_id_token'); localStorage.removeItem('ac_refresh_token'); sessionStorage.removeItem('ac_linked'); } catch { /* 無視 */ }
+      closeNotice();
+      showToast('ログアウトした（この端末の記録はそのまま）');
+    });
+    box.querySelector('.modal')?.appendChild(out);
+    // 次に開いたときに残らないよう、閉じたら外す
+    const obs = new MutationObserver(() => { if (!box.classList.contains('show')) { out.remove(); obs.disconnect(); } });
+    obs.observe(box, { attributes: true, attributeFilter: ['class'] });
+  }
+}
+
+accountAutoLink();

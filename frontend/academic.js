@@ -163,6 +163,8 @@ function doLogin() {
 
         localStorage.setItem(TOKEN_KEY,   idToken);
         localStorage.setItem(REFRESH_KEY, refreshToken);
+        // ゲームの「引継」から来たときは、ログイン後にゲームへ戻る（そこでアカウント連携する）
+        if (new URLSearchParams(location.search).get('from') === 'game') { location.href = './'; return; }
         showMapView(idToken);
       },
       onFailure(err) {

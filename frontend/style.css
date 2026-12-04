@@ -2755,3 +2755,15 @@ html, body {
 @media (prefers-reduced-motion: reduce) { .zk-card.rank-5::after, .zk-detail.flip-l, .zk-detail.flip-r { animation: none; } }
 /* 絵が未登録の妖怪: 人魂の印を小さく出す（未発見でも影にしない） */
 .zk-card .zk-img img.zk-noimg { max-width: 46%; max-height: 50%; filter: none !important; opacity: 0.55; }
+
+/* ---- アカウント連携 ---- */
+.side-icon-glyph {
+  width: 46px; height: 46px; margin: 3px 0 5px; display: grid; place-items: center; border-radius: 50%;
+  font-family: 'Shippori Mincho B1', serif; font-weight: 800; font-size: 22px;
+  color: var(--moonlight); background: radial-gradient(circle, rgba(184,134,11,0.35), rgba(13,10,8,0.6));
+  border: 1px solid rgba(184,134,11,0.6);
+}
+.ac-choose .ac-pick { display: block; width: 100%; margin-top: 10px; line-height: 1.5; }
+.ac-choose .ac-pick small { font-size: 11px; opacity: 0.85; letter-spacing: 0; }
+.ac-choose .ac-cancel { display: block; width: 100%; margin-top: 10px; }
+.ac-logout { display: block; margin: 10px auto 0; background: none; border: none; color: var(--ink-soft); font-size: 12px; text-decoration: underline; cursor: pointer; }
