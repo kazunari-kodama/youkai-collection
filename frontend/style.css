@@ -2753,3 +2753,5 @@ html, body {
 @keyframes zk-flip-l { from { transform: translateX(28px); opacity: 0.4; } to { transform: none; opacity: 1; } }
 @keyframes zk-flip-r { from { transform: translateX(-28px); opacity: 0.4; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .zk-card.rank-5::after, .zk-detail.flip-l, .zk-detail.flip-r { animation: none; } }
+/* 絵が未登録の妖怪: 人魂の印を小さく出す（未発見でも影にしない） */
+.zk-card .zk-img img.zk-noimg { max-width: 46%; max-height: 50%; filter: none !important; opacity: 0.55; }

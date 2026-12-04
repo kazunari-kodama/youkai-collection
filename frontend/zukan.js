@@ -192,19 +192,34 @@ function zkCard(y) {
       ? `封印中 ${prog ? `${prog.progress}/${prog.required}` : ''}`
       : (y.zatsuyo ? '未遭遇' : (y.prefecture ? `${y.prefecture.replace(/[都府県]$/, '')}のどこか` : '未発見'));
     const canFly = !y.zatsuyo && Number.isFinite(y.lat) && !_zk.skillId;
-    return `<div class="zk-card unseen${canFly ? ' tappable' : ''}" ${canFly ? `data-fly="${_attr(y.id)}"` : ''}>
-      ${no}<div class="zk-img"><img src="${_attr(y.thumb_url || y.camera_url)}" alt="" loading="lazy" onerror="this.remove()"></div>
+    return `<div class="zk-card unseen${canFly ? ' tappable' : ''}" data-id="${_attr(y.id)}" ${canFly ? `data-fly="${_attr(y.id)}"` : ''}>
+      ${no}<div class="zk-img"><img src="${_attr(y.thumb_url || y.camera_url)}" alt="" loading="lazy" onerror="zkImgFallback(this)"></div>
       <div class="zk-label"><div class="zk-name">？？？</div><div class="zk-sub">${_escapeHtml(sub)}</div></div></div>`;
   }
   const stamp = { seal: '封', bond: '契', release: '解' }[a] || '';
   const skillBtn = _zk.skillId ? zkSkillButton(y, a) : '';
-  return `<div class="zk-card got rank-${rank}" ${_zk.skillId ? '' : `data-open="${_attr(y.id)}"`}>
-    ${no}<div class="zk-img"><img src="${_attr(y.thumb_url || y.camera_url)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"></div>
+  return `<div class="zk-card got rank-${rank}" data-id="${_attr(y.id)}" ${_zk.skillId ? '' : `data-open="${_attr(y.id)}"`}>
+    ${no}<div class="zk-img"><img src="${_attr(y.thumb_url || y.camera_url)}" alt="" loading="lazy" onerror="zkImgFallback(this)"></div>
     <div class="zk-label"><div class="zk-name">${_escapeHtml(zkShownName(y))}</div>
     <div class="zk-stars" title="${ZK_RANKS[rank]}">${'★'.repeat(rank)}</div></div>
     ${stamp ? `<div class="zk-stamp s-${a}">${stamp}</div>` : ''}
     ${aragamiSet.has(y.id) ? '<div class="zk-aragami">荒</div>' : ''}
     ${skillBtn}</div>`;
+}
+
+/** 絵が読めないとき（画像が未登録など）: サムネ → 大きい絵 → 人魂の印 の順に替える */
+function zkImgFallback(img) {
+  const card = img.closest('.zk-card');
+  const id = card?.dataset.open || card?.dataset.fly || card?.dataset.id;
+  const y = id && (youkaiData.find((x) => x.id === id) || zatsuyoData.find((x) => x.id === id));
+  if (y && y.camera_url && img.dataset.tried !== 'camera' && img.src !== y.camera_url) {
+    img.dataset.tried = 'camera';
+    img.src = y.camera_url;
+    return;
+  }
+  img.onerror = null;
+  img.src = 'assets/images/hitodama.webp';
+  img.classList.add('zk-noimg');
 }
 
 function zkBind(root) {
