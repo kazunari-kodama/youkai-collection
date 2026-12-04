@@ -815,7 +815,7 @@ Resources:
               Action: [dynamodb:Query, dynamodb:UpdateItem]
               Resource: !GetAtt QuestProgressTable.Arn
             - Effect: Allow
-              Action: [dynamodb:UpdateItem]
+              Action: [dynamodb:GetItem, dynamodb:UpdateItem]
               Resource: !GetAtt PlayerProfileTable.Arn
             # 催しの進み具合（解放・限定妖怪の収集・立ち寄り）
             - Effect: Allow
