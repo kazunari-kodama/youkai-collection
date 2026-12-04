@@ -1584,6 +1584,38 @@ function _rqCalcResult() {
   _rqShow('rq-result');
 }
 
+/**
+ * 職業を記録（サーバーのプロフィール）と端末で揃える。記録のほうを正とする。
+ * アカウント連携で別の端末の記録に切り替わったときも、職業がついてくる。
+ *  - 記録に職業があり、端末と違う → 記録に合わせる
+ *  - 記録に無く、端末にある → 端末の職業を記録に保存する
+ *  - どちらにも無い → 職業診断
+ */
+async function _reconcileRoleWithRecord() {
+  let serverJob = null, serverFaction = null;
+  try {
+    const p = await apiGet(`/player/profile?deviceId=${encodeURIComponent(DEVICE_ID)}`);
+    serverJob = p.job && ROLE_INFO[p.job] ? p.job : null;
+    serverFaction = p.faction || (serverJob ? ROLE_INFO[serverJob].faction : null);
+  } catch { /* 読めなければ端末の職業のまま */ }
+
+  if (serverJob && serverJob !== currentRole) {
+    const changed = !!currentRole;
+    currentRole = serverJob;
+    currentFaction = serverFaction;
+    localStorage.setItem(ROLE_KEY, currentRole);
+    localStorage.setItem(FACTION_KEY, currentFaction);
+    updateFactionHUD();
+    _initSkillUI();
+    if (changed) showToast(`記録の職業「${ROLE_INFO[currentRole].kanji}」に合わせた`, 3000);
+  } else if (!serverJob && currentRole) {
+    _syncJobToBackend(currentRole, currentFaction);
+  }
+
+  if (!currentRole) showRoleQuiz();
+  else if (typeof storyOnRoleReady === 'function') storyOnRoleReady();
+}
+
 function _syncJobToBackend(role, faction) {
   const JOB_MAP = {
     onmyoji: 'onmyoji', kitoshi: 'kitoshi', miko: 'miko',
@@ -1771,11 +1803,7 @@ async function dismissIntro({ instant = false } = {}) {
       await restoreRallyFromStorage();
       if (typeof eventsInit === 'function') eventsInit();
     });
-    if (!currentRole) showRoleQuiz();
-    else {
-      _syncJobToBackend(currentRole, currentFaction);
-      if (typeof storyOnRoleReady === 'function') storyOnRoleReady();
-    }
+    await _reconcileRoleWithRecord();
     refreshGlobalStats();
     setInterval(refreshGlobalStats, 5 * 60 * 1000);
   }, instant ? 0 : 600);
