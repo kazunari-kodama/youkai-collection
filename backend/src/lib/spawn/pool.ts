@@ -2,34 +2,22 @@
  * 計算配置の抽選対象と、/spawns で一緒に返す固定配置を DynamoDB から読み、
  * Lambda のインスタンス内で POOL_CACHE_MS の間キャッシュする。
  *
- * 抽選対象の条件:
- *   - youkai_core で game_visible = true
- *   - kodama_db にも存在する（ゲームの表示・詳細・図鑑は kodama_db を元にしているため。
- *     kodama_db に無い妖怪を出すと、詳細取得が 404 になり図鑑にも並ばない）
- *   - rally_key / require_qr / night_only を持たない（イベント・QR・夜限定は固定配置専用）
- *   - rarity の重みが 0 でない（現在は common のみ）
- *   - 妖力（youryoku）が MAX_YOURYOKU 以下（現在は迷霊のみ。1回で捕まえられる雑魚妖怪）
+ * 抽選対象は雑妖（kodama_db の zatsuyo = true）だけ。
+ *   以前は固定配置の迷霊（core∩kodama の妖力1）から抽選していたが、翡翠の人魂を封じると
+ *   遠い土地に固定配置された妖怪まで封印済みになってしまうため、座標を持たない雑妖に分けた。
+ *   雑妖は scripts/register-zatsuyo.mjs で登録する。
  */
 import { SPAWN_CONFIG, type Rarity } from '../../config/spawn';
-import { scanAll, YOUKAI_TABLE, CORE_TABLE } from '../dynamodb';
+import { scanAll, YOUKAI_TABLE } from '../dynamodb';
 import type { YokaiDBItem } from '../../types/youkai';
 import { buildTable, type SpawnCandidate, type TableFor, type WeightedEntry } from './engine';
 import { prefectureOfGeohash, prefecturesOf } from './region';
 
 const RARITIES: readonly Rarity[] = ['common', 'uncommon', 'rare', 'legendary'];
 
-interface CoreItem {
-  yokai_id: string;
-  rarity?: string;
-  regions?: string[];
-  rally_key?: string;
-  require_qr?: boolean;
-  night_only?: boolean;
-}
-
 export interface SpawnPool {
   candidates: SpawnCandidate[];
-  /** 固定配置（GET /youkai と同じ集合: rally_key を持たないもの） */
+  /** 固定配置（GET /youkai と同じ集合: rally_key を持たず、座標のあるもの） */
   fixed: YokaiDBItem[];
   tableFor: TableFor;
 }
@@ -42,21 +30,17 @@ export function toRarity(...values: unknown[]): Rarity {
   return SPAWN_CONFIG.DEFAULT_RARITY;
 }
 
-/** DB の行から抽選対象を作る（I/O なし。テスト用に分けている） */
-export function buildCandidates(coreItems: CoreItem[], kodamaItems: YokaiDBItem[]): SpawnCandidate[] {
-  const kodama = new Map(kodamaItems.map((k) => [k.yokai_id, k]));
+/** DB の行から抽選対象を作る（I/O なし。テスト用に分けている）。雑妖だけを拾う */
+export function buildCandidates(kodamaItems: YokaiDBItem[]): SpawnCandidate[] {
   const out: SpawnCandidate[] = [];
-  for (const c of coreItems) {
-    const k = kodama.get(c.yokai_id);
-    if (!k) continue;
-    if (c.rally_key || k.rally_key || c.require_qr || k.require_qr || c.night_only || k.night_only) continue;
-    const rarity = toRarity(c.rarity, k.rarity);
+  for (const k of kodamaItems) {
+    if (!k.zatsuyo || k.rally_key) continue;
+    const rarity = toRarity(k.rarity);
     if ((SPAWN_CONFIG.RARITY_WEIGHTS[rarity] ?? 0) <= 0) continue;
-    if ((k.youryoku ?? 1) > SPAWN_CONFIG.MAX_YOURYOKU) continue;
     out.push({
-      yokai_id: c.yokai_id,
+      yokai_id: k.yokai_id,
       rarity,
-      prefectures: prefecturesOf(k.prefecture, [...(k.regions ?? []), ...(c.regions ?? [])]),
+      prefectures: prefecturesOf(k.prefecture, k.regions ?? []),
     });
   }
   return out;
@@ -79,24 +63,17 @@ export function makeTableFor(candidates: SpawnCandidate[]): TableFor {
 }
 
 async function load(): Promise<SpawnPool> {
-  const [coreItems, kodamaItems] = await Promise.all([
-    scanAll<CoreItem>({
-      TableName: CORE_TABLE,
-      FilterExpression: 'game_visible = :s OR game_visible = :b',
-      ProjectionExpression: 'yokai_id, rarity, regions, rally_key, require_qr, night_only',
-      ExpressionAttributeValues: { ':s': 'true', ':b': true },
-    }),
-    scanAll<YokaiDBItem>({
-      TableName: YOUKAI_TABLE,
-      ProjectionExpression: 'yokai_id, #n, latitude, longitude, images, night_only, require_qr, rally_key, prefecture, regions, rarity, youryoku',
-      ExpressionAttributeNames: { '#n': 'name' },
-    }),
-  ]);
-  const candidates = buildCandidates(coreItems, kodamaItems);
-  if (!candidates.length) console.warn('[spawnPool] 抽選対象が0件です');
+  const kodamaItems = await scanAll<YokaiDBItem>({
+    TableName: YOUKAI_TABLE,
+    ProjectionExpression: 'yokai_id, #n, latitude, longitude, images, night_only, require_qr, rally_key, prefecture, regions, rarity, youryoku, zatsuyo',
+    ExpressionAttributeNames: { '#n': 'name' },
+  });
+  const candidates = buildCandidates(kodamaItems);
+  if (!candidates.length) console.warn('[spawnPool] 抽選対象（雑妖）が0件です');
   return {
     candidates,
-    fixed: kodamaItems.filter((k) => !k.rally_key),
+    fixed: kodamaItems.filter((k) => !k.rally_key && !k.zatsuyo
+      && typeof k.latitude === 'number' && typeof k.longitude === 'number'),
     tableFor: makeTableFor(candidates),
   };
 }

@@ -85,6 +85,8 @@ export const handler: APIGatewayProxyHandler = async (event) => {
     rank: newRank,
     rank_up: newRank !== oldRank,
     title: title ?? null,
+    item: def.rewards.item ?? null,
+    perk: def.rewards.perk ?? null,
     scene: def.scenes?.report ?? null,
   });
 };

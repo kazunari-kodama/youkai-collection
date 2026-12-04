@@ -94,11 +94,12 @@ before(async () => {
   (db.ddb as unknown as { send: unknown }).send = fakeSend;
 
   for (const id of YOKAI) {
-    tbl('youkai_core').set(id, { yokai_id: id, game_visible: 'true' });
-    tbl('kodama_db').set(id, { yokai_id: id, name: id, latitude: 35.0, longitude: 135.0, youryoku: 1, images: [] });
+    // 雑妖: 座標を持たず、計算配置の抽選だけに出る
+    tbl('kodama_db').set(id, { yokai_id: id, name: id, zatsuyo: true, youryoku: 1, images: [] });
   }
-  // 地図には出るが計算配置には出ない固定配置（東京駅の目の前）
+  // 地図には出るが計算配置には出ない固定配置（東京駅の目の前。妖力1でも雑妖でなければ抽選に入らない）
   tbl('kodama_db').set('y-fixed', { yokai_id: 'y-fixed', name: '固定', latitude: 35.6812, longitude: 139.7671, youryoku: 1 });
+  tbl('kodama_db').set('y-far', { yokai_id: 'y-far', name: '遠方', latitude: 35.0, longitude: 135.0, youryoku: 1 });
 
   capture = (await import('../src/handlers/captureYoukai')).handler as unknown as Handler;
   spawns = (await import('../src/handlers/getSpawns')).handler as unknown as Handler;
@@ -227,9 +228,15 @@ test('POST /capture: 既存の固定配置の捕獲は従来どおり', async ()
   const r = await post({ deviceId: '00000000-0000-4000-8000-000000000008', youkaiId: 'y-fixed', userLat: 35.6812, userLon: 139.7671 });
   assert.equal(r.status, 200);
   assert.equal(r.body.sealed, true);
-  const far = await post({ deviceId: '00000000-0000-4000-8000-000000000008', youkaiId: 'y-kappa', userLat: 35.6812, userLon: 139.7671 });
+  const far = await post({ deviceId: '00000000-0000-4000-8000-000000000008', youkaiId: 'y-far', userLat: 35.6812, userLon: 139.7671 });
   assert.equal(far.status, 403);
   assert.equal(far.body.error, 'Too far');
+});
+
+test('POST /capture: 雑妖は spawn_id なしでは迎えられない（座標が無く距離の判定が効かないため）', async () => {
+  const r = await post({ deviceId: '00000000-0000-4000-8000-000000000008', youkaiId: 'y-kappa', userLat: 35.6812, userLon: 139.7671 });
+  assert.equal(r.status, 403);
+  assert.equal(r.body.error, 'SPAWN_ONLY');
 });
 
 test('端末IDが UUID でなければ 400（HTML を混ぜた ID などを DB に入れない）', async () => {
@@ -240,3 +247,23 @@ test('端末IDが UUID でなければ 400（HTML を混ぜた ID などを DB �
   }
 });
 
+
+test('POST /capture release: 妖術師だけが、自分の封印・契約した妖怪を距離に関係なく解き放てる', async () => {
+  const dev = '00000000-0000-4000-8000-000000000009';
+  // 東京駅の目の前で封印してから、遠く（大阪付近）で解き放つ
+  const sealed = await post({ deviceId: dev, youkaiId: 'y-fixed', userLat: 35.6812, userLon: 139.7671 });
+  assert.equal(sealed.status, 200);
+
+  tbl('profile').set(dev, { deviceId: dev, job: 'onmyoji' });
+  const notYoju = await post({ deviceId: dev, youkaiId: 'y-fixed', actionType: 'release', userLat: 34.7, userLon: 135.5 });
+  assert.equal(notYoju.status, 403);
+
+  tbl('profile').set(dev, { deviceId: dev, job: 'yojutsushi' });
+  const ok = await post({ deviceId: dev, youkaiId: 'y-fixed', actionType: 'release', userLat: 34.7, userLon: 135.5 });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.body.actionType, 'release');
+
+  // まだ迎えていない妖怪は放せない
+  const none = await post({ deviceId: dev, youkaiId: 'y-far', actionType: 'release', userLat: 34.7, userLon: 135.5 });
+  assert.equal(none.status, 409);
+});

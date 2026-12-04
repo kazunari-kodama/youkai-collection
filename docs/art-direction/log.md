@@ -39,6 +39,13 @@
 | 2026-12-04 | drafts/yuki_tsurara_v1.png → yuki_tsurara.png | 同上＋edit_image で襟元を正しく合わせ直し | 同上 | **つらら女房 採用**（v1 は肩が出ていたため不採用） |
 | 2026-12-04 | drafts/bg_kagamigaike.png / bg_yuki_irori.png | 自作MCP（GPT Image） | 1536x1024, medium | **催し背景 採用**（凍った池／囲炉裏の宿。実在の場所は描かない） |
 
+| 2026-12-04 | drafts/zatsuyo_*.png（10体） | 自作MCP（GPT Image） | 1024x1024, medium, 背景透過 | **雑妖 採用**（翡翠の人魂から出る小物。見るからに弱そうな創作の妖。scripts/register-zatsuyo.mjs で長辺800pxにして S3・kodama_db へ） |
+| 2026-12-04 | drafts/item_*.png（15点） | 同上 | 同上 | **物語の品 採用**（依頼の報酬。不透明度48未満を消して切り抜き、長辺320pxの webp を frontend/assets/items/ に） |
+
+| 2026-12-05 | drafts/skill_*.png（19点） | 自作MCP（GPT Image） | 1024x1024, medium, 背景透過 | **スキルアイコン 採用**（金の縁の丸いメダル。真名を解くスキルはロールごとに別の絵。長辺256pxの webp を frontend/assets/skills/<ロール>_<スキルID>.webp に。発動演出の中央にも使う） |
+
+- 雑妖・品の作風は外観・立ち絵と同じ指定（墨の線・和紙の質感・朱と金と翡翠）。文字は入れない。
+
 - 限定妖怪の姿は冊子『鏡ヶ池の雪女』の眷属図鑑の記述に合わせた（雪太郎＝蓑と笠の子・提灯、つらら女房＝氷柱の娘・湯桶と湯気、雪虫＝白い綿の羽虫、姫＝白い単衣・手鏡・紅水仙）。
 
 - 主人公のプロンプトは ai-visual-brief.md 3章の固定記述をもとに、男女並び（young man 左／young woman 右）・顔アップ付きで生成。

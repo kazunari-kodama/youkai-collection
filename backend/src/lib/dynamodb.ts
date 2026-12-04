@@ -91,5 +91,6 @@ export function toYokaiListItem(item: YokaiDBItem): YokaiListItem {
     camera_url: toCameraUrl(item.images, IMAGES_BASE_URL),
     ...(item.night_only ? { night_only: true } : {}),
     ...(item.require_qr ? { require_qr: true } : {}),
+    ...(item.zatsuyo ? { zatsuyo: true } : {}),
   };
 }

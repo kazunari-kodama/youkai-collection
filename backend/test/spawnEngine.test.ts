@@ -142,23 +142,18 @@ test('weightedPick の分布はおおむね重みどおり', () => {
   assert.equal(weightedPick([], hmac(SECRET, 'x')), null);
 });
 
-test('buildCandidates: 迷霊（妖力1）の common だけ。kodama_db に無いもの・ラリー・QR を除く', () => {
-  const core = [
-    { yokai_id: 'k1' }, { yokai_id: 'k2' }, { yokai_id: 'core-only' },
-    { yokai_id: 'rally', rally_key: 'x' }, { yokai_id: 'qr' }, { yokai_id: 'leg', rarity: 'legendary' },
-    { yokai_id: 'rare', rarity: 'rare' }, { yokai_id: 'strong' },
-  ];
+test('buildCandidates: 雑妖（zatsuyo）だけを拾う。固定配置の妖怪・ラリー・重み0のレア度は除く', () => {
   const kodama = [
-    { yokai_id: 'k1', prefecture: '福島県', regions: ['会津'], youryoku: 1 },
-    { yokai_id: 'k2', regions: ['熊本県多良木町'] },
-    { yokai_id: 'rally' }, { yokai_id: 'qr', require_qr: true }, { yokai_id: 'leg' },
-    { yokai_id: 'rare', youryoku: 1 }, { yokai_id: 'strong', youryoku: 2 },
+    { yokai_id: 'z1', zatsuyo: true },
+    { yokai_id: 'z2', zatsuyo: true, prefecture: '福島県' },
+    { yokai_id: 'fixed', youryoku: 1, latitude: 35, longitude: 139 },
+    { yokai_id: 'z-rally', zatsuyo: true, rally_key: 'x' },
+    { yokai_id: 'z-rare', zatsuyo: true, rarity: 'rare' },
   ] as unknown as YokaiDBItem[];
-  const c = buildCandidates(core, kodama);
-  assert.deepEqual(c.map((x) => x.yokai_id), ['k1', 'k2']);
+  const c = buildCandidates(kodama);
+  assert.deepEqual(c.map((x) => x.yokai_id), ['z1', 'z2']);
   assert.equal(c[0].rarity, 'common');
-  assert.deepEqual(c[0].prefectures, ['福島県']);
-  assert.deepEqual(c[1].prefectures, ['熊本県']);
+  assert.deepEqual(c[1].prefectures, ['福島県']);
 });
 
 // ---- 地域対応表 -----------------------------------------------------------

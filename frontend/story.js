@@ -651,7 +651,8 @@ function _storyEnd() {
 /* ------------------------------------------------------------
  * 妖怪屋（依頼帳）
  * ------------------------------------------------------------ */
-const _shop = { el: null, data: null, busy: false };
+const _shop = { el: null, data: null, busy: false, tab: 'quests' };
+const ITEM_IMG = (id) => `assets/items/${id}.webp`;
 
 const SHOP_GREETINGS = [
   'いらっしゃい。今日はどの依頼にする？',
@@ -672,13 +673,22 @@ function _shopEnsureDom() {
     <button class="shop-close" type="button" aria-label="店を出る">×</button>
     <div class="shop-ledger">
       <div class="shop-head">
-        <div class="shop-title">妖 怪 屋 <span>依頼帳</span></div>
+        <div class="shop-title">妖 怪 屋 <span id="shop-title-sub">依頼帳</span></div>
         <div class="shop-status" id="shop-status"></div>
+        <div class="shop-tabs" role="tablist">
+          <button type="button" data-tab="quests" class="active">依頼帳</button>
+          <button type="button" data-tab="shelf">品の棚</button>
+          <button type="button" data-tab="titles">称号</button>
+        </div>
       </div>
       <div class="shop-list" id="shop-list"></div>
     </div>`;
   document.body.appendChild(el);
   el.querySelector('.shop-close').addEventListener('click', closeShop);
+  el.querySelectorAll('.shop-tabs button').forEach((b) => b.addEventListener('click', () => {
+    _shop.tab = b.dataset.tab;
+    if (_shop.data) _shopRender();
+  }));
   _shop.el = el;
   return el;
 }
@@ -696,6 +706,7 @@ async function _shopFetch() {
 /** 妖怪屋を開く */
 async function openShop() {
   const el = _shopEnsureDom();
+  _shop.tab = 'quests';
   el.classList.add('show');
   el.querySelector('#shop-bubble').textContent = SHOP_GREETINGS[Math.floor(Math.random() * SHOP_GREETINGS.length)];
   el.querySelector('#shop-list').innerHTML = '<div class="shop-empty">依頼帳をめくっている…</div>';
@@ -720,15 +731,22 @@ const QUEST_SECTION = {
   done:      '済んだ依頼',
 };
 
+const SHOP_TAB_LABEL = { quests: '依頼帳', shelf: '品の棚', titles: '称号' };
+
 function _shopRender() {
   const el = _shop.el;
   const d = _shop.data;
   const ctx = _storyCtx();
   el.querySelector('#shop-status').textContent =
-    `ランク${d.rank}・${ctx.vars.rankName}　受注 ${d.active_count}/${d.active_limit}`;
+    `ランク${d.rank}・${ctx.vars.rankName}　受注 ${d.active_count}/${d.active_limit}` + (d.title ? `　「${d.title}」` : '');
+  el.querySelector('#shop-title-sub').textContent = SHOP_TAB_LABEL[_shop.tab];
+  el.querySelectorAll('.shop-tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === _shop.tab));
 
   const list = el.querySelector('#shop-list');
   list.innerHTML = '';
+  list.scrollTop = 0;
+  if (_shop.tab === 'shelf') { _shopRenderShelf(list, d); return; }
+  if (_shop.tab === 'titles') { _shopRenderTitles(list, d); return; }
   const sorted = [...d.quests].sort((a, b) => (QUEST_STATE_ORDER[a.state] - QUEST_STATE_ORDER[b.state]) || (a.grade - b.grade));
   let lastState = null;
   for (const q of sorted) {
@@ -790,7 +808,10 @@ function _shopCard(q) {
 
   const rw = document.createElement('div');
   rw.className = 'quest-reward';
-  rw.textContent = `報酬：経験 +${q.rewards.exp}` + (q.rewards.title ? `・称号「${q.rewards.title}」` : '');
+  rw.textContent = `報酬：経験 +${q.rewards.exp}`
+    + (q.rewards.title ? `・称号「${q.rewards.title}」` : '')
+    + (q.rewards.item ? `・品「${q.rewards.item.name}」` : '')
+    + (q.rewards.perk ? `・特典「${q.rewards.perk.title}」` : '');
   card.appendChild(rw);
 
   if (q.state === 'locked') {
@@ -847,15 +868,189 @@ async function _shopReport(q) {
   await _shopFetch();
   const after = () => {
     _shopRender();
-    let msg = `依頼「${q.title}」達成　経験 +${r.exp_gained}`;
-    if (r.title) msg += `\n称号「${r.title}」を得た`;
-    if (r.rank_up) {
-      const ctx = _storyCtx();
-      msg += `\nランク${r.rank}に上がった——「${ROLE_RANK_NAMES[ctx.role]?.[r.rank] ?? ''}」`;
-    }
-    showToast(msg, 4000);
+    _showRewardCard(q, r);
+    if (typeof refreshTitleHUD === 'function') refreshTitleHUD(r.title || undefined);
   };
   if (r.scene) { playScene(r.scene, after); } else { after(); }
+}
+
+/* ---------- 報酬の札（報告のあとに出す） ---------- */
+function _showRewardCard(q, r) {
+  const ov = document.createElement('div');
+  ov.className = 'reward-overlay';
+  const ctx = _storyCtx();
+  const lines = [`経験 +${r.exp_gained}`];
+  if (r.rank_up) lines.push(`ランク${r.rank}に上がった ──「${ROLE_RANK_NAMES[ctx.role]?.[r.rank] ?? ''}」`);
+  ov.innerHTML = `
+    <div class="reward-card">
+      <div class="reward-head">依 頼 達 成</div>
+      <div class="reward-quest"></div>
+      ${r.item ? `<img class="reward-item-img" alt="">
+      <div class="reward-item-name"></div>
+      <div class="reward-item-desc"></div>` : ''}
+      <div class="reward-lines"></div>
+      ${r.title ? '<div class="reward-title"></div>' : ''}
+      ${r.perk ? '<div class="reward-perk"></div>' : ''}
+      <button type="button" class="quest-btn reward-ok">受 け 取 る</button>
+    </div>`;
+  ov.querySelector('.reward-quest').textContent = `「${q.title}」`;
+  if (r.item) {
+    ov.querySelector('.reward-item-img').src = ITEM_IMG(r.item.id);
+    ov.querySelector('.reward-item-name').textContent = `品「${r.item.name}」を受け取った`;
+    ov.querySelector('.reward-item-desc').textContent = r.item.desc;
+  }
+  ov.querySelector('.reward-lines').textContent = lines.join('\n');
+  if (r.title) ov.querySelector('.reward-title').textContent = `称号「${r.title}」を得た`;
+  if (r.perk) ov.querySelector('.reward-perk').textContent = `特典の券「${r.perk.title}」── 品の棚から使えます`;
+  const close = () => ov.remove();
+  ov.querySelector('.reward-ok').addEventListener('click', close);
+  ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
+  document.body.appendChild(ov);
+  requestAnimationFrame(() => ov.classList.add('show'));
+}
+
+/* ---------- 品の棚 ---------- */
+function _shopRenderShelf(list, d) {
+  const shelf = d.shelf || [];
+  const perks = shelf.filter((x) => x.perk);
+  if (perks.length) {
+    const h = document.createElement('div');
+    h.className = 'shop-section';
+    h.textContent = '特典の券';
+    list.appendChild(h);
+    for (const x of perks) list.appendChild(_perkTicket(x));
+  }
+  const items = shelf.filter((x) => x.item);
+  const total = (d.quests || []).filter((q) => q.rewards.item).length;
+  const h = document.createElement('div');
+  h.className = 'shop-section';
+  h.textContent = `物語の品　${items.length} 品`;
+  list.appendChild(h);
+  if (!items.length) {
+    const e = document.createElement('div');
+    e.className = 'shop-empty';
+    e.textContent = '依頼を果たすと、ここに品が並ぶよ。';
+    list.appendChild(e);
+    return;
+  }
+  const grid = document.createElement('div');
+  grid.className = 'shelf-grid';
+  for (const x of items) {
+    const c = document.createElement('button');
+    c.type = 'button';
+    c.className = 'shelf-item';
+    c.innerHTML = '<img alt=""><span></span>';
+    c.querySelector('img').src = ITEM_IMG(x.item.id);
+    c.querySelector('span').textContent = x.item.name;
+    c.addEventListener('click', () => _showItemDetail(x));
+    grid.appendChild(c);
+  }
+  // まだ手に入れていない品は伏せて並べる（依頼帳に見えている依頼の分だけ）
+  for (let i = items.length; i < total; i++) {
+    const c = document.createElement('div');
+    c.className = 'shelf-item locked';
+    c.innerHTML = '<div class="shelf-glyph">？</div><span>？？？</span>';
+    grid.appendChild(c);
+  }
+  list.appendChild(grid);
+}
+
+function _showItemDetail(x) {
+  const ov = document.createElement('div');
+  ov.className = 'reward-overlay';
+  ov.innerHTML = `
+    <div class="reward-card">
+      <img class="reward-item-img" alt="">
+      <div class="reward-item-name"></div>
+      <div class="reward-item-desc"></div>
+      <div class="reward-quest small"></div>
+      <button type="button" class="quest-btn reward-ok">閉 じ る</button>
+    </div>`;
+  ov.querySelector('.reward-item-img').src = ITEM_IMG(x.item.id);
+  ov.querySelector('.reward-item-name').textContent = x.item.name;
+  ov.querySelector('.reward-item-desc').textContent = x.item.desc;
+  ov.querySelector('.reward-quest').textContent = `依頼「${x.quest_title}」で受け取った`;
+  const close = () => ov.remove();
+  ov.querySelector('.reward-ok').addEventListener('click', close);
+  ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
+  document.body.appendChild(ov);
+  requestAnimationFrame(() => ov.classList.add('show'));
+}
+
+function _perkTicket(x) {
+  const t = document.createElement('div');
+  t.className = 'perk-ticket' + (x.perk_used_at ? ' used' : '');
+  t.innerHTML = `
+    <div class="perk-title"></div>
+    <div class="perk-where"></div>
+    <div class="perk-detail"></div>
+    <div class="perk-foot"></div>`;
+  t.querySelector('.perk-title').textContent = x.perk.title;
+  t.querySelector('.perk-where').textContent = `使える場所：${x.perk.where}`;
+  t.querySelector('.perk-detail').textContent = x.perk.detail;
+  const foot = t.querySelector('.perk-foot');
+  if (x.perk_used_at) {
+    const dt = new Date(x.perk_used_at);
+    foot.textContent = `使用済み　${dt.getMonth() + 1}/${dt.getDate()} ${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+  } else {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'quest-btn ready';
+    b.textContent = 'お店の方が押してください（使用済みにする）';
+    b.addEventListener('click', () => _usePerk(x));
+    foot.appendChild(b);
+  }
+  return t;
+}
+
+async function _usePerk(x) {
+  if (_shop.busy) return;
+  if (!confirm(`「${x.perk.title}」を使用済みにします。\nお店の方が確認してから押してください。\n（取り消せません）`)) return;
+  _shop.busy = true;
+  const res = await apiPost('/quests/perk', { deviceId: DEVICE_ID, quest_id: x.quest_id });
+  _shop.busy = false;
+  showToast(res.ok ? `「${x.perk.title}」を使用済みにしました` : 'この券は使えませんでした');
+  await _shopFetch(); _shopRender();
+}
+
+/* ---------- 称号 ---------- */
+function _shopRenderTitles(list, d) {
+  const titles = d.titles || [];
+  const h = document.createElement('div');
+  h.className = 'shop-section';
+  h.textContent = `得た称号　${titles.length}`;
+  list.appendChild(h);
+  if (!titles.length) {
+    const e = document.createElement('div');
+    e.className = 'shop-empty';
+    e.textContent = '称号の付く依頼を果たすと、ここで名乗れるようになるよ。';
+    list.appendChild(e);
+    return;
+  }
+  const note = document.createElement('div');
+  note.className = 'quest-hint';
+  note.textContent = '選んだ称号は、地図の上と依頼帳に出る。';
+  list.appendChild(note);
+  for (const t of titles) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'title-row' + (t === d.title ? ' current' : '');
+    b.textContent = `「${t}」`;
+    if (t === d.title) b.insertAdjacentHTML('beforeend', '<span>名乗り中</span>');
+    b.addEventListener('click', () => _setTitle(t === d.title ? '' : t));
+    list.appendChild(b);
+  }
+}
+
+async function _setTitle(title) {
+  if (_shop.busy) return;
+  _shop.busy = true;
+  const res = await apiPut('/player/title', { deviceId: DEVICE_ID, title });
+  _shop.busy = false;
+  if (!res.ok) { showToast('称号を変えられなかった'); return; }
+  showToast(title ? `「${title}」を名乗ることにした` : '称号を外した');
+  if (typeof refreshTitleHUD === 'function') refreshTitleHUD(title);
+  await _shopFetch(); _shopRender();
 }
 
 /** 地図の「妖怪屋」ボタンに、報告できる・受けられる依頼があるかを印で出す */

@@ -23,6 +23,9 @@ export interface YokaiDBItem {
   rarity?: 'common' | 'uncommon' | 'rare' | 'legendary';
   /** イラストのクレジット（作者名/ハンドル）。外部イラストレーターの作品のみ */
   illustrator?: string;
+  /** 雑妖（翡翠の人魂からだけ出る小物の妖）。座標を持たず、地図の固定配置には出さない */
+  zatsuyo?: boolean;
+  category?: string;
 }
 
 /** GET /youkai レスポンスの1件 */
@@ -37,6 +40,8 @@ export interface YokaiListItem {
   camera_url: string;
   night_only?: boolean;
   require_qr?: boolean;
+  /** 雑妖は lat/lon が null。地図には置かず、図鑑の「雑妖」の欄に並べる */
+  zatsuyo?: boolean;
 }
 
 /** GET /youkai/{id} レスポンス */
@@ -57,6 +62,7 @@ export interface YokaiDetail {
   rally_key?: string;
   require_qr?: boolean;
   illustrator?: string;
+  zatsuyo?: boolean;
 }
 
 /** youkai-captures テーブルの1レコード */

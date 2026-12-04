@@ -24,7 +24,8 @@ export const SPAWN_CONFIG = {
 
   /**
    * レア度ごとの抽選の重み。0 は計算配置に出さない。
-   * 計算配置は「経験値を稼ぐための雑魚妖怪」の位置づけなので common だけを出す。
+   * 計算配置は「経験値を稼ぐための雑魚妖怪」の位置づけ。抽選対象は雑妖（kodama_db の zatsuyo = true）だけで、
+   * 固定配置の妖怪は出さない（lib/spawn/pool.ts）。雑妖は common で登録している。
    * 将来 uncommon 以上を混ぜるときは重みを入れる（当初案: 60 / 28 / 12 / 0）。
    */
   RARITY_WEIGHTS: {
@@ -33,8 +34,6 @@ export const SPAWN_CONFIG = {
     rare: 0,
     legendary: 0,
   } satisfies Record<Rarity, number>,
-  /** 計算配置に出す妖力の上限（kodama_db.youryoku。1 = 迷霊。未設定は1扱い） */
-  MAX_YOURYOKU: 1,
   /** 計算配置の捕獲は荒魂・結界などの補正に関係なく1回で成立させる */
   SINGLE_ATTEMPT: true,
   /** 図鑑に既に在る妖怪を計算配置で捕まえたときの経験値（術力は消費しない） */

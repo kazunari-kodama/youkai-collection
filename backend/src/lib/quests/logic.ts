@@ -16,6 +16,8 @@ export interface QuestRecord {
   progress:      Record<string, number>;
   accepted_at:   string;
   reported_at?:  string;
+  /** 現地の特典を使った日時（使用済みにしたとき） */
+  perk_used_at?: string;
 }
 
 export interface PlayerSnapshot {

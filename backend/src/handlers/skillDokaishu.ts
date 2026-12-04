@@ -74,7 +74,8 @@ export const handler: APIGatewayProxyHandler = async (event) => {
   const youkai = yokaiResult.Item as Pick<YokaiDBItem, 'yokai_id' | 'name' | 'kana' | 'latitude' | 'longitude' | 'category_tags' | 'keywords'>;
   const dist = distanceMeters(userLat, userLon, youkai.latitude, youkai.longitude);
 
-  if (dist > DOKAISHU_RANGE_M) {
+  // 座標の無い妖怪（雑妖）は距離が NaN になり比較をすり抜けるので弾く
+  if (!Number.isFinite(dist) || dist > DOKAISHU_RANGE_M) {
     return {
       statusCode: 403,
       headers: HEADERS,

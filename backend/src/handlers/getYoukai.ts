@@ -47,6 +47,7 @@ export const handler: APIGatewayProxyHandler = async (event) => {
     ...(item.rally_key ? { rally_key: item.rally_key } : {}),
     ...(item.require_qr ? { require_qr: true } : {}),
     ...(item.illustrator ? { illustrator: item.illustrator } : {}),
+    ...(item.zatsuyo ? { zatsuyo: true } : {}),
   };
 
   return { statusCode: 200, headers: HEADERS, body: JSON.stringify(detail) };

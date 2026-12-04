@@ -28,6 +28,7 @@ const AIZU_CASTLE = { lat: 37.4946, lon: 139.9293 };
 const TOKYO_STATION = { lat: 35.6812, lon: 139.7671 };
 
 let youkaiData = [];      // YokaiListItem[]
+let zatsuyoData = [];     // 雑妖（翡翠の人魂からだけ出る小物の妖）。地図には置かず、図鑑の「雑妖」の欄に並べる
 let capturedIds  = new Map(); // youkaiId → actionType ('seal' | 'bond' | 'in_progress')
 let sealProgress = new Map(); // youkaiId → { progress, required }
 let trueNameLearned = new Set(); // youkaiId — bond 済みで言霊術使用済み
@@ -146,6 +147,8 @@ async function _apiSend(method, path, body) {
       body: JSON.stringify(payload),
     });
     const data = await res.json().catch(() => ({}));
+    // スキルの通信が通ったら、そのスキル専用の演出を出す（どのスキルでも漏れなく出るよう、ここで一括で）
+    if (res.ok && typeof playSkillFlashForPath === 'function') playSkillFlashForPath(path);
     return { ok: res.ok, status: res.status, data };
   } catch (e) {
     console.warn(`[api] ${method} ${path} failed`, e);
@@ -182,7 +185,8 @@ async function loadData() {
       apiGet(`/collection?deviceId=${encodeURIComponent(DEVICE_ID)}`),
     ]);
     // 座標が数値でない妖怪は描画できない（1件で地図全体が止まる）ので除く
-    youkaiData = youkai.filter((y) => Number.isFinite(y.lat) && Number.isFinite(y.lon));
+    zatsuyoData = youkai.filter((y) => y.zatsuyo);
+    youkaiData = youkai.filter((y) => !y.zatsuyo && Number.isFinite(y.lat) && Number.isFinite(y.lon));
     capturedIds  = new Map(collection.map((c) => [c.youkaiId, c.actionType ?? 'seal']));
     sealProgress = new Map(
       collection
@@ -823,7 +827,8 @@ function closeUnseal() {
 
 // --- 計算配置（computed spawns） ------------------------------
 // 出現の計算はサーバーだけが行う。ここでは GET /spawns の結果を表示するだけ。
-// 計算配置は迷霊（妖力1）の雑魚妖怪のみで、1回で封印でき、図鑑に在る妖怪でも経験値が入る。
+// 計算配置は雑妖（座標を持たない小物の妖・10種）だけ。1回で封印でき、図鑑に在る雑妖でも経験値が入る。
+// 地図では最後まで翡翠の人魂のまま見せ、何が出るかは封印画面を開くまで分からない。
 // 固定配置は従来どおり GET /youkai で描画し、/spawns の source:'fixed' は使わない。
 
 const SPAWN_REFETCH_MOVE_M = 50;
@@ -874,8 +879,7 @@ async function fetchSpawns(lat, lon) {
 }
 
 function _addComputedSpawnMarker(spawn) {
-  const youkai = youkaiData.find((y) => y.id === spawn.yokai_id);
-  if (!youkai || !map) return;
+  if (!map) return;
   const icon = L.divIcon({
     className: 'youkai-icon-wrapper',
     html: `<div class="hitodama-marker computed-spawn" data-spawn="${_attr(spawn.spawn_id)}">` +
@@ -944,9 +948,16 @@ async function showDetail(youkaiId) {
   document.getElementById('detail-desc').textContent =
     detail.notes || detail.appearance || '(伝承不明)';
   const metaEl = document.getElementById('detail-meta');
-  metaEl.textContent = `北緯 ${detail.lat.toFixed(5)}  東経 ${detail.lon.toFixed(5)}`;
-  metaEl.style.cursor = 'pointer';
-  metaEl.onclick = () => { closeDetail(); map.flyTo([detail.lat, detail.lon], 17); };
+  if (Number.isFinite(detail.lat) && Number.isFinite(detail.lon)) {
+    metaEl.textContent = `北緯 ${detail.lat.toFixed(5)}  東経 ${detail.lon.toFixed(5)}`;
+    metaEl.style.cursor = 'pointer';
+    metaEl.onclick = () => { closeDetail(); map.flyTo([detail.lat, detail.lon], 17); };
+  } else {
+    // 雑妖は決まった棲み処を持たない
+    metaEl.textContent = detail.zatsuyo ? '雑妖 ── 翡翠の人魂に紛れて、どこにでも湧く' : '';
+    metaEl.style.cursor = '';
+    metaEl.onclick = null;
+  }
 
   // 外部イラストレーターの作品はクレジットを出す（契約上の表記義務）
   const creditEl = document.getElementById('detail-credit');
@@ -1311,6 +1322,33 @@ function openCollection() {
   html += '</div>';
   content.innerHTML = html;
   document.getElementById('collection-modal').classList.add('show');
+}
+
+/** 図鑑の「雑妖」の欄。翡翠の人魂から迎えた小物の妖を10種まで並べる */
+function _zatsuyoCollectionHtml() {
+  if (!zatsuyoData.length) return '';
+  const got = zatsuyoData.filter((y) => ['seal', 'bond'].includes(capturedIds.get(y.id))).length;
+  let html = `<div class="collection-subtitle">雑 妖 <span>${got} / ${zatsuyoData.length}</span></div>`
+    + '<div class="collection-note">翡翠の人魂に紛れて湧く、小物の妖たち。</div>'
+    + '<div class="collection-grid zatsuyo-grid">';
+  for (const y of zatsuyoData) {
+    const at = capturedIds.get(y.id);
+    if (at === 'seal' || at === 'bond') {
+      html += `
+        <div class="collection-card" onclick="closeCollectionAndDetail('${_attr(y.id)}')">
+          <div class="ck-img"><img src="${_attr(y.camera_url)}" alt="${_attr(y.name)}" onerror="this.style.display='none'"></div>
+          <div class="ck-name">${_escapeHtml(y.name)}</div>
+        </div>`;
+    } else {
+      html += `
+        <div class="collection-card locked">
+          <div class="ck-glyph">？</div>
+          <div class="ck-name">？？？</div>
+          <div class="ck-dist">○ 未遭遇</div>
+        </div>`;
+    }
+  }
+  return html + '</div>';
 }
 
 function closeCollection() {
@@ -2018,8 +2056,17 @@ async function refreshJutsuHUD() {
     const p = await apiGet(`/player/profile?deviceId=${encodeURIComponent(DEVICE_ID)}`);
     _jutsu.current = p.jutsuriyoku ?? 100;
     _jutsu.max     = p.jutsuriyoku_max ?? 100;
+    refreshTitleHUD(p.title ?? '');
   } catch { /* サイレント失敗 */ }
   _renderJutsuHUD();
+}
+
+/** 名乗っている称号を地図の上に出す。title を省くと表示はそのまま */
+function refreshTitleHUD(title) {
+  const el = document.getElementById('title-hud');
+  if (!el || title === undefined) return;
+  el.textContent = title ? `「${title}」` : '';
+  el.style.display = title ? '' : 'none';
 }
 
 function _renderJutsuHUD() {
@@ -2116,6 +2163,78 @@ function _initSkillUI() {
   refreshJutsuHUD();
 }
 
+// ---- スキルのアイコンと発動演出 ------------------------------
+// アイコンは assets/skills/<ロール>_<スキルID>.webp（真名を解くスキルはロールごとに絵が違う）
+function skillIconUrl(role, skillId) { return `assets/skills/${role}_${skillId}.webp`; }
+
+/**
+ * 発動演出の色と動き。motion は style.css の .skill-flash.m-<motion> に対応する
+ *  burst=弾ける / ripple=波紋 / descend=天から降る / swirl=渦 / rise=湧き上がる / shake=震える / sweep=駆け抜ける
+ */
+const SKILL_FLASH = {
+  shikigami:           { color: '#5fd4a0', motion: 'sweep' },
+  kekkai:              { color: '#e8c060', motion: 'ripple' },
+  inori:               { color: '#f0b860', motion: 'rise' },
+  takusen:             { color: '#fff4d0', motion: 'descend' },
+  chinkon:             { color: '#7fb8ff', motion: 'ripple' },
+  omikuji:             { color: '#ff6a4a', motion: 'burst' },
+  noroi:               { color: '#b05cff', motion: 'swirl' },
+  shoujutsu:           { color: '#5c7cff', motion: 'rise' },
+  hyakki_yagyo:        { color: '#ff3b3b', motion: 'sweep' },
+  yamabushi_traversal: { color: '#d8b04a', motion: 'sweep' },
+  yamabushi_stone:     { color: '#8fcf6a', motion: 'rise' },
+  tamafuri:            { color: '#e05ca8', motion: 'shake' },
+  utsushidori:         { color: '#4fd8d0', motion: 'swirl' },
+};
+// 真名を解くスキルは、ロールごとに色と動きを変える
+const REVEAL_FLASH = {
+  onmyoji:    { color: '#9ec8ff', motion: 'burst' },
+  kitoshi:    { color: '#ff9a3c', motion: 'rise' },
+  miko:       { color: '#ffffff', motion: 'descend' },
+  yojutsushi: { color: '#b05cff', motion: 'burst' },
+  yamabushi:  { color: '#7fd08a', motion: 'ripple' },
+  jujutsushi: { color: '#f0c860', motion: 'ripple' },
+};
+
+// API のパス → スキル ID（成功したら演出を出す）。到着・受け取りなどの後続の通信は除く
+const SKILL_PATHS = [
+  [/^\/skill\/hisho-shikigami$/, 'shikigami'], [/^\/skill\/shikigami$/, 'shikigami'],
+  [/^\/skill\/kekkai\/stone$/, 'kekkai'], [/^\/skill\/reveal$/, 'reveal'],
+  [/^\/skill\/kitoshi\/prayer$/, 'inori'], [/^\/skill\/kitoshi\/takusen$/, 'takusen'],
+  [/^\/skill\/chinkon$/, 'chinkon'], [/^\/skill\/omikuji$/, 'omikuji'],
+  [/^\/skill\/yojutsushi\/noroi$/, 'noroi'], [/^\/skill\/yojutsushi\/shoujutsu$/, 'shoujutsu'],
+  [/^\/skill\/yojutsushi\/hyakki-yagyo$/, 'hyakki_yagyo'], [/^\/skill\/yamabushi\/stone$/, 'yamabushi_stone'],
+  [/^\/skill\/tamafuri$/, 'tamafuri'], [/^\/skill\/utsushidori$/, 'utsushidori'],
+];
+
+function playSkillFlashForPath(path) {
+  const p = String(path).split('?')[0];
+  const hit = SKILL_PATHS.find(([re]) => re.test(p));
+  if (hit) playSkillFlash(hit[1]);
+}
+
+/** スキル発動の全画面演出（約1.4秒）。自分のロールのスキルでなければ出さない */
+function playSkillFlash(skillId) {
+  const def = (SKILL_DEFS[currentRole] ?? []).find((s) => s.id === skillId);
+  if (!def) return;
+  const v = (skillId === 'reveal' ? REVEAL_FLASH[currentRole] : SKILL_FLASH[skillId]) ?? { color: '#e8c060', motion: 'burst' };
+  document.querySelector('.skill-flash')?.remove();
+  const el = document.createElement('div');
+  el.className = `skill-flash m-${v.motion}`;
+  el.style.setProperty('--fx', v.color);
+  el.innerHTML = `
+    <div class="sf-bg"></div>
+    <div class="sf-ring"></div><div class="sf-ring r2"></div>
+    <div class="sf-rays"></div>
+    <img class="sf-icon" alt="">
+    <div class="sf-name"></div>`;
+  el.querySelector('.sf-icon').src = skillIconUrl(currentRole, skillId);
+  el.querySelector('.sf-name').textContent = def.name;
+  document.body.appendChild(el);
+  try { navigator.vibrate?.([30, 40, 60]); } catch { /* 振動に対応しない端末 */ }
+  setTimeout(() => el.remove(), 1500);
+}
+
 // ---- スキルパネル ------------------------------------------
 function openSkillPanel() {
   if (!currentRole) return;
@@ -2151,10 +2270,12 @@ function openSkillPanel() {
       actionBtn = `<button class="skill-action-btn ${isBtnColor}" onclick="closeSkillPanel();activateYamabushiTraversal()">踏破率を確認する</button>`;
     } else if (sk.id === 'yamabushi_stone') {
       actionBtn = `<button class="skill-action-btn ${isBtnColor}" onclick="closeSkillPanel();activateYamabushiStone()">現在地に石を積む</button>`;
-    } else if (sk.id === 'noroi') {
-      actionBtn = `<button class="skill-action-btn ${isBtnColor}" onclick="closeSkillPanel();openCollectionForSkill('noroi')">解除済み妖怪を選ぶ</button>`;
-    } else if (sk.id === 'shoujutsu') {
-      actionBtn = `<button class="skill-action-btn ${isBtnColor}" onclick="closeSkillPanel();openCollectionForSkill('shoujutsu')">召喚する妖怪を選ぶ</button>`;
+    } else if (sk.id === 'noroi' || sk.id === 'shoujutsu') {
+      const released = [...capturedIds.values()].filter((v) => v === 'release').length;
+      const label = released
+        ? (sk.id === 'noroi' ? `解除済み妖怪を選ぶ（${released}体）` : `召喚する妖怪を選ぶ（${released}体）`)
+        : '妖怪を解き放って使う';
+      actionBtn = `<button class="skill-action-btn ${isBtnColor}" onclick="closeSkillPanel();openCollectionForSkill('${sk.id}')">${label}</button>`;
     } else if (sk.id === 'hyakki_yagyo') {
       actionBtn = `<button class="skill-action-btn ${isBtnColor}" onclick="closeSkillPanel();activateHyakkiYagyo()">百 鬼 夜 行</button>`;
     } else if (sk.id === 'inori') {
@@ -2170,6 +2291,7 @@ function openSkillPanel() {
     html += `
       <div class="skill-card">
         <div class="skill-card-header">
+          <img class="skill-icon" src="${skillIconUrl(currentRole, sk.id)}" alt="" onerror="this.style.visibility='hidden'">
           <div class="skill-name">${sk.name}</div>
           <div class="skill-badge ready">習得済</div>
         </div>
@@ -2554,7 +2676,12 @@ openCollection = function(skillId = null) {
   const content = document.getElementById('collection-content');
   let html = '<div class="collection-grid">';
 
-  youkaiData.forEach((y) => {
+  // スキルの対象選びでは、迎えた雑妖も同じ並びに入れる（妖術・召喚術に使えるように）。
+  // ふだんの図鑑では雑妖は下の「雑妖」の欄にまとめる
+  const list = skillId
+    ? youkaiData.concat(zatsuyoData.filter((z) => capturedIds.has(z.id)))
+    : youkaiData;
+  list.forEach((y) => {
     const actionType = capturedIds.get(y.id);
     if (actionType === undefined) {
       html += `
@@ -2595,6 +2722,10 @@ openCollection = function(skillId = null) {
         ? `<button class="skill-action-btn juju-btn" style="margin-top:4px;font-size:10px;padding:5px" disabled>荒魂化済</button>`
         : `<button class="skill-action-btn juju-btn" style="margin-top:4px;font-size:10px;padding:5px"
             onclick="event.stopPropagation();activateTamafuri('${y.id}')">魂を振る</button>`;
+    } else if ((skillId === 'noroi' || skillId === 'shoujutsu') && (actionType === 'seal' || actionType === 'bond') && job === 'yojutsushi') {
+      // 解除済みの妖怪がいないと妖術・召喚術は使えない。ここで手元の妖怪を解き放てるようにする
+      skillBtn = `<button class="skill-action-btn" style="margin-top:4px;font-size:10px;padding:5px;background:#2a2a2a;border-color:#777;color:#ddd;"
+        onclick="event.stopPropagation();releaseYoukai('${y.id}')">解き放つ</button>`;
     } else if (skillId === 'noroi' && actionType === 'release' && job === 'yojutsushi') {
       skillBtn = `<button class="skill-action-btn" style="margin-top:4px;font-size:10px;padding:5px;background:#4a1a4a;border-color:#8b2fc9;color:#e0c0ff;"
         onclick="event.stopPropagation();activateNoroi('${y.id}')">妖術を施す</button>`;
@@ -2622,15 +2753,45 @@ openCollection = function(skillId = null) {
   });
 
   html += '</div>';
+  if (!skillId) html += _zatsuyoCollectionHtml();
+  if (skillId === 'noroi' || skillId === 'shoujutsu') {
+    const released = [...capturedIds.values()].filter((v) => v === 'release').length;
+    html = `<div class="skill-note">${skillId === 'noroi' ? '妖術' : '召喚術'}は「解除済み」の妖怪に使う。いま解除済みは ${released} 体。<br>契約した妖怪を「解き放つ」と解除済みになる（図鑑には残る）。</div>` + html;
+  }
   if (skillId) {
     const revealSkillName = currentRole && (SKILL_DEFS[currentRole] ?? []).find((s) => s.id === 'reveal')?.name;
-    const SKILL_NAMES = { shikigami:'式神術', reveal: revealSkillName || '真名解明', utsushidori:'写し取り', tamafuri:'魂振', chinkon:'鎮魂術', omikuji:'おみくじ' };
+    const SKILL_NAMES = { shikigami:'式神術', reveal: revealSkillName || '真名解明', utsushidori:'写し取り', tamafuri:'魂振', chinkon:'鎮魂術', omikuji:'おみくじ', noroi:'妖術', shoujutsu:'召喚術' };
     html = `<div style="font-family:'Shippori Mincho B1',serif;font-size:13px;letter-spacing:0.15em;color:var(--gold);text-align:center;margin-bottom:12px;">
       ${SKILL_NAMES[skillId] || ''} — 対象を選べ</div>` + html;
   }
   content.innerHTML = html;
   document.getElementById('collection-modal').classList.add('show');
 };
+
+// ---- 解き放つ（妖術師）: 契約した妖怪を「解除済み」にする -------------
+async function releaseYoukai(youkaiId) {
+  const y = youkaiData.find((x) => x.id === youkaiId) || zatsuyoData.find((x) => x.id === youkaiId);
+  const name = y?.name ?? 'この妖怪';
+  if (!confirm(`「${name}」を解き放ちますか？
+
+解除済みになり、妖術・召喚術に使えるようになります。
+図鑑には「解除済」として残ります。
+（召喚術の射程は、封印・契約している数で決まるので少し縮みます）`)) return;
+  const res = await apiPost('/capture', {
+    deviceId: DEVICE_ID, youkaiId, actionType: 'release',
+    userLat: state.playerPos?.lat ?? 0, userLon: state.playerPos?.lon ?? 0,
+    faction: currentFaction ?? 'supernatural', job: currentRole,
+  });
+  if (!res.ok) {
+    const msg = { RALLY_YOKAI: '催しの妖怪は解き放てない', 'Yojutsushi only': '解き放てるのは妖術師だけ', 'Not captured': 'まだ契約していない' }[res.data?.error];
+    showToast(msg || '解き放てなかった');
+    return;
+  }
+  capturedIds.set(youkaiId, 'release');
+  refreshMarker(youkaiId);
+  showToast(`「${name}」を解き放った。妖術・召喚術に使える`);
+  if (_activeSkillId) openCollection(_activeSkillId);
+}
 
 // ---- 写し取り対象キーワード選択 ----------------------------
 async function openUtsushidoriPicker(youkaiId) {
@@ -3351,6 +3512,7 @@ async function _getCurrentPrefecture() {
 async function activateYamabushiTraversal() {
   if (currentRole !== 'yamabushi') return;
   showToast('踏破率を計算中…');
+  playSkillFlash('yamabushi_traversal');
 
   const [res, currentPref] = await Promise.all([
     apiGet(`/skill/yamabushi/traversal?deviceId=${encodeURIComponent(DEVICE_ID)}`).catch(() => null),

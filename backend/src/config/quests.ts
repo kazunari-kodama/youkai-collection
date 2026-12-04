@@ -64,12 +64,29 @@ export interface QuestDef {
   rewards: {
     exp:    number;
     title?: string;
+    /** 物語の品。妖怪屋の「品の棚」に飾られる。絵は frontend/assets/items/<id>.webp */
+    item?:  QuestItem;
+    /** 現地で使える特典。報告後に「特典の券」として出て、店で見せて使用済みにする（1回限り） */
+    perk?:  QuestPerk;
   };
   /** 受注・報告のときにフロントで再生する場面の ID */
   scenes?: {
     accept?: string;
     report?: string;
   };
+}
+
+export interface QuestItem {
+  id:   string;
+  name: string;
+  desc: string;
+}
+
+export interface QuestPerk {
+  title:  string;
+  detail: string;
+  /** 使える場所 */
+  where:  string;
 }
 
 export const GRADE_RANK: Record<Grade, string> = { 1: 'C', 2: 'B', 3: 'A', 4: 'S', 5: 'SS' };
@@ -91,7 +108,11 @@ export const QUESTS: QuestDef[] = [
       id: 'capture', type: 'capture', count: 1,
       label: both('翡翠の人魂（近くの妖）を1体、封印する', '翡翠の人魂（近くの妖）を1体、契約する'),
     }],
-    rewards: { exp: 30, title: '妖怪屋の客' },
+    rewards: {
+      exp: 30,
+      title: '妖怪屋の客',
+      item: { id: 'hisui_kakera', name: '翡翠の欠片', desc: 'はじめて封じた人魂が残していった、翡翠色の小さな欠片。握ると、ほんのり温かい。' },
+    },
     scenes: { accept: 'tutorial_accept', report: 'tutorial_report' },
   },
   {
@@ -105,7 +126,10 @@ export const QUESTS: QuestDef[] = [
       id: 'capture', type: 'capture', count: 3, filter: { computed: true },
       label: both('翡翠の人魂を3体、封印する', '翡翠の人魂を3体、契約する'),
     }],
-    rewards: { exp: 50 },
+    rewards: {
+      exp: 50,
+      item: { id: 'hyoshigi', name: '見回りの拍子木', desc: '夜回りの拍子木。番いわく「綻びは音を嫌う」。打つと、小物の妖がそそくさと逃げていく。' },
+    },
   },
   {
     id: 'rumor_fray',
@@ -118,7 +142,11 @@ export const QUESTS: QuestDef[] = [
       id: 'capture', type: 'capture', count: 2, filter: { minYouryoku: 2 },
       label: both('妖力2以上の妖を2体、封印する', '妖力2以上の妖を2体、契約する'),
     }],
-    rewards: { exp: 120, title: '綻びを見た者' },
+    rewards: {
+      exp: 120,
+      title: '綻びを見た者',
+      item: { id: 'hokorobi_ito', name: '綻びの糸', desc: '世の縫い目から抜け落ちた糸。見るたびに色が変わり、端はほどけて光になっている。' },
+    },
   },
   {
     id: 'kaname_first',
@@ -131,7 +159,11 @@ export const QUESTS: QuestDef[] = [
       id: 'capture', type: 'capture', count: 1, filter: { minYouryoku: 3 },
       label: both('妖力3以上の妖を1体、封印する', '妖力3以上の妖を1体、契約する'),
     }],
-    rewards: { exp: 300, title: '要を知る者' },
+    rewards: {
+      exp: 300,
+      title: '要を知る者',
+      item: { id: 'kaname_kakera', name: '要石のかけら', desc: '縫い目の要を押さえる石の、ほんのひとかけ。注連縄の切れ端が、まだ結ばれている。' },
+    },
   },
 
   // ---- ロールの章 第一章（はじめの一体を終えると、自分のロールの章だけが開く） ----
@@ -147,7 +179,11 @@ export const QUESTS: QuestDef[] = [
       id: 'capture', type: 'capture', count: 2, filter: { computed: true },
       label: both('式を連れて、翡翠の人魂を2体封印する', '式を連れて、翡翠の人魂を2体契約する'),
     }],
-    rewards: { exp: 60, title: '式を拾った者' },
+    rewards: {
+      exp: 60,
+      title: '式を拾った者',
+      item: { id: 'shiki_kami', name: '式の紙', desc: '百年前の客が置いていった紙人形。式の動きを覚えたのか、ときどき勝手に寝返りを打つ。' },
+    },
     scenes: { accept: 'onmyoji_1_accept', report: 'onmyoji_1_report' },
   },
   {
@@ -162,7 +198,11 @@ export const QUESTS: QuestDef[] = [
       id: 'capture', type: 'capture', count: 2, filter: { computed: true },
       label: both('家のまわりを清める（翡翠の人魂を2体、封印する）', '家のまわりを清める（翡翠の人魂を2体、契約する）'),
     }],
-    rewards: { exp: 60, title: '護符を書いた者' },
+    rewards: {
+      exp: 60,
+      title: '護符を書いた者',
+      item: { id: 'yanari_gofu', name: '家鳴り封じの護符', desc: 'タエさんの家に貼った護符の写し。あの夜から、家はもう鳴らないそうだ。' },
+    },
     scenes: { accept: 'kitoshi_1_accept', report: 'kitoshi_1_report' },
   },
   {
@@ -177,7 +217,11 @@ export const QUESTS: QuestDef[] = [
       id: 'capture', type: 'capture', count: 2, filter: { computed: true },
       label: both('声の導く灯（翡翠の人魂）を2体、封印する', '声の導く灯（翡翠の人魂）を2体、契約する'),
     }],
-    rewards: { exp: 60, title: '声を聴いた者' },
+    rewards: {
+      exp: 60,
+      title: '声を聴いた者',
+      item: { id: 'kagami_nuno', name: '鏡包みの端切れ', desc: '番の手鏡を包む古布の端切れ。折り目の奥から、かすかに銀の光が漏れる。' },
+    },
     scenes: { accept: 'miko_1_accept', report: 'miko_1_report' },
   },
   {
@@ -192,7 +236,11 @@ export const QUESTS: QuestDef[] = [
       id: 'capture', type: 'capture', count: 2, filter: { computed: true },
       label: both('灯丸を連れて、翡翠の人魂を2体封印する', '灯丸を連れて、翡翠の人魂を2体契約する'),
     }],
-    rewards: { exp: 60, title: '灯丸の相棒' },
+    rewards: {
+      exp: 60,
+      title: '灯丸の相棒',
+      item: { id: 'tomoshi_rousoku', name: '灯丸の燃えさし', desc: '何十年ぶりに灯丸へ灯した蝋燭の燃えさし。消してもしばらく、小さな火が残る。' },
+    },
     scenes: { accept: 'yojutsushi_1_accept', report: 'yojutsushi_1_report' },
   },
   {
@@ -207,7 +255,11 @@ export const QUESTS: QuestDef[] = [
       id: 'capture', type: 'capture', count: 3, filter: { computed: true },
       label: both('歩いて出会った翡翠の人魂を3体、封印する', '歩いて出会った翡翠の人魂を3体、契約する'),
     }],
-    rewards: { exp: 60, title: '歩き出した者' },
+    rewards: {
+      exp: 60,
+      title: '歩き出した者',
+      item: { id: 'waraji_himo', name: '草鞋の紐', desc: 'いつもと違う道を歩いた日の草鞋の紐。環が結んでくれた紙の守りが付いている。' },
+    },
     scenes: { accept: 'yamabushi_1_accept', report: 'yamabushi_1_report' },
   },
   {
@@ -222,7 +274,11 @@ export const QUESTS: QuestDef[] = [
       id: 'capture', type: 'capture', count: 2, filter: { computed: true },
       label: both('翡翠の人魂を2体封印し、紋を写す', '翡翠の人魂を2体契約し、紋を写す'),
     }],
-    rewards: { exp: 60, title: '紋を写した者' },
+    rewards: {
+      exp: 60,
+      title: '紋を写した者',
+      item: { id: 'mon_utsushi', name: '紋写しの一葉', desc: '白紙の帳面から外れた一枚。妖に触れたとき浮かんだ紋が、まだ淡く光っている。' },
+    },
     scenes: { accept: 'jujutsushi_1_accept', report: 'jujutsushi_1_report' },
   },
 
@@ -239,7 +295,10 @@ export const QUESTS: QuestDef[] = [
       id: 'visit', type: 'visit', count: 1, filter: { spotId: 'onsengai' },
       label: both('松之山温泉の湯の街に立ち寄る', '松之山温泉の湯の街に立ち寄る'),
     }],
-    rewards: { exp: 40 },
+    rewards: {
+      exp: 40,
+      item: { id: 'yuki_tayori', name: '雪の便り', desc: '松之山から届いた便り。開いても字は見えないのに、読むと雪の匂いがする。' },
+    },
     scenes: { accept: 'yuki_1_accept', report: 'yuki_1_report' },
   },
   {
@@ -254,7 +313,10 @@ export const QUESTS: QuestDef[] = [
       id: 'yukitaro', type: 'collect', count: 1, filter: { yokaiIds: [YUKIONNA_YOKAI.yukitaro] },
       label: both('雪太郎を鎮めて、姫のもとへ送る', '雪太郎と契って、行列に迎える'),
     }],
-    rewards: { exp: 40 },
+    rewards: {
+      exp: 40,
+      item: { id: 'yukitaro_chochin', name: '雪太郎の小提灯', desc: '先触れの雪太郎が提げていた小さな提灯。雪をかぶっても、火は消えない。' },
+    },
     scenes: { accept: 'yuki_2_accept', report: 'yuki_2_report' },
   },
   {
@@ -269,7 +331,10 @@ export const QUESTS: QuestDef[] = [
       id: 'tsurara', type: 'collect', count: 1, filter: { yokaiIds: [YUKIONNA_YOKAI.tsurara] },
       label: both('つらら女房を鎮めて、姫のもとへ送る', 'つらら女房と契って、行列に迎える'),
     }],
-    rewards: { exp: 40 },
+    rewards: {
+      exp: 40,
+      item: { id: 'tsurara_kanzashi', name: '氷柱の簪', desc: 'つらら女房が湯気の礼に挿してくれた簪。湯気を当てても溶けない。' },
+    },
     scenes: { accept: 'yuki_3_accept', report: 'yuki_3_report' },
   },
   {
@@ -284,7 +349,10 @@ export const QUESTS: QuestDef[] = [
       id: 'yukimushi', type: 'collect', count: 1, filter: { yokaiIds: [YUKIONNA_YOKAI.yukimushi] },
       label: both('雪虫を鎮めて、姫のもとへ送る', '雪虫と契って、行列に迎える'),
     }],
-    rewards: { exp: 40 },
+    rewards: {
+      exp: 40,
+      item: { id: 'yukimushi_hane', name: '雪虫の羽', desc: '手に取れば溶けるはずの雪虫が、一枚だけ残していった羽。' },
+    },
     scenes: { accept: 'yuki_4_accept', report: 'yuki_4_report' },
   },
   {
@@ -299,7 +367,12 @@ export const QUESTS: QuestDef[] = [
       id: 'hime', type: 'collect', count: 1, filter: { yokaiIds: [YUKIONNA_YOKAI.hime] },
       label: both('眷属をすべてそろえ、雪呼びの姫を迎える', '眷属をすべてそろえ、雪呼びの姫と契る'),
     }],
-    rewards: { exp: 100, title: '雪呼びの客' },
+    rewards: {
+      exp: 100,
+      title: '雪呼びの客',
+      item: { id: 'beni_suisen', name: '紅水仙', desc: '雪呼びの姫が手鏡に添えた一輪。冬のあいだ、しおれずに咲き続けるという。' },
+      perk: { title: '雪呼びの記念品', detail: '受付でこの券を見せると、記念の品と引き換えられます（1回限り・会期中）。', where: '松之山温泉 雪女まつり 受付' },
+    },
     scenes: { accept: 'yuki_5_accept', report: 'yuki_5_report' },
   },
 ];

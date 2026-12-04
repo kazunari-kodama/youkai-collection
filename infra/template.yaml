@@ -987,6 +987,63 @@ Resources:
             Path: /player/job
             Method: PUT
 
+  # Lambda: PUT /player/title (名乗る称号を選ぶ)
+  PlayerSetTitleFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        Sourcemap: false
+        EntryPoints:
+          - src/handlers/playerSetTitle.ts
+    Properties:
+      CodeUri: ../backend/
+      Handler: src/handlers/playerSetTitle.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:UpdateItem]
+              Resource: !GetAtt PlayerProfileTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:Query]
+              Resource: !GetAtt QuestProgressTable.Arn
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            RestApiId: !Ref YokaiApi
+            Path: /player/title
+            Method: PUT
+
+  # Lambda: POST /quests/perk (現地の特典を使用済みにする)
+  QuestsPerkFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        Sourcemap: false
+        EntryPoints:
+          - src/handlers/questsPerk.ts
+    Properties:
+      CodeUri: ../backend/
+      Handler: src/handlers/questsPerk.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:UpdateItem]
+              Resource: !GetAtt QuestProgressTable.Arn
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            RestApiId: !Ref YokaiApi
+            Path: /quests/perk
+            Method: POST
+
   # Lambda: POST /player/walk
   PlayerWalkFunction:
     Type: AWS::Serverless::Function

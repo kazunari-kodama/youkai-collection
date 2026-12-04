@@ -1,0 +1,76 @@
+{
+  "credit": "妖怪屋（生成AI）",
+  "note": "雑妖＝翡翠の人魂（計算配置）からだけ出る小物の妖。座標を持たず、地図に固定では置かない。伝承ではなく妖怪屋の創作",
+  "yokai": [
+    {
+      "id": "zatsuyo_katazouri",
+      "name": "片ぞうり",
+      "kana": "かたぞうり",
+      "image": "docs/art-direction/drafts/zatsuyo_katazouri.png",
+      "notes": "片方だけ置き去りにされた草履が、相方を探してぴょこぴょこ跳ねまわるうちに妖になったもの。玄関先でよく迷子になっている。相方はたいてい見つからない。"
+    },
+    {
+      "id": "zatsuyo_kakewan",
+      "name": "欠け椀",
+      "kana": "かけわん",
+      "image": "docs/art-direction/drafts/zatsuyo_kakewan.png",
+      "notes": "縁の欠けた古い汁椀。捨てられるのが嫌で台所の隅に隠れ、こびりついた飯粒をなめて暮らす。見つかると眠そうな目でこちらを見上げるだけで、何もしない。"
+    },
+    {
+      "id": "zatsuyo_kamikuzumaru",
+      "name": "紙くず丸",
+      "kana": "かみくずまる",
+      "image": "docs/art-direction/drafts/zatsuyo_kamikuzumaru.png",
+      "notes": "書き損じて丸められた反古紙。風の日に転がりながら不機嫌そうに文句を言う。広げてみても何も書いていないので、本人も何が不満だったのか覚えていない。"
+    },
+    {
+      "id": "zatsuyo_dorosuberi",
+      "name": "泥すべり",
+      "kana": "どろすべり",
+      "image": "docs/art-direction/drafts/zatsuyo_dorosuberi.png",
+      "notes": "雨上がりのぬかるみに棲む泥の塊。人の足をすべらせようと待ち構えているが、たいていは自分がすべって転ぶ。乾くとただの土に戻る。"
+    },
+    {
+      "id": "zatsuyo_ochibakozou",
+      "name": "落葉小僧",
+      "kana": "おちばこぞう",
+      "image": "docs/art-direction/drafts/zatsuyo_ochibakozou.png",
+      "notes": "大きな枯れ葉を笠のようにかぶった手のひらほどの小僧。小枝を刀のように振りまわして通せんぼをするが、風が吹くと葉ごと飛ばされていく。"
+    },
+    {
+      "id": "zatsuyo_kabashirahoushi",
+      "name": "蚊柱法師",
+      "kana": "かばしらほうし",
+      "image": "docs/art-direction/drafts/zatsuyo_kabashirahoushi.png",
+      "notes": "夏の夕暮れの蚊柱が、坊主の形にまとまったもの。ありがたい説法をしようとするが、羽音にかき消されて誰にも聞こえない。手で払うとすぐにほどける。"
+    },
+    {
+      "id": "zatsuyo_sabikugioni",
+      "name": "錆釘鬼",
+      "kana": "さびくぎおに",
+      "image": "docs/art-direction/drafts/zatsuyo_sabikugioni.png",
+      "notes": "古い板から抜け落ちた錆び釘に、小さな角が生えたもの。鬼を名乗って精いっぱい凄んでみせるが、指ほどの大きさしかない。踏まれると本気で泣く。"
+    },
+    {
+      "id": "zatsuyo_mizutamarime",
+      "name": "水たまり目",
+      "kana": "みずたまりめ",
+      "image": "docs/art-direction/drafts/zatsuyo_mizutamarime.png",
+      "notes": "雨上がりの水たまりに、ぽっかり浮かぶひとつ目。のぞき込まれると驚いてきょろきょろする。たいへん臆病で、晴れて水が引くと一緒に消える。"
+    },
+    {
+      "id": "zatsuyo_kokenezumi",
+      "name": "苔ねずみ",
+      "kana": "こけねずみ",
+      "image": "docs/art-direction/drafts/zatsuyo_kokenezumi.png",
+      "notes": "石垣の陰でじっとしすぎて、背中に苔が生えてしまった鼠。頭には茸まで生えている。食べ物と小石の区別がつかず、今日も石をかじっている。"
+    },
+    {
+      "id": "zatsuyo_itokuzumushi",
+      "name": "糸くず虫",
+      "kana": "いとくずむし",
+      "image": "docs/art-direction/drafts/zatsuyo_itokuzumushi.png",
+      "notes": "裁縫箱からこぼれた糸くずが寄り集まった芋虫。這うたびに自分の糸に絡まって動けなくなる。ほどいてやると、礼も言わずにまた絡まりに行く。"
+    }
+  ]
+}

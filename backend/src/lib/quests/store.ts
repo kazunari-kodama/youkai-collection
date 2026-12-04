@@ -23,12 +23,12 @@ export async function loadQuestRecords(deviceId: string): Promise<Map<string, Qu
   return map;
 }
 
-export async function loadPlayerSnapshot(deviceId: string): Promise<PlayerSnapshot & { exp: number; title?: string }> {
+export async function loadPlayerSnapshot(deviceId: string): Promise<PlayerSnapshot & { exp: number; title?: string; titles: string[] }> {
   const [res, passes] = await Promise.all([
     ddb.send(new GetCommand({
       TableName: PLAYER_PROFILE_TABLE,
       Key: { deviceId },
-      ProjectionExpression: '#r, exp, faction, title, job',
+      ProjectionExpression: '#r, exp, faction, title, titles, job',
       ExpressionAttributeNames: { '#r': 'rank' },
     })),
     loadPasses(deviceId),
@@ -46,6 +46,7 @@ export async function loadPlayerSnapshot(deviceId: string): Promise<PlayerSnapsh
     exp:     (it.exp as number | undefined) ?? 0,
     faction: ((it.faction as Faction | undefined) ?? 'exorcist'),
     title:   it.title as string | undefined,
+    titles:  it.titles ? [...(it.titles as Set<string>)] : [],
     job:     it.job as string | undefined,
     events,
   };

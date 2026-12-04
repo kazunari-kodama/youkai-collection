@@ -2421,3 +2421,185 @@ html, body {
 .event-spot-marker.visited { opacity: 0.6; box-shadow: none; }
 .event-qr-btn { display: block; width: 100%; padding: 10px; margin-top: 8px; }
 .event-legal { display: inline-block; margin-top: 10px; font-size: 11px; color: var(--ink-soft); }
+
+/* ---- 名乗っている称号（地図の上） ---- */
+.title-hud {
+  padding: 2px 10px 3px;
+  background: rgba(13,10,8,0.7);
+  color: var(--gold, #c9a25a);
+  font-family: 'Shippori Mincho B1', serif;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-align: center;
+  border-bottom: 1px solid rgba(201,162,90,0.25);
+}
+
+/* ---- 妖怪屋のタブ ---- */
+.shop-tabs { display: flex; gap: 6px; margin-top: 4px; flex-basis: 100%; }
+.shop-tabs button {
+  flex: 1; padding: 6px 0; font-size: 13px; letter-spacing: 0.12em; white-space: nowrap;
+  font-family: 'Shippori Mincho B1', serif; font-weight: 700;
+  background: rgba(26,20,16,0.06); color: var(--ink-soft);
+  border: 1px solid rgba(138,31,26,0.25); cursor: pointer;
+}
+.shop-tabs button.active { background: var(--vermilion-deep); color: var(--paper); border-color: var(--vermilion-deep); }
+
+/* ---- 品の棚 ---- */
+.shelf-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 6px 0 14px; }
+.shelf-item {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 8px 4px 6px; background: rgba(255,250,240,0.55);
+  border: 1px solid rgba(138,31,26,0.2); cursor: pointer; font: inherit; color: inherit;
+}
+.shelf-item img { width: 100%; aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.25)); }
+.shelf-item span { font-size: 11.5px; letter-spacing: 0.05em; text-align: center; line-height: 1.3; }
+.shelf-item.locked { cursor: default; opacity: 0.45; }
+.shelf-glyph { width: 100%; aspect-ratio: 1; display: grid; place-items: center; font-size: 28px; color: var(--ink-soft); font-family: 'Shippori Mincho B1', serif; }
+
+/* ---- 特典の券 ---- */
+.perk-ticket {
+  position: relative; margin: 8px 0 12px; padding: 12px 14px;
+  background: linear-gradient(135deg, #fff8ea, #f6e6c8);
+  border: 2px dashed var(--vermilion); border-radius: 4px;
+}
+.perk-ticket.used { opacity: 0.55; border-color: #8a7a66; }
+.perk-ticket.used::after {
+  content: '済'; position: absolute; top: 8px; right: 12px;
+  width: 44px; height: 44px; border: 3px solid var(--vermilion); border-radius: 50%;
+  display: grid; place-items: center; color: var(--vermilion);
+  font-family: 'Shippori Mincho B1', serif; font-weight: 800; font-size: 22px; transform: rotate(-12deg);
+}
+.perk-title { font-family: 'Shippori Mincho B1', serif; font-weight: 800; font-size: 17px; letter-spacing: 0.1em; color: var(--vermilion-deep); }
+.perk-where { font-size: 12px; margin-top: 4px; color: #3a2a20; }
+.perk-detail { font-size: 12.5px; margin-top: 6px; line-height: 1.7; }
+.perk-foot { margin-top: 10px; font-size: 12px; color: var(--ink-soft); }
+.perk-foot .quest-btn { font-size: 13px; letter-spacing: 0.04em; }
+
+/* ---- 称号 ---- */
+.title-row {
+  display: flex; justify-content: space-between; align-items: center; width: 100%;
+  margin: 6px 0; padding: 10px 12px; font: inherit; font-family: 'Shippori Mincho B1', serif;
+  font-size: 15px; letter-spacing: 0.08em; text-align: left; cursor: pointer;
+  background: rgba(255,250,240,0.55); border: 1px solid rgba(138,31,26,0.25); color: inherit;
+}
+.title-row.current { border-color: var(--vermilion); box-shadow: 0 0 0 1px rgba(200,48,42,0.35); }
+.title-row span { font-size: 11px; padding: 1px 8px; background: var(--vermilion); color: var(--paper); letter-spacing: 0.1em; }
+
+/* ---- 報酬の札 ---- */
+.reward-overlay {
+  position: fixed; inset: 0; z-index: 3000; display: grid; place-items: center; padding: 16px;
+  background: rgba(10,8,6,0.72); opacity: 0; transition: opacity 0.25s ease;
+}
+.reward-overlay.show { opacity: 1; }
+.reward-card {
+  width: min(360px, 100%); max-height: 90vh; overflow-y: auto; padding: 20px 18px 16px; text-align: center; color: #2a1d14;
+  background: linear-gradient(180deg, #fbf3e2, #f1e2c4); border: 2px solid var(--vermilion-deep);
+  box-shadow: 0 10px 30px rgba(0,0,0,0.5); transform: scale(0.92); transition: transform 0.3s ease;
+}
+.reward-overlay.show .reward-card { transform: scale(1); }
+.reward-head { font-family: 'Shippori Mincho B1', serif; font-weight: 800; font-size: 20px; letter-spacing: 0.3em; color: var(--vermilion-deep); }
+.reward-quest { font-size: 13px; margin-top: 4px; color: var(--ink-soft); }
+.reward-quest.small { font-size: 11.5px; margin-top: 10px; }
+.reward-item-img { width: 62%; aspect-ratio: 1; object-fit: contain; margin: 12px auto 4px; display: block; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.35)); animation: reward-pop 0.6s ease; }
+@keyframes reward-pop { from { transform: scale(0.6) rotate(-8deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.reward-item-name { font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 16px; letter-spacing: 0.08em; }
+.reward-item-desc { font-size: 12.5px; line-height: 1.75; margin-top: 6px; color: #3a2a20; text-align: left; }
+.reward-lines { white-space: pre-line; font-size: 13px; margin-top: 12px; color: var(--vermilion-deep); font-weight: 600; }
+.reward-title { margin-top: 6px; font-family: 'Shippori Mincho B1', serif; font-size: 14px; color: #6b4a14; }
+.reward-perk { margin-top: 8px; padding: 6px; font-size: 12px; border: 1px dashed var(--vermilion); color: var(--vermilion-deep); }
+.reward-ok { margin-top: 14px; }
+
+/* ---- 図鑑の「雑妖」の欄 ---- */
+.collection-subtitle {
+  margin: 22px 0 4px; text-align: center; font-family: 'Shippori Mincho B1', serif;
+  font-weight: 800; font-size: 17px; letter-spacing: 0.3em; color: #4f8f6a;
+}
+.collection-subtitle span { font-size: 13px; letter-spacing: 0.05em; margin-left: 8px; color: var(--ink-soft, #8a7a66); }
+.collection-note { text-align: center; font-size: 11.5px; color: var(--ink-soft, #8a7a66); margin-bottom: 10px; }
+
+/* スキルの対象選びの説明（妖術・召喚術） */
+.skill-note { font-size: 12px; line-height: 1.7; color: #d8c8f0; background: rgba(74,26,74,0.35); border: 1px solid rgba(139,47,201,0.4); padding: 8px 10px; margin-bottom: 10px; }
+
+/* ---- スキルのアイコン（スキル画面） ---- */
+.skill-card-header { gap: 10px; }
+.skill-card-header .skill-name { flex: 1; }
+.skill-icon { width: 44px; height: 44px; flex: none; border-radius: 50%; box-shadow: 0 0 10px rgba(184,134,11,0.35); }
+
+/* ---- スキル発動の演出（全画面フラッシュ） ---- */
+.skill-flash {
+  --fx: #e8c060;
+  position: fixed; inset: 0; z-index: 5000; pointer-events: none; overflow: hidden;
+  display: grid; place-items: center;
+  animation: sf-out 1.5s ease forwards;
+}
+@keyframes sf-out { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }
+.sf-bg {
+  position: absolute; inset: 0;
+  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--fx) 70%, white) 0%, color-mix(in srgb, var(--fx) 45%, transparent) 30%, rgba(5,3,2,0.85) 70%);
+  animation: sf-bg 1.5s ease-out forwards;
+}
+@keyframes sf-bg { 0% { opacity: 0; } 8% { opacity: 1; filter: brightness(2.2); } 30% { filter: brightness(1); } 100% { opacity: 0.9; } }
+.sf-icon {
+  position: relative; width: min(52vw, 260px); aspect-ratio: 1; border-radius: 50%;
+  box-shadow: 0 0 40px var(--fx), 0 0 90px color-mix(in srgb, var(--fx) 60%, transparent);
+  animation: sf-icon 1.5s cubic-bezier(.2,1.4,.4,1) forwards;
+}
+@keyframes sf-icon { 0% { transform: scale(0.2) rotate(-25deg); opacity: 0; } 25% { transform: scale(1.08) rotate(3deg); opacity: 1; } 40% { transform: scale(1) rotate(0); } 100% { transform: scale(1.04); } }
+.sf-name {
+  position: absolute; top: calc(50% + min(26vw, 130px) + 18px);
+  font-family: 'Shippori Mincho B1', serif; font-weight: 800; font-size: clamp(30px, 9vw, 46px);
+  letter-spacing: 0.4em; padding-left: 0.4em; color: #fff;
+  text-shadow: 0 0 12px var(--fx), 0 0 28px var(--fx), 0 2px 4px #000;
+  animation: sf-name 1.5s ease forwards;
+}
+@keyframes sf-name { 0%, 18% { opacity: 0; letter-spacing: 1.2em; } 45% { opacity: 1; letter-spacing: 0.4em; } 100% { opacity: 1; } }
+.sf-ring {
+  position: absolute; width: min(52vw, 260px); aspect-ratio: 1; border-radius: 50%;
+  border: 3px solid var(--fx); box-shadow: 0 0 20px var(--fx);
+  opacity: 0; animation: sf-ring 1.1s ease-out 0.15s forwards;
+}
+.sf-ring.r2 { animation-delay: 0.35s; }
+@keyframes sf-ring { 0% { transform: scale(0.9); opacity: 0.9; } 100% { transform: scale(3.2); opacity: 0; } }
+.sf-rays {
+  position: absolute; width: 180vmax; height: 180vmax; opacity: 0;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--fx) 35%, transparent) 0deg 4deg, transparent 4deg 18deg);
+  mask: radial-gradient(circle, transparent 12%, #000 30%, transparent 60%);
+  -webkit-mask: radial-gradient(circle, transparent 12%, #000 30%, transparent 60%);
+  animation: sf-rays 1.5s ease-out forwards;
+}
+@keyframes sf-rays { 0% { opacity: 0; transform: rotate(0); } 20% { opacity: 1; } 100% { opacity: 0; transform: rotate(40deg); } }
+
+/* 動きの違い */
+.skill-flash.m-ripple .sf-rays { display: none; }
+.skill-flash.m-ripple .sf-ring { border-width: 2px; animation-duration: 1.4s; }
+.skill-flash.m-descend .sf-rays {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--fx) 80%, transparent), transparent 60%);
+  mask: none; -webkit-mask: none; width: 46vw; height: 140vh; top: -20vh; transform: none;
+  animation: sf-descend 1.5s ease-out forwards;
+}
+@keyframes sf-descend { 0% { opacity: 0; transform: translateY(-40vh); } 25% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; } }
+.skill-flash.m-descend .sf-icon { animation-name: sf-icon-drop; }
+@keyframes sf-icon-drop { 0% { transform: translateY(-60vh) scale(0.8); opacity: 0; } 30% { transform: translateY(0) scale(1.06); opacity: 1; } 45% { transform: scale(1); } 100% { transform: scale(1.03); } }
+.skill-flash.m-rise .sf-icon { animation-name: sf-icon-rise; }
+@keyframes sf-icon-rise { 0% { transform: translateY(40vh) scale(0.6); opacity: 0; } 30% { transform: translateY(-4%) scale(1.05); opacity: 1; } 45% { transform: none; } 100% { transform: translateY(-2%); } }
+.skill-flash.m-rise .sf-rays { animation-name: sf-rays-rise; }
+@keyframes sf-rays-rise { 0% { opacity: 0; transform: translateY(20vh) rotate(0); } 25% { opacity: 1; } 100% { opacity: 0; transform: translateY(-10vh) rotate(-20deg); } }
+.skill-flash.m-swirl .sf-icon { animation-name: sf-icon-swirl; }
+@keyframes sf-icon-swirl { 0% { transform: scale(0.1) rotate(-540deg); opacity: 0; } 35% { transform: scale(1.06) rotate(10deg); opacity: 1; } 50% { transform: scale(1) rotate(0); } 100% { transform: scale(1.03); } }
+.skill-flash.m-swirl .sf-rays { animation-name: sf-rays-swirl; }
+@keyframes sf-rays-swirl { 0% { opacity: 0; transform: rotate(0); } 20% { opacity: 1; } 100% { opacity: 0; transform: rotate(-240deg); } }
+.skill-flash.m-shake .sf-icon { animation: sf-icon 1.5s cubic-bezier(.2,1.4,.4,1) forwards, sf-shake 0.08s linear 0.35s 8; }
+@keyframes sf-shake { 0% { translate: -6px 2px; } 50% { translate: 6px -2px; } 100% { translate: 0 0; } }
+.skill-flash.m-sweep .sf-icon { animation-name: sf-icon-sweep; }
+@keyframes sf-icon-sweep { 0% { transform: translateX(-90vw) scale(0.8) rotate(-15deg); opacity: 0; } 30% { transform: translateX(4%) scale(1.05); opacity: 1; } 45% { transform: none; } 100% { transform: scale(1.03); } }
+.skill-flash.m-sweep .sf-rays {
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--fx) 60%, transparent), transparent);
+  mask: none; -webkit-mask: none; width: 200vw; height: 30vh; animation-name: sf-sweep;
+}
+@keyframes sf-sweep { 0% { opacity: 0; transform: translateX(-80vw); } 25% { opacity: 1; } 100% { opacity: 0; transform: translateX(80vw); } }
+.skill-flash.m-burst .sf-ring { border-width: 5px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .skill-flash, .skill-flash * { animation-duration: 0.01s !important; animation-iteration-count: 1 !important; }
+  .skill-flash { animation: sf-out 0.9s ease forwards !important; }
+}

@@ -49,8 +49,9 @@ export const handler: APIGatewayProxyHandler = async (event) => {
 
   // 位置チェック
   const dist = distanceMeters(userLat, userLon, yokai.latitude, yokai.longitude);
-  if (dist > CAPTURE_RADIUS_M) {
-    return { statusCode: 403, headers: HEADERS, body: JSON.stringify({ error: 'Too far', distance: Math.round(dist) }) };
+  // 座標の無い妖怪（雑妖）は距離が NaN になり比較をすり抜けるので弾く
+  if (!Number.isFinite(dist) || dist > CAPTURE_RADIUS_M) {
+    return { statusCode: 403, headers: HEADERS, body: JSON.stringify({ error: 'Too far' }) };
   }
 
   // 荒魂化確認

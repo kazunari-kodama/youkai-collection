@@ -103,14 +103,37 @@ async function captureFixed(body: CaptureRequest): Promise<APIGatewayProxyResult
   const yokaiResult = await ddb.send(new GetCommand({
     TableName: YOUKAI_TABLE,
     Key: { yokai_id: youkaiId },
-    ProjectionExpression: 'yokai_id, latitude, longitude, youryoku, #rq, rally_key',
+    ProjectionExpression: 'yokai_id, latitude, longitude, youryoku, #rq, rally_key, zatsuyo',
     ExpressionAttributeNames: { '#rq': 'require_qr' },
   }));
   if (!yokaiResult.Item) {
     return { statusCode: 404, headers: HEADERS, body: JSON.stringify({ error: 'Youkai not found' }) };
   }
 
-  const youkai = yokaiResult.Item as Pick<YokaiDBItem, 'yokai_id' | 'latitude' | 'longitude' | 'require_qr' | 'youryoku' | 'rally_key'>;
+  const youkai = yokaiResult.Item as Pick<YokaiDBItem, 'yokai_id' | 'latitude' | 'longitude' | 'require_qr' | 'youryoku' | 'rally_key' | 'zatsuyo'>;
+
+  // 解き放つ（妖術師だけ）: 自分が封印・契約した妖怪を「解除済み」にする。妖術・召喚術・百鬼夜行の元になる。
+  // 手元の妖怪を放すだけなので距離は問わない。催しの限定妖怪はスタンプ帳が崩れるので放せない
+  if (body.actionType === 'release') {
+    if (youkai.rally_key) {
+      return { statusCode: 403, headers: HEADERS, body: JSON.stringify({ error: 'RALLY_YOKAI' }) };
+    }
+    const prof = await ddb.send(new GetCommand({
+      TableName: PLAYER_PROFILE_TABLE, Key: { deviceId }, ProjectionExpression: 'job',
+    }));
+    if (prof.Item?.job !== 'yojutsushi') {
+      return { statusCode: 403, headers: HEADERS, body: JSON.stringify({ error: 'Yojutsushi only' }) };
+    }
+    return applyCapture({
+      deviceId, youkaiId, youkai, userLat, userLon,
+      actionType: 'release', faction: body.faction ?? 'supernatural', job: body.job,
+    });
+  }
+
+  // 雑妖は翡翠の人魂（計算配置）からだけ迎えられる。座標を持たないので、ここで通すと距離の判定が効かない
+  if (youkai.zatsuyo) {
+    return { statusCode: 403, headers: HEADERS, body: JSON.stringify({ error: 'SPAWN_ONLY' }) };
+  }
 
   // 催しの限定妖怪は、解放・期間・（結びなら）収集の条件を確かめる
   const ev = youkai.rally_key ? EVENT_BY_RALLY[youkai.rally_key] : undefined;
@@ -136,8 +159,9 @@ async function captureFixed(body: CaptureRequest): Promise<APIGatewayProxyResult
 
   if (!isFinale) {
     const dist = distanceMeters(userLat, userLon, youkai.latitude, youkai.longitude);
-    if (dist > CAPTURE_RADIUS_M) {
-      return { statusCode: 403, headers: HEADERS, body: JSON.stringify({ error: 'Too far', distance: Math.round(dist) }) };
+    // 座標の無い妖怪は距離が NaN になり、比較をすり抜けるので明示的に弾く
+    if (!Number.isFinite(dist) || dist > CAPTURE_RADIUS_M) {
+      return { statusCode: 403, headers: HEADERS, body: JSON.stringify({ error: 'Too far', ...(Number.isFinite(dist) ? { distance: Math.round(dist) } : {}) }) };
     }
   }
   if (youkai.require_qr && body.qrCode !== youkaiId) {
