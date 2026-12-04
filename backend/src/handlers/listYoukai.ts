@@ -14,7 +14,7 @@ export const handler: APIGatewayProxyHandler = async () => {
     // 雑妖（zatsuyo）は座標を持たないが、図鑑に並べるために返す（lat/lon は null、zatsuyo: true）。
     // 地図側は lat/lon が数値のものだけを描くので、古い画面でも止まらない
     FilterExpression: 'attribute_not_exists(rally_key) AND ((attribute_exists(latitude) AND attribute_exists(longitude)) OR zatsuyo = :t)',
-    ProjectionExpression: 'yokai_id, #n, latitude, longitude, images, night_only, #rq, zatsuyo',
+    ProjectionExpression: 'yokai_id, #n, kana, latitude, longitude, images, night_only, #rq, zatsuyo, prefecture, youryoku',
     ExpressionAttributeNames: { '#n': 'name', '#rq': 'require_qr' },
     ExpressionAttributeValues: { ':t': true },
   });

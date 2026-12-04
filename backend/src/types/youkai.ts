@@ -42,6 +42,9 @@ export interface YokaiListItem {
   require_qr?: boolean;
   /** 雑妖は lat/lon が null。地図には置かず、図鑑の「雑妖」の欄に並べる */
   zatsuyo?: boolean;
+  prefecture?: string;
+  kana?: string;
+  youryoku?: number;
 }
 
 /** GET /youkai/{id} レスポンス */

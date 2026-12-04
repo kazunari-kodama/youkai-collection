@@ -92,5 +92,9 @@ export function toYokaiListItem(item: YokaiDBItem): YokaiListItem {
     ...(item.night_only ? { night_only: true } : {}),
     ...(item.require_qr ? { require_qr: true } : {}),
     ...(item.zatsuyo ? { zatsuyo: true } : {}),
+    // 図鑑の地域分け・並べ替え・枠の色に使う
+    ...(item.prefecture ? { prefecture: item.prefecture } : {}),
+    ...(item.kana ? { kana: item.kana } : {}),
+    youryoku: item.youryoku ?? 1,
   };
 }

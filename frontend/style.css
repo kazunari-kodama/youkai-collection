@@ -2613,3 +2613,128 @@ html, body {
 .collection-card.locked.tappable { cursor: pointer; opacity: 0.85; }
 .collection-card.locked.tappable:active { filter: brightness(1.2); }
 .rally-area-btn, .event-map-btn { display: block; width: 100%; margin: 12px 0 4px; }
+
+/* ============================================================
+ * 妖怪図鑑（zukan.js）
+ * ============================================================ */
+#collection-modal.zukan-modal .modal {
+  max-width: 600px; padding: 22px 16px 18px;
+  background: #efe2c4 url('assets/story/bg_zukan_page.webp') center / cover no-repeat;
+  border: 2px solid var(--vermilion-deep);
+}
+#collection-modal.zukan-modal .collection-title { margin-bottom: 10px; padding-bottom: 8px; color: var(--vermilion-deep); }
+.zk-skill-head { text-align: center; font-family: 'Shippori Mincho B1', serif; font-size: 14px; letter-spacing: 0.15em; color: var(--vermilion-deep); margin-bottom: 8px; }
+
+.zk-progress { margin: 0 2px 10px; }
+.zk-progress-label { font-size: 12.5px; color: #3a2a20; display: flex; align-items: baseline; gap: 4px; }
+.zk-progress-label b { font-size: 18px; color: var(--vermilion-deep); font-family: 'Shippori Mincho B1', serif; }
+.zk-progress-label span { margin-left: auto; font-size: 11.5px; color: #4f8f6a; }
+.zk-progress-bar { height: 6px; background: rgba(26,20,16,0.12); margin-top: 4px; border-radius: 3px; overflow: hidden; }
+.zk-progress-bar > div { height: 100%; background: linear-gradient(90deg, var(--gold), var(--vermilion)); }
+
+/* 地域のタブ（横にスクロール） */
+.zk-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 8px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.zk-tabs::-webkit-scrollbar { display: none; }
+.zk-tab {
+  flex: none; display: flex; flex-direction: column; align-items: center; gap: 1px;
+  padding: 6px 12px 5px; border: 1px solid rgba(138,31,26,0.35); background: rgba(255,250,238,0.7);
+  font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 13px; letter-spacing: 0.06em; color: #3a2a20; cursor: pointer;
+}
+.zk-tab small { font-family: 'Noto Serif JP', serif; font-weight: 400; font-size: 10.5px; color: #7a6650; }
+.zk-tab.on { background: var(--vermilion-deep); border-color: var(--vermilion-deep); color: #fff7e8; }
+.zk-tab.on small { color: #f3d9b0; }
+.zk-tab.done:not(.on) { border-color: var(--gold); box-shadow: inset 0 0 0 1px rgba(184,134,11,0.4); }
+.zk-tab.done small::after { content: ' 完'; color: var(--gold); font-weight: 700; }
+
+.zk-prefs, .zk-filters { display: flex; gap: 6px; flex-wrap: wrap; margin: 2px 2px 8px; align-items: center; }
+.zk-chip {
+  padding: 4px 10px; font-size: 12px; border: 1px solid rgba(26,20,16,0.25); background: rgba(255,250,238,0.75);
+  color: #3a2a20; border-radius: 999px; cursor: pointer; font-family: inherit;
+}
+.zk-chip.on { background: #3a2a20; border-color: #3a2a20; color: #fff7e8; }
+.zk-tools { display: flex; gap: 6px; margin: 0 2px 8px; }
+.zk-search, .zk-sort, .zk-rank {
+  font: inherit; font-size: 13px; padding: 6px 8px; color: #2a1d14;
+  background: rgba(255,250,238,0.9); border: 1px solid rgba(26,20,16,0.25); border-radius: 4px;
+}
+.zk-search { flex: 1; min-width: 0; }
+.zk-rank { margin-left: auto; font-size: 12px; padding: 4px 6px; }
+.zk-note { text-align: center; font-size: 11.5px; color: #4f6b58; margin: 2px 0 8px; }
+.zk-empty { text-align: center; padding: 30px 0; color: #6a5a48; font-size: 13px; }
+
+/* カード */
+.zk-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0 2px; }
+@media (min-width: 520px) { .zk-grid { grid-template-columns: repeat(5, 1fr); } }
+.zk-card {
+  position: relative; aspect-ratio: 3 / 4.1; display: flex; flex-direction: column; align-items: center;
+  padding: 14px 3px 4px; background: rgba(255,250,238,0.82); border: 1px solid rgba(26,20,16,0.18);
+  overflow: hidden; cursor: default;
+}
+.zk-card .zk-no { position: absolute; top: 2px; left: 4px; font-size: 9.5px; letter-spacing: 0.02em; color: #7a6650; font-family: 'Shippori Mincho B1', serif; }
+.zk-card .zk-img { flex: 1; width: 100%; min-height: 0; position: relative; overflow: hidden; }
+.zk-card .zk-img img { position: absolute; inset: 0; margin: auto; max-width: 92%; max-height: 100%; object-fit: contain; }
+.zk-card .zk-name { font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 11.5px; line-height: 1.25; text-align: center; color: #2a1d14; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zk-card .zk-sub { font-size: 9.5px; color: #8a7660; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.zk-card .zk-stars { font-size: 9px; letter-spacing: -0.5px; line-height: 1.2; }
+
+/* 未発見: 影だけ見せる */
+.zk-card.unseen { background: rgba(232,220,192,0.55); border-style: dashed; }
+.zk-card.unseen .zk-img img { filter: brightness(0) opacity(0.28); }
+.zk-card.unseen .zk-name { color: #8a7660; }
+.zk-card.tappable { cursor: pointer; }
+.zk-card.tappable:active { background: rgba(255,250,238,0.95); }
+
+/* 迎えた妖怪: 妖力で枠の色 */
+.zk-card.got { cursor: pointer; border-width: 2px; box-shadow: 0 2px 6px rgba(26,20,16,0.18); transition: transform 0.15s; }
+.zk-card.got:active { transform: scale(0.97); }
+.zk-card.rank-1 { border-color: #9a7550; background: linear-gradient(180deg, #fbf3e3, #efe0c4); }
+.zk-card.rank-1 .zk-stars { color: #9a7550; }
+.zk-card.rank-2 { border-color: #8f9aa6; background: linear-gradient(180deg, #f8f8f4, #e4e6e4); }
+.zk-card.rank-2 .zk-stars { color: #6f7a86; }
+.zk-card.rank-3 { border-color: #3f9a78; background: linear-gradient(180deg, #f2faf3, #dcefe2); }
+.zk-card.rank-3 .zk-stars { color: #2f7a5c; }
+.zk-card.rank-4 { border-color: #c8302a; background: linear-gradient(180deg, #fff3ec, #f6dccf); }
+.zk-card.rank-4 .zk-stars { color: #c8302a; }
+.zk-card.rank-5 { border-color: #d4a838; background: linear-gradient(180deg, #fffbe8, #f5e2a8); box-shadow: 0 0 0 1px rgba(212,168,56,0.5), 0 0 12px rgba(212,168,56,0.55); }
+.zk-card.rank-5 .zk-stars { color: #b8860b; }
+.zk-card.rank-5::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.55) 45%, transparent 60%);
+  background-size: 250% 100%; animation: zk-shine 3.2s ease-in-out infinite;
+}
+@keyframes zk-shine { 0% { background-position: 150% 0; } 60%, 100% { background-position: -100% 0; } }
+
+/* 封・契・解の判 */
+.zk-stamp {
+  position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%;
+  display: grid; place-items: center; font-family: 'Shippori Mincho B1', serif; font-weight: 800; font-size: 12px;
+  border: 2px solid currentColor; transform: rotate(-12deg); background: rgba(255,250,238,0.6); line-height: 1;
+}
+.zk-stamp.s-seal { color: #c8302a; }
+.zk-stamp.s-bond { color: #7a3fc0; }
+.zk-stamp.s-release { color: #6a6a6a; }
+.zk-aragami { position: absolute; top: 28px; right: 4px; font-size: 10px; color: #fff; background: #8b2fc9; padding: 0 3px; }
+.zk-skill-btn { margin-top: 3px; font-size: 10px !important; padding: 4px 2px !important; width: 100%; }
+.zk-skill-btn.zk-release { background: #2a2a2a; border-color: #777; color: #ddd; }
+.zk-skill-btn.zk-noroi { background: #4a1a4a; border-color: #8b2fc9; color: #e0c0ff; }
+.zk-skill-btn.zk-summon { background: #1a2a4a; border-color: #4a7cc9; color: #c0d8ff; }
+.zukan-modal .skill-note { color: #4a2a5a; background: rgba(139,47,201,0.1); }
+
+/* 詳細: 番号・迎えた日と場所・めくる */
+.zk-detail-info { text-align: center; margin-bottom: 2px; }
+.zk-d-no { font-family: 'Shippori Mincho B1', serif; font-size: 12px; color: #7a6650; margin-right: 8px; }
+.zk-d-rank { font-size: 12px; font-weight: 700; }
+.zk-d-rank.rank-1 { color: #9a7550; } .zk-d-rank.rank-2 { color: #6f7a86; } .zk-d-rank.rank-3 { color: #2f7a5c; }
+.zk-d-rank.rank-4 { color: #c8302a; } .zk-d-rank.rank-5 { color: #b8860b; }
+.zk-d-when { font-size: 11.5px; color: #5a4a38; margin-top: 2px; }
+.zk-detail-nav { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 12px; }
+.zk-detail-nav button {
+  width: 44px; height: 36px; font-size: 22px; line-height: 1; cursor: pointer;
+  border: 1px solid var(--vermilion-deep); background: rgba(255,250,238,0.8); color: var(--vermilion-deep);
+}
+.zk-pos { font-size: 12px; color: #5a4a38; min-width: 60px; text-align: center; }
+.zk-detail.flip-l { animation: zk-flip-l 0.28s ease; }
+.zk-detail.flip-r { animation: zk-flip-r 0.28s ease; }
+@keyframes zk-flip-l { from { transform: translateX(28px); opacity: 0.4; } to { transform: none; opacity: 1; } }
+@keyframes zk-flip-r { from { transform: translateX(-28px); opacity: 0.4; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .zk-card.rank-5::after, .zk-detail.flip-l, .zk-detail.flip-r { animation: none; } }

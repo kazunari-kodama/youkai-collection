@@ -30,6 +30,7 @@ const TOKYO_STATION = { lat: 35.6812, lon: 139.7671 };
 let youkaiData = [];      // YokaiListItem[]
 let zatsuyoData = [];     // 雑妖（翡翠の人魂からだけ出る小物の妖）。地図には置かず、図鑑の「雑妖」の欄に並べる
 let capturedIds  = new Map(); // youkaiId → actionType ('seal' | 'bond' | 'in_progress')
+let capturedAtMap = new Map(); // youkaiId → 迎えた日時（図鑑の「新しく迎えた順」と詳細の日付）
 let sealProgress = new Map(); // youkaiId → { progress, required }
 let trueNameLearned = new Set(); // youkaiId — bond 済みで言霊術使用済み
 
@@ -188,6 +189,7 @@ async function loadData() {
     zatsuyoData = youkai.filter((y) => y.zatsuyo);
     youkaiData = youkai.filter((y) => !y.zatsuyo && Number.isFinite(y.lat) && Number.isFinite(y.lon));
     capturedIds  = new Map(collection.map((c) => [c.youkaiId, c.actionType ?? 'seal']));
+    capturedAtMap = new Map(collection.filter((c) => c.capturedAt).map((c) => [c.youkaiId, c.capturedAt]));
     sealProgress = new Map(
       collection
         .filter((c) => c.actionType === 'in_progress' && c.seal_progress != null)
@@ -752,6 +754,7 @@ async function confirmCapture() {
     updateRallyStats();
   } else {
     capturedIds.set(detail.id, isSupernatural ? 'bond' : 'seal');
+    capturedAtMap.set(detail.id, new Date().toISOString());
     sealProgress.delete(detail.id);
     refreshMarker(detail.id);
     updateStats();
@@ -1290,66 +1293,8 @@ function closeCamera() {
 }
 
 // --- Collection modal ---------------------------------------
-function openCollection() {
-  const content = document.getElementById('collection-content');
-  let html = '<div class="collection-grid">';
-  youkaiData.forEach((y) => {
-    const at = capturedIds.get(y.id);
-    if (at === 'seal' || at === 'bond') {
-      html += `
-        <div class="collection-card" onclick="closeCollectionAndDetail('${y.id}')">
-          <div class="ck-img"><img src="${y.camera_url}" alt="${y.name}" onerror="this.style.display='none'"></div>
-          <div class="ck-name">${y.name}</div>
-        </div>`;
-    } else if (at === 'in_progress') {
-      const prog = sealProgress.get(y.id);
-      const progText = prog ? `封印中 ${prog.progress}/${prog.required}` : '封印中';
-      html += `
-        <div class="collection-card locked">
-          <div class="ck-glyph">封</div>
-          <div class="ck-name">${y.name}</div>
-          <div class="ck-dist">${progText}</div>
-        </div>`;
-    } else {
-      html += `
-        <div class="collection-card locked">
-          <div class="ck-glyph">？</div>
-          <div class="ck-name">？？？</div>
-          <div class="ck-dist">○ 未発見</div>
-        </div>`;
-    }
-  });
-  html += '</div>';
-  content.innerHTML = html;
-  document.getElementById('collection-modal').classList.add('show');
-}
-
-/** 図鑑の「雑妖」の欄。翡翠の人魂から迎えた小物の妖を10種まで並べる */
-function _zatsuyoCollectionHtml() {
-  if (!zatsuyoData.length) return '';
-  const got = zatsuyoData.filter((y) => ['seal', 'bond'].includes(capturedIds.get(y.id))).length;
-  let html = `<div class="collection-subtitle">雑 妖 <span>${got} / ${zatsuyoData.length}</span></div>`
-    + '<div class="collection-note">翡翠の人魂に紛れて湧く、小物の妖たち。</div>'
-    + '<div class="collection-grid zatsuyo-grid">';
-  for (const y of zatsuyoData) {
-    const at = capturedIds.get(y.id);
-    if (at === 'seal' || at === 'bond') {
-      html += `
-        <div class="collection-card" onclick="closeCollectionAndDetail('${_attr(y.id)}')">
-          <div class="ck-img"><img src="${_attr(y.camera_url)}" alt="${_attr(y.name)}" onerror="this.style.display='none'"></div>
-          <div class="ck-name">${_escapeHtml(y.name)}</div>
-        </div>`;
-    } else {
-      html += `
-        <div class="collection-card locked">
-          <div class="ck-glyph">？</div>
-          <div class="ck-name">？？？</div>
-          <div class="ck-dist">○ 未遭遇</div>
-        </div>`;
-    }
-  }
-  return html + '</div>';
-}
+// 図鑑（openCollection）は zukan.js にある。地域のタブ・絞り込み・並べ替え・スキルの対象選びもそちら。
+function openCollection() { /* zukan.js で置き換える */ }
 
 function closeCollection() {
   document.getElementById('collection-modal').classList.remove('show');
@@ -2712,106 +2657,6 @@ async function activateUtsushidori(youkaiId, keyword) {
   );
 }
 
-// ---- コレクション改修（スキルボタン追加） -------------------
-// openCollection を上書きしてスキルモードを追加
-const _origOpenCollection = openCollection;
-openCollection = function(skillId = null) {
-  const job = _currentJob();
-  const content = document.getElementById('collection-content');
-  let html = '<div class="collection-grid">';
-
-  // スキルの対象選びでは、迎えた雑妖も同じ並びに入れる（妖術・召喚術に使えるように）。
-  // ふだんの図鑑では雑妖は下の「雑妖」の欄にまとめる
-  const list = skillId
-    ? youkaiData.concat(zatsuyoData.filter((z) => capturedIds.has(z.id)))
-    : youkaiData;
-  list.forEach((y) => {
-    const actionType = capturedIds.get(y.id);
-    if (actionType === undefined) {
-      html += `
-        <div class="collection-card locked">
-          <div class="ck-glyph">？</div>
-          <div class="ck-name">？？？</div>
-          <div class="ck-dist">○ 未発見</div>
-        </div>`;
-      return;
-    }
-    // 封印試行中は正体画像を隠し、名前と進捗のみ表示
-    if (actionType === 'in_progress') {
-      const prog = sealProgress.get(y.id);
-      const progText = prog ? `封印中 ${prog.progress}/${prog.required}` : '封印中';
-      html += `
-        <div class="collection-card locked">
-          <div class="ck-glyph">封</div>
-          <div class="ck-name">${y.name}</div>
-          <div class="ck-dist">${progText}</div>
-        </div>`;
-      return;
-    }
-
-    // スキルボタン
-    const SUPERNATURAL_ROLES = ['yojutsushi', 'yamabushi', 'jujutsushi'];
-    const isSupernatural = SUPERNATURAL_ROLES.includes(currentRole);
-    let skillBtn = '';
-    if (skillId === 'reveal' && (actionType === 'seal' || actionType === 'bond')) {
-      const btnColor = isSupernatural ? 'juju-btn' : '';
-      skillBtn = `<button class="skill-action-btn ${btnColor}" style="margin-top:4px;font-size:10px;padding:5px"
-        onclick="event.stopPropagation();activateReveal('${y.id}')">真名を解く</button>`;
-    } else if (skillId === 'utsushidori' && actionType === 'bond' && job === 'jujutsushi') {
-      skillBtn = `<button class="skill-action-btn juju-btn" style="margin-top:4px;font-size:10px;padding:5px"
-        onclick="event.stopPropagation();openUtsushidoriPicker('${y.id}')">力を写し取る</button>`;
-    } else if (skillId === 'tamafuri' && (actionType === 'seal' || actionType === 'bond') && job === 'jujutsushi') {
-      const alreadyAragami = aragamiSet.has(y.id);
-      skillBtn = alreadyAragami
-        ? `<button class="skill-action-btn juju-btn" style="margin-top:4px;font-size:10px;padding:5px" disabled>荒魂化済</button>`
-        : `<button class="skill-action-btn juju-btn" style="margin-top:4px;font-size:10px;padding:5px"
-            onclick="event.stopPropagation();activateTamafuri('${y.id}')">魂を振る</button>`;
-    } else if ((skillId === 'noroi' || skillId === 'shoujutsu') && (actionType === 'seal' || actionType === 'bond') && job === 'yojutsushi') {
-      // 解除済みの妖怪がいないと妖術・召喚術は使えない。ここで手元の妖怪を解き放てるようにする
-      skillBtn = `<button class="skill-action-btn" style="margin-top:4px;font-size:10px;padding:5px;background:#2a2a2a;border-color:#777;color:#ddd;"
-        onclick="event.stopPropagation();releaseYoukai('${y.id}')">解き放つ</button>`;
-    } else if (skillId === 'noroi' && actionType === 'release' && job === 'yojutsushi') {
-      skillBtn = `<button class="skill-action-btn" style="margin-top:4px;font-size:10px;padding:5px;background:#4a1a4a;border-color:#8b2fc9;color:#e0c0ff;"
-        onclick="event.stopPropagation();activateNoroi('${y.id}')">妖術を施す</button>`;
-    } else if (skillId === 'shoujutsu' && actionType === 'release' && job === 'yojutsushi') {
-      skillBtn = `<button class="skill-action-btn" style="margin-top:4px;font-size:10px;padding:5px;background:#1a2a4a;border-color:#4a7cc9;color:#c0d8ff;"
-        onclick="event.stopPropagation();selectShoujutsuSummon('${y.id}')">この妖怪を召喚</button>`;
-    }
-
-    // bond 未解明は名前を隠す
-    const nameRevealed = actionType !== 'bond' || trueNameLearned.has(y.id);
-    const displayName  = nameRevealed ? y.name : '？？？';
-    const statusBadge  = actionType === 'bond'
-      ? `<div class="ck-status-badge bond">${trueNameLearned.has(y.id) ? '真名解明' : '契約済'}</div>`
-      : actionType === 'seal'    ? '<div class="ck-status-badge seal">封印済</div>'
-      : actionType === 'release' ? `<div class="ck-status-badge" style="background:#555;color:#ccc;">解除済${aragamiSet.has(y.id) ? '・荒魂' : ''}</div>`
-      : '';
-
-    html += `
-      <div class="collection-card" ${!skillId ? `onclick="closeCollectionAndDetail('${y.id}')"` : ''}>
-        <div class="ck-img"><img src="${y.camera_url}" alt="${displayName}" onerror="this.style.display='none'"></div>
-        <div class="ck-name">${displayName}</div>
-        ${statusBadge}
-        ${skillBtn}
-      </div>`;
-  });
-
-  html += '</div>';
-  if (!skillId) html += _zatsuyoCollectionHtml();
-  if (skillId === 'noroi' || skillId === 'shoujutsu') {
-    const released = [...capturedIds.values()].filter((v) => v === 'release').length;
-    html = `<div class="skill-note">${skillId === 'noroi' ? '妖術' : '召喚術'}は「解除済み」の妖怪に使う。いま解除済みは ${released} 体。<br>契約した妖怪を「解き放つ」と解除済みになる（図鑑には残る）。</div>` + html;
-  }
-  if (skillId) {
-    const revealSkillName = currentRole && (SKILL_DEFS[currentRole] ?? []).find((s) => s.id === 'reveal')?.name;
-    const SKILL_NAMES = { shikigami:'式神術', reveal: revealSkillName || '真名解明', utsushidori:'写し取り', tamafuri:'魂振', chinkon:'鎮魂術', omikuji:'おみくじ', noroi:'妖術', shoujutsu:'召喚術' };
-    html = `<div style="font-family:'Shippori Mincho B1',serif;font-size:13px;letter-spacing:0.15em;color:var(--gold);text-align:center;margin-bottom:12px;">
-      ${SKILL_NAMES[skillId] || ''} — 対象を選べ</div>` + html;
-  }
-  content.innerHTML = html;
-  document.getElementById('collection-modal').classList.add('show');
-};
-
 // ---- 解き放つ（妖術師）: 契約した妖怪を「解除済み」にする -------------
 async function releaseYoukai(youkaiId) {
   const y = youkaiData.find((x) => x.id === youkaiId) || zatsuyoData.find((x) => x.id === youkaiId);
@@ -2832,6 +2677,7 @@ async function releaseYoukai(youkaiId) {
     return;
   }
   capturedIds.set(youkaiId, 'release');
+  capturedAtMap.set(youkaiId, new Date().toISOString());
   refreshMarker(youkaiId);
   showToast(`「${name}」を解き放った。妖術・召喚術に使える`);
   if (_activeSkillId) openCollection(_activeSkillId);
