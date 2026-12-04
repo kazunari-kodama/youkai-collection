@@ -75,6 +75,18 @@ Resources:
         AllowMethods: "'GET,POST,PUT,PATCH,DELETE,OPTIONS'"
         AllowHeaders: "'Content-Type,X-Admin-Key,X-System-Key,Authorization'"
         AllowOrigin: "'*'"
+      # 認証エラー（401/403）や存在しない経路の返事にも CORS を付ける。
+      # 付いていないと、ブラウザは中身を読めず、画面には「通信エラー」としか出せない
+      GatewayResponses:
+        DEFAULT_4XX:
+          ResponseParameters:
+            Headers:
+              Access-Control-Allow-Origin: "'*'"
+              Access-Control-Allow-Headers: "'Content-Type,X-Admin-Key,X-System-Key,Authorization'"
+        DEFAULT_5XX:
+          ResponseParameters:
+            Headers:
+              Access-Control-Allow-Origin: "'*'"
       Auth:
         Authorizers:
           CognitoAuthorizer:
