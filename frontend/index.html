@@ -28,6 +28,9 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
 <link rel="icon" type="image/png" href="assets/images/favicon.png">
 <link rel="stylesheet" href="style.css">
+<!-- すでに遊んでいる人はトップ画面を出さない（一瞬見えてしまわないよう、描画前に判定する） -->
+<script>try { if (localStorage.getItem('yokai_role')) document.documentElement.classList.add('returning'); } catch (e) {}</script>
+<style>.returning #intro { display: none !important; }</style>
 </head>
 <body>
 

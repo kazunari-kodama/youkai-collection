@@ -1729,7 +1729,7 @@ function chooseFaction(f) {
   showToast(f === 'supernatural' ? '招き手として縫い目を開く道を歩む' : '祓い手として封印の道を歩む');
 }
 
-async function dismissIntro() {
+async function dismissIntro({ instant = false } = {}) {
   document.getElementById('intro').classList.add('hide');
   setTimeout(async () => {
     document.getElementById('intro').style.display = 'none';
@@ -1748,7 +1748,14 @@ async function dismissIntro() {
     }
     refreshGlobalStats();
     setInterval(refreshGlobalStats, 5 * 60 * 1000);
-  }, 600);
+  }, instant ? 0 : 600);
+}
+
+// すでに遊んでいる人（職業を選んだ人）は、トップの「妖怪をさがす」を飛ばして地図へ。
+// story.js・events.js などを読み終えてから始めるので DOMContentLoaded を待つ
+if (currentRole) {
+  document.getElementById('intro').style.display = 'none';
+  window.addEventListener('DOMContentLoaded', () => dismissIntro({ instant: true }));
 }
 
 // --- Stamp Rally ------------------------------------------------
