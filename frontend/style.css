@@ -2917,7 +2917,7 @@ body.debug-on .jutsu-orb .jo-label::after { content: ' ⟳'; color: #9ef0c0; }
 .skill-card.locked { opacity: 0.5; }
 .skill-card.locked .skill-icon { filter: grayscale(1) brightness(0.6); }
 .skill-cost.locked { border-color: #8a7a66; color: #d8c8a8; background: rgba(138,122,102,0.2); }
-/* 荒魂化した妖怪の輪（ゆっくり脈打つ） */
-.aragami-aura { animation: aragami-pulse 2.4s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
-@keyframes aragami-pulse { 0%, 100% { stroke-opacity: 0.9; fill-opacity: 0.16; } 50% { stroke-opacity: 0.4; fill-opacity: 0.32; } }
-@media (prefers-reduced-motion: reduce) { .aragami-aura { animation: none; } }
+/* 荒魂化した妖怪の印: 赤い枠をゆっくり明滅させる */
+.captured-marker.aragami, .captured-marker-fallback.aragami { animation: aragami-ring 1.8s ease-in-out infinite; }
+@keyframes aragami-ring { 0%, 100% { filter: none; } 50% { filter: brightness(1.25) saturate(1.3); } }
+@media (prefers-reduced-motion: reduce) { .captured-marker.aragami, .captured-marker-fallback.aragami { animation: none; } }

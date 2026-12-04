@@ -414,10 +414,14 @@ function _markerImgHtml(youkai, fallbackClass, ringStyle) {
 function capturedMarkerHtml(youkai, actionType) {
   const isBond = actionType === 'bond';
   const roleInfo = currentRole && ROLE_INFO[currentRole];
-  const border  = roleInfo ? roleInfo.color : (isBond ? '#9b59f0' : '#c8302a');
-  const glow    = _hexToRgba(border, 0.7);
-  const ringStyle = `border:2px solid ${border};box-shadow:0 0 14px ${glow},0 4px 8px rgba(0,0,0,0.6)`;
-  const ring = isBond ? 'bond' : 'seal';
+  // 荒魂化している妖怪は、枠を赤く染める（地図を拡大・縮小しても印と一緒に見える）
+  const isAragami = aragamiSet.has(youkai.id);
+  const border  = isAragami ? '#ff2a1a' : roleInfo ? roleInfo.color : (isBond ? '#9b59f0' : '#c8302a');
+  const glow    = _hexToRgba(border, isAragami ? 0.95 : 0.7);
+  const ringStyle = isAragami
+    ? `border:3px solid ${border};box-shadow:0 0 16px ${glow},0 0 4px ${glow},0 4px 8px rgba(0,0,0,0.6)`
+    : `border:2px solid ${border};box-shadow:0 0 14px ${glow},0 4px 8px rgba(0,0,0,0.6)`;
+  const ring = (isBond ? 'bond' : 'seal') + (isAragami ? ' aragami' : '');
   if (youkai.thumb_url || youkai.camera_url) {
     return `<div class="captured-marker ${ring}" style="${ringStyle}" data-id="${youkai.id}">` +
       _markerImgHtml(youkai, `captured-marker-fallback ${ring}`, ringStyle) +
@@ -2284,7 +2288,7 @@ const SKILL_DEFS = {
   ],
   jujutsushi: [
     { id: 'reveal',      name: '言霊術',    desc: '言霊の力で妖怪の真名・伝承・出没地を解き明かす。封印・契約済みの妖怪からコレクション画面で発動。', locationBased: false },
-    { id: 'tamafuri',    name: '魂振',      desc: '図鑑の妖怪を1体選び、魂を振り起こして荒魂化させる（72時間）。その妖怪の居場所では結界が効かなくなり、祓い手が封印するのに1回多く必要になる。荒魂化した妖怪は、地図で紫の輪に包まれる。', locationBased: false },
+    { id: 'tamafuri',    name: '魂振',      desc: '図鑑の妖怪を1体選び、魂を振り起こして荒魂化させる（72時間）。荒魂化した妖怪には結界を無効化する効果があり、その居場所に張られた陰陽師の結界が効かなくなる。さらに祓い手が封印するのに1回多く必要になる。荒魂化した妖怪は、地図で枠が赤く染まる。', locationBased: false },
     { id: 'utsushidori', name: '写し取り',  desc: '契約した妖怪の力（属性キーワード）を己の内に写し取る。', locationBased: false },
   ],
 };
@@ -2763,13 +2767,12 @@ async function activateTamafuri(youkaiId) {
   const expStr = new Date(d.expires_at).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   showSkillResult(
     '魂 振 — 荒 魂 化',
-    `${d.youkaiName}の魂を振り起こした。\n\nこの妖怪の居場所では結界が効かず、祓い手が封印するのに1回多く必要になる。地図では紫の輪に包まれている。\n\n有効期限：${expStr} まで\n\n（術力 -20）`,
+    `${d.youkaiName}の魂を振り起こした。\n\n荒魂には結界を無効化する効果があり、この妖怪の居場所に張られた陰陽師の結界が効かなくなる。さらに祓い手が封印するのに1回多く必要になる。地図では枠が赤く染まっている。\n\n有効期限：${expStr} まで\n\n（術力 -20）`,
   );
   aragamiSet.add(youkaiId);
-  // 地図マーカーと荒魂の輪を更新し、その妖怪の居場所へ地図を寄せる
+  // 地図の印（枠が赤くなる）を更新し、その妖怪の居場所へ地図を寄せる
   const marker = youkaiMarkers[youkaiId];
   if (marker) refreshMarker(youkaiId);
-  _syncAragamiAuras();
   const y = youkaiData.find((x) => x.id === youkaiId);
   if (y && map) { closeCollection(); map.flyTo([y.lat, y.lon], 17, { duration: 1.2 }); }
 }
@@ -2856,33 +2859,9 @@ async function _loadAragami() {
   if (!data?.aragami) return;
   aragamiSet = new Set(data.aragami.map((a) => a.youkaiId));
   // 未封印妖怪のマーカーを再描画して荒魂表示を反映
-  aragamiSet.forEach((id) => {
-    if (!capturedIds.has(id)) refreshMarker(id);
-  });
-  _syncAragamiAuras();
+  aragamiSet.forEach((id) => refreshMarker(id));
 }
 
-/**
- * 荒魂化している妖怪の居場所を、地図に紫の輪で示す。
- * 封印済みの妖怪（魂振は自分の図鑑の妖怪に使う）でも、どこが荒魂化しているか分かるように
- */
-const _aragamiAuras = new Map();
-function _syncAragamiAuras() {
-  if (!map || typeof L === 'undefined') return;
-  for (const [id, layer] of _aragamiAuras) {
-    if (!aragamiSet.has(id)) { map.removeLayer(layer); _aragamiAuras.delete(id); }
-  }
-  for (const id of aragamiSet) {
-    if (_aragamiAuras.has(id)) continue;
-    const y = youkaiData.find((x) => x.id === id);
-    if (!y) continue;
-    const layer = L.circle([y.lat, y.lon], {
-      radius: 30, color: '#a04bd8', weight: 2, dashArray: '4 5', fillColor: '#8b2fc9', fillOpacity: 0.16,
-      className: 'aragami-aura', interactive: false,
-    }).addTo(map);
-    _aragamiAuras.set(id, layer);
-  }
-}
 
 // ---- 写し取り (コレクションから) ---------------------------
 async function activateUtsushidori(youkaiId, keyword) {
