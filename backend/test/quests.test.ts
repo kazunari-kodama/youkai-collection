@@ -150,3 +150,34 @@ test('報告の経験値でランクが上がる', async () => {
   assert.equal(r.body.rank, 'B');
   assert.equal(r.body.rank_up, true);
 });
+
+// ---- ロールの章 ----------------------------------------------------------------
+
+test('ロールの章: 自分のロールの章だけが依頼帳に載り、はじめの一体を終えると受けられる', async () => {
+  const DEV2 = '00000000-0000-4000-8000-0000000000bb';
+  tbl('profile').set(DEV2, { deviceId: DEV2, job: 'miko', faction: 'exorcist', rank: 'C', exp: 0 });
+  const listOf = async () => (await call(list, { queryStringParameters: { deviceId: DEV2 } })).body;
+  const postAs = (h: Handler, quest_id: string) => call(h, { body: JSON.stringify({ deviceId: DEV2, quest_id }) });
+
+  const ids = (await listOf()).quests.map((q: { id: string }) => q.id);
+  assert.ok(ids.includes('miko_1'));
+  assert.ok(!ids.includes('onmyoji_1'), 'ほかのロールの章は見せない');
+  assert.equal(stateOf(await listOf(), 'miko_1'), 'locked');
+  assert.equal((await postAs(accept, 'onmyoji_1')).status, 404, 'ほかのロールの章は受けられない');
+
+  await postAs(accept, 'tutorial_first');
+  await store.recordQuestEvent(DEV2, { type: 'capture', computed: true, youryoku: 1, action: 'seal' });
+  await postAs(report, 'tutorial_first');
+  const after = await listOf();
+  assert.equal(stateOf(after, 'miko_1'), 'available');
+  assert.equal(after.quests.find((q: { id: string }) => q.id === 'miko_1').chapter, '神子の章 一');
+});
+
+test('ロールの章: 六ロールすべてに第一章があり、場面の台本 ID が揃っている', () => {
+  for (const job of ['onmyoji', 'kitoshi', 'miko', 'yojutsushi', 'yamabushi', 'jujutsushi']) {
+    const def = cfg.QUEST_BY_ID[`${job}_1`];
+    assert.ok(def, `${job}_1 がない`);
+    assert.equal(def.requires?.job, job);
+    assert.deepEqual(def.scenes, { accept: `${job}_1_accept`, report: `${job}_1_report` });
+  }
+});

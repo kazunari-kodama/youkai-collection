@@ -7,7 +7,8 @@
  */
 
 export type Faction = 'exorcist' | 'supernatural';
-export type QuestKind = 'tutorial' | 'main' | 'sub';
+export type QuestKind = 'tutorial' | 'main' | 'story' | 'sub';
+export type Job = 'onmyoji' | 'kitoshi' | 'miko' | 'yojutsushi' | 'yamabushi' | 'jujutsushi';
 export type Grade = 1 | 2 | 3 | 4 | 5;
 
 /** 進み具合を数える出来事。いまは封印・契約のみ */
@@ -36,10 +37,14 @@ export interface QuestDef {
   kind:     QuestKind;
   grade:    Grade;
   title:    string;
+  /** ロールの章の見出し（例：「陰陽の章 一」）。依頼帳の札に出す */
+  chapter?: string;
   summary:  string;
   requires?: {
     quests?:  string[];
     faction?: Faction;
+    /** ロールの章。ほかのロールの依頼帳には出さない */
+    job?:     Job;
   };
   objectives: QuestObjective[];
   rewards: {
@@ -113,6 +118,98 @@ export const QUESTS: QuestDef[] = [
       label: both('妖力3以上の妖を1体、封印する', '妖力3以上の妖を1体、契約する'),
     }],
     rewards: { exp: 300, title: '要を知る者' },
+  },
+
+  // ---- ロールの章 第一章（はじめの一体を終えると、自分のロールの章だけが開く） ----
+  {
+    id: 'onmyoji_1',
+    kind: 'story',
+    grade: 1,
+    chapter: '陰陽の章 一',
+    title: '式の紙',
+    summary: '棚の紙人形が、ひとりでに動いた。百年前の客の忘れ物らしい。式を連れて人魂を封じ、その動きを覚えさせておくれ。',
+    requires: { quests: ['tutorial_first'], job: 'onmyoji' },
+    objectives: [{
+      id: 'capture', type: 'capture', count: 2, filter: { computed: true },
+      label: both('式を連れて、翡翠の人魂を2体封印する', '式を連れて、翡翠の人魂を2体契約する'),
+    }],
+    rewards: { exp: 60, title: '式を拾った者' },
+    scenes: { accept: 'onmyoji_1_accept', report: 'onmyoji_1_report' },
+  },
+  {
+    id: 'kitoshi_1',
+    kind: 'story',
+    grade: 1,
+    chapter: '祈祷の章 一',
+    title: '家鳴りの家',
+    summary: '町はずれのタエさんから手紙が来た。夜ごと家が鳴って眠れないそうだ。護符を書いて、家に寄ってくる小物を鎮めておくれ。',
+    requires: { quests: ['tutorial_first'], job: 'kitoshi' },
+    objectives: [{
+      id: 'capture', type: 'capture', count: 2, filter: { computed: true },
+      label: both('家のまわりを清める（翡翠の人魂を2体、封印する）', '家のまわりを清める（翡翠の人魂を2体、契約する）'),
+    }],
+    rewards: { exp: 60, title: '護符を書いた者' },
+    scenes: { accept: 'kitoshi_1_accept', report: 'kitoshi_1_report' },
+  },
+  {
+    id: 'miko_1',
+    kind: 'story',
+    grade: 1,
+    chapter: '神子の章 一',
+    title: '布の下の鏡',
+    summary: '店主の帯に下がる、布に包まれた手鏡。その鏡が、あなたにだけ何かを囁く。声の導くままに、迷う灯を鎮めておくれ。',
+    requires: { quests: ['tutorial_first'], job: 'miko' },
+    objectives: [{
+      id: 'capture', type: 'capture', count: 2, filter: { computed: true },
+      label: both('声の導く灯（翡翠の人魂）を2体、封印する', '声の導く灯（翡翠の人魂）を2体、契約する'),
+    }],
+    rewards: { exp: 60, title: '声を聴いた者' },
+    scenes: { accept: 'miko_1_accept', report: 'miko_1_report' },
+  },
+  {
+    id: 'yojutsushi_1',
+    kind: 'story',
+    grade: 1,
+    chapter: '妖術の章 一',
+    title: '拗ねた提灯',
+    summary: '店の隅で埃をかぶった提灯の付喪神・灯丸。何十年も灯されていないと拗ねている。取引をまとめて、夜の町を見せてやっておくれ。',
+    requires: { quests: ['tutorial_first'], job: 'yojutsushi' },
+    objectives: [{
+      id: 'capture', type: 'capture', count: 2, filter: { computed: true },
+      label: both('灯丸を連れて、翡翠の人魂を2体封印する', '灯丸を連れて、翡翠の人魂を2体契約する'),
+    }],
+    rewards: { exp: 60, title: '灯丸の相棒' },
+    scenes: { accept: 'yojutsushi_1_accept', report: 'yojutsushi_1_report' },
+  },
+  {
+    id: 'yamabushi_1',
+    kind: 'story',
+    grade: 1,
+    chapter: '山伏の章 一',
+    title: '草鞋の紐',
+    summary: '里開きの環いわく「山伏なら、まず歩け」。いつもと違う道を歩いて、出会った灯と三つ結んでおいで。',
+    requires: { quests: ['tutorial_first'], job: 'yamabushi' },
+    objectives: [{
+      id: 'capture', type: 'capture', count: 3, filter: { computed: true },
+      label: both('歩いて出会った翡翠の人魂を3体、封印する', '歩いて出会った翡翠の人魂を3体、契約する'),
+    }],
+    rewards: { exp: 60, title: '歩き出した者' },
+    scenes: { accept: 'yamabushi_1_accept', report: 'yamabushi_1_report' },
+  },
+  {
+    id: 'jujutsushi_1',
+    kind: 'story',
+    grade: 1,
+    chapter: '呪術の章 一',
+    title: '名を写す',
+    summary: '店の奥から出てきた、白紙ばかりの古い帳面。妖に触れると紋が浮かぶという。人魂と結んで、その紋を写し取っておくれ。',
+    requires: { quests: ['tutorial_first'], job: 'jujutsushi' },
+    objectives: [{
+      id: 'capture', type: 'capture', count: 2, filter: { computed: true },
+      label: both('翡翠の人魂を2体封印し、紋を写す', '翡翠の人魂を2体契約し、紋を写す'),
+    }],
+    rewards: { exp: 60, title: '紋を写した者' },
+    scenes: { accept: 'jujutsushi_1_accept', report: 'jujutsushi_1_report' },
   },
 ];
 

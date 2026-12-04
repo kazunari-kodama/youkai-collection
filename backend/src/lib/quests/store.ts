@@ -24,7 +24,7 @@ export async function loadPlayerSnapshot(deviceId: string): Promise<PlayerSnapsh
   const res = await ddb.send(new GetCommand({
     TableName: PLAYER_PROFILE_TABLE,
     Key: { deviceId },
-    ProjectionExpression: '#r, exp, faction, title',
+    ProjectionExpression: '#r, exp, faction, title, job',
     ExpressionAttributeNames: { '#r': 'rank' },
   }));
   const it = res.Item ?? {};
@@ -33,6 +33,7 @@ export async function loadPlayerSnapshot(deviceId: string): Promise<PlayerSnapsh
     exp:     (it.exp as number | undefined) ?? 0,
     faction: ((it.faction as Faction | undefined) ?? 'exorcist'),
     title:   it.title as string | undefined,
+    job:     it.job as string | undefined,
   };
 }
 

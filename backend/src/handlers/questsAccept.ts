@@ -7,7 +7,7 @@ import { PutCommand } from '@aws-sdk/lib-dynamodb';
 import { ddb } from '../lib/dynamodb';
 import { isValidDeviceId } from '../lib/deviceId';
 import { QUEST_BY_ID } from '../config/quests';
-import { evaluateQuest, toQuestView } from '../lib/quests/logic';
+import { evaluateQuest, isVisible, toQuestView } from '../lib/quests/logic';
 import { loadPlayerSnapshot, loadQuestRecords, QUEST_PROGRESS_TABLE } from '../lib/quests/store';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
@@ -23,6 +23,7 @@ export const handler: APIGatewayProxyHandler = async (event) => {
   if (!def) return res(404, { error: 'Unknown quest' });
 
   const [player, records] = await Promise.all([loadPlayerSnapshot(deviceId), loadQuestRecords(deviceId)]);
+  if (!isVisible(def, player)) return res(404, { error: 'Unknown quest' });
   const { state, reasons } = evaluateQuest(def, player, records);
   if (state === 'active' || state === 'ready') return res(409, { error: 'Already accepted' });
   if (state === 'done') return res(409, { error: 'Already done' });

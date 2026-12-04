@@ -20,12 +20,19 @@ export interface QuestRecord {
 export interface PlayerSnapshot {
   rank:     string;
   faction:  Faction;
+  /** ロール（プロフィールの job）。未設定ならロールの章は出さない */
+  job?:     string;
+}
+
+/** 依頼帳に載せるか。ロールの章は、そのロールのプレイヤーにだけ見せる */
+export function isVisible(def: QuestDef, player: PlayerSnapshot): boolean {
+  return !def.requires?.job || def.requires.job === player.job;
 }
 
 export type QuestState = 'locked' | 'available' | 'active' | 'ready' | 'done';
 
 export interface LockReason {
-  code: 'RANK' | 'PREREQ' | 'FACTION' | 'ACTIVE_LIMIT';
+  code: 'RANK' | 'PREREQ' | 'FACTION' | 'JOB' | 'ACTIVE_LIMIT';
   message: string;
 }
 
@@ -66,6 +73,9 @@ export function evaluateQuest(
   }
   if (def.requires?.faction && def.requires.faction !== player.faction) {
     reasons.push({ code: 'FACTION', message: def.requires.faction === 'exorcist' ? '祓い手のみ' : '招き手のみ' });
+  }
+  if (!isVisible(def, player)) {
+    reasons.push({ code: 'JOB', message: 'ほかのロールの章' });
   }
   for (const q of def.requires?.quests ?? []) {
     if (records.get(q)?.status !== 'done') {
@@ -109,6 +119,7 @@ export function toQuestView(def: QuestDef, player: PlayerSnapshot, records: Map<
     grade_label: GRADE_LABEL[def.grade],
     required_rank: GRADE_RANK[def.grade],
     title: def.title,
+    chapter: def.chapter ?? null,
     summary: def.summary,
     objectives: def.objectives.map((o) => ({
       id: o.id,

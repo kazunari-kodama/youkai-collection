@@ -51,6 +51,7 @@ function _storyCtx() {
  *  who   : 'ban' なら店主の立ち絵を出す。null なら地の文
  *  name  : 名札（省略時は地の文）
  *  bg    : 背景を切り替える
+ *  dim   : true なら立ち絵を暗くする（店主以外が話す・地の文のとき、店主を後ろに残す）
  *  fx    : 'appear'（墨が滲むように登場）/ 'shadow'（赤い大きな影）/ 'bell'（鈴の音の揺れ）
  *  choices: [{ text, reply: [行…] }] 選んだ答えに応じて差し込む行
  * ------------------------------------------------------------ */
@@ -113,6 +114,207 @@ const SCENES = {
       { who: 'ban', name: BAN, text: 'これは約束の報酬。それと――今日からあんたは「妖怪屋の客」だ。' },
       { who: 'ban', name: BAN, text: '依頼帳に、次の仕事を出しておいたよ。腕が上がれば、もっと面白い依頼も回してあげよう。' },
       { who: 'ban', name: BAN, fx: 'shadow', text: '……楽しみにしてるよ。あんたが、どんな顔を見せてくれるのか。' },
+    ],
+  },
+
+  /* ---- ロールの章 第一章（構成は docs/story.md） ---- */
+
+  // 陰陽師「式の紙」
+  onmyoji_1_accept: {
+    title: '陰陽の章 一　式の紙',
+    lines: [
+      { bg: 'interior', text: '店に入ると、棚の上で何かが、かさりと動いた。' },
+      { text: '人の形に切られた、古い和紙。風もないのに、こちらへ向き直る。' },
+      { who: 'ban', name: BAN, fx: 'appear', text: 'おや、そいつがあんたに懐くとはね。それは「式」――陰陽師が使う、紙の使いさ。' },
+      { who: 'ban', name: BAN, text: '百年ほど前、ここに通ってた客の忘れ物でね。暦と星で、縫い目の綻びを読もうとした男だった。' },
+      { who: 'ban', name: BAN, text: '名は宵星（よいぼし）。置いていったのは式と、この帳面だけ。表紙に『星読みの帳』とある。', choices: [
+        { text: '中を見せてほしい', reply: [
+          { who: 'ban', name: BAN, text: '読めるもんならね。わたしには、ただの数字と線にしか見えないよ。' },
+          { who: 'ban', dim: true, text: '頁をめくると、日付と方角、そして見慣れた町の名が、細かな字でびっしりと並んでいた。' },
+        ]},
+        { text: 'その客は、どうなったの？', reply: [
+          { who: 'ban', name: BAN, text: 'さあねえ。最後に来たのは、雪の晩だった。' },
+          { who: 'ban', name: BAN, text: '「答えが出た」とだけ言って、それきりさ。' },
+        ]},
+      ]},
+      { who: 'ban', name: BAN, text: '式は、妖の動きを覚える。あんたが封じるところを見せてやれば、そのうち帳面の読み方も教えてくれるだろうさ。' },
+      { who: 'ban', name: BAN, text: '理屈がわかれば、扱える。……陰陽師ってのは、そういう生き物だろう？' },
+      { who: 'ban', dim: true, text: '紙の人形が、あなたの肩に、ちょこんと乗った。' },
+    ],
+  },
+  onmyoji_1_report: {
+    lines: [
+      { bg: 'interior', who: 'ban', name: BAN, fx: 'appear', text: 'おかえり。式が、ずいぶん落ち着いた顔をしてるね。……紙に顔はないけども。' },
+      { who: 'ban', dim: true, text: '帳面の白紙の頁に、墨がひとりでに滲み出した。あなたが灯を鎮めた場所が、点となって記されていく。' },
+      { who: 'ban', name: BAN, text: '……へえ。百年ぶりに、帳面が書き足されたよ。' },
+      { who: 'ban', name: BAN, text: '点を結べば線になる。線が重なるところに、綻びがある。宵星は、そうやってこの国の縫い目を読もうとしていたのさ。' },
+      { who: 'ban', name: BAN, text: '帳面は、あんたが持っていきな。続きを書けるのは、もうあんたしかいない。' },
+      { who: 'ban', name: BAN, fx: 'shadow', text: 'ただ、ひとつだけ。最後の頁は、まだ開けないほうがいい。……あれは、読めないものを読もうとした頁だから。' },
+    ],
+  },
+
+  // 祈祷師「家鳴りの家」
+  kitoshi_1_accept: {
+    title: '祈祷の章 一　家鳴りの家',
+    lines: [
+      { bg: 'interior', who: 'ban', name: BAN, fx: 'appear', text: 'ああ、来たね。ちょうどよかった。今朝、こんな手紙が届いたんだ。' },
+      { who: 'ban', dim: true, text: '震える字の便箋。『夜になると、家がみしみしと鳴ります。主人が亡くなってから、ずっとです』' },
+      { who: 'ban', name: BAN, text: '町はずれに住んでる、タエさんって人さ。うちの古いお客でね。' },
+      { who: 'ban', name: BAN, text: '家鳴りは、悪い妖じゃない。家が寂しがると、ああやって鳴くのさ。けど、その声に寄ってくる小物がいる。', choices: [
+        { text: '家鳴りを封じればいい？', reply: [
+          { who: 'ban', name: BAN, text: 'いいや。家鳴りは、あの家の一部だよ。封じたら、家ごと黙りこむ。' },
+          { who: 'ban', name: BAN, text: '……祈祷師なら、わかるだろう？　お引き取り願うのは、招かれざる客だけさ。' },
+        ]},
+        { text: '何から始めればいい？', reply: [
+          { who: 'ban', name: BAN, text: '護符を書くことからさ。派手な術はいらない。' },
+          { who: 'ban', name: BAN, text: '目の前の一軒を、確かに護る。それが祈祷師の仕事だろう？' },
+        ]},
+      ]},
+      { who: 'ban', name: BAN, text: '半紙と墨を貸そう。護符を書いたら、家のまわりに寄ってくる灯を鎮めておいで。二つでいい。' },
+      { who: 'ban', name: BAN, text: '地味な仕事だよ。誰にも褒められやしない。……でもね、こういう仕事がいちばん大事なんだ。' },
+    ],
+  },
+  kitoshi_1_report: {
+    lines: [
+      { bg: 'interior', who: 'ban', name: BAN, fx: 'appear', text: 'おかえり。タエさんから、もう電話があったよ。ゆうべは久しぶりに、ぐっすり眠れたってさ。' },
+      { who: 'ban', name: BAN, text: '家鳴りも、まだちゃんと鳴いてるそうだ。寝る前に小さく、一度だけ。「おやすみ」って言ってるみたいだって。' },
+      { who: 'ban', dim: true, text: '店主は、少しだけ目を細めた。' },
+      { who: 'ban', name: BAN, text: '護符は、貼ったら終わりじゃない。墨は薄れるし、家は古びる。また貼りに行くんだよ。何度でも。' },
+      { who: 'ban', name: BAN, text: 'それと、タエさんが、ぜひお礼をしたいって。そのうち顔を見せてあげな。' },
+      { who: 'ban', name: BAN, text: '「{rankName}」にしちゃ、いい仕事だった。' },
+    ],
+  },
+
+  // 神子「布の下の鏡」
+  miko_1_accept: {
+    title: '神子の章 一　布の下の鏡',
+    lines: [
+      { bg: 'interior', text: '店に入ったとたん、耳の奥で、鈴の音とは違う何かが鳴った。', fx: 'bell' },
+      { text: '――みつけた。' },
+      { who: 'ban', name: BAN, fx: 'appear', text: '……どうしたい、そんな顔して。' },
+      { who: 'ban', dim: true, text: '声は、店主の帯のあたりから聞こえた。布に包まれた、小さな手鏡。', choices: [
+        { text: 'その鏡が、話しかけてくる', reply: [
+          { who: 'ban', name: BAN, text: '鏡が？　……へえ。わたしには、何も聞こえないけどねえ。' },
+          { who: 'ban', dim: true, text: '店主は笑った。けれど、鏡を包む布を、ほんの少しきつく結び直した。' },
+        ]},
+        { text: '（黙っておく）', reply: [
+          { who: 'ban', dim: true, text: '聞こえたことを、口にするべきか。あなたは、まだ判じかねた。' },
+          { who: 'ban', name: BAN, text: '言いたくないことは、言わなくていい。神子ってのは、何を伝えて何を留めるかを選ぶ者だからね。' },
+        ]},
+      ]},
+      { text: '――北へ。灯がふたつ、迷っている。' },
+      { who: 'ban', name: BAN, text: '何が聞こえたにせよ、だ。その声がほんとうに神さまのものか、それとも別の何かか。判じるのは、あんたの仕事だよ。' },
+      { who: 'ban', name: BAN, text: 'まずは声のとおりに動いてみな。当たっていたなら、それもひとつの答えさ。' },
+    ],
+  },
+  miko_1_report: {
+    lines: [
+      { bg: 'interior', who: 'ban', name: BAN, fx: 'appear', text: 'おかえり。……声は、当たっていたかい。' },
+      { who: 'ban', dim: true, text: '確かに、灯はふたつ迷っていた。鎮めると、声は満足げに黙りこんだ。' },
+      { who: 'ban', name: BAN, text: 'そうかい。なら、しばらくはその声に付き合ってやるといい。' },
+      { who: 'ban', name: BAN, text: 'ただ、覚えておきな。当たる声が、いつも正しい声とは限らない。' },
+      { text: '帰りぎわ、ふと振り返る。店主が布の端をめくり、鏡をのぞきこんでいた。' },
+      { fx: 'shadow', text: '鏡の中で、何か赤いものが、笑った気がした。' },
+    ],
+  },
+
+  // 妖術師「拗ねた提灯」
+  yojutsushi_1_accept: {
+    title: '妖術の章 一　拗ねた提灯',
+    lines: [
+      { bg: 'interior', text: '店の隅に積まれた、古い提灯の山。そのひとつが、ぎょろりと目を開けた。' },
+      { name: '提灯', text: '……なんだよ。じろじろ見んな。' },
+      { who: 'ban', name: BAN, fx: 'appear', text: '灯丸（ともしまる）っていうのさ。提灯の付喪神でね。祭りに出なくなってから、もう何十年も灯されてない。' },
+      { who: 'ban', name: BAN, text: 'それで、すっかり拗ねちまって。' },
+      { who: 'ban', dim: true, name: '灯丸', text: '拗ねてねえし。灯されたくもねえし。' },
+      { who: 'ban', name: BAN, text: 'あんた、妖術師の素質があるんだろう。こいつと話をつけてごらん。妖術師の最初の仕事は、取引さ。', choices: [
+        { text: '何が欲しい？', reply: [
+          { who: 'ban', dim: true, name: '灯丸', text: '……。' },
+          { who: 'ban', dim: true, name: '灯丸', text: '……夜の町。昔は祭りの晩に、町じゅうを照らしてたんだ。今の町がどうなってるか、見てみたい。' },
+        ]},
+        { text: '契約してくれたら、灯してあげる', reply: [
+          { who: 'ban', dim: true, name: '灯丸', text: '安く見んな。灯されるだけなら、ろうそく一本で足りるんだよ。' },
+          { who: 'ban', dim: true, name: '灯丸', text: '……おれが欲しいのは、夜の町だ。今の町を、見てみたい。' },
+        ]},
+      ]},
+      { who: 'ban', name: BAN, text: 'だそうだ。どうする、{rankName}さん。' },
+      { who: 'ban', dim: true, text: 'あなたは灯丸を手に取った。紙越しに、ほんのりと温かい。' },
+      { who: 'ban', dim: true, name: '灯丸', text: '契りは契りだぞ。おれに町を見せる。代わりに、おれはお前の足元を照らしてやる。……破ったら、焦がすからな。' },
+      { who: 'ban', name: BAN, text: 'いい取引だ。じゃあ手始めに、灯を二つ招いておいで。灯丸がいれば、迷った灯も寄ってくる。' },
+    ],
+  },
+  yojutsushi_1_report: {
+    lines: [
+      { bg: 'interior', name: '灯丸', text: 'おい、聞けよ！　町が、すげえ明るいんだ！　夜なのに、四角い光がずらっと並んでて！' },
+      { who: 'ban', name: BAN, fx: 'appear', text: '自動販売機だろう、それは。' },
+      { who: 'ban', dim: true, name: '灯丸', text: '……知ってたし。' },
+      { who: 'ban', name: BAN, text: 'ふふ。契りは、ちゃんと守られたみたいだね。妖術師にとっては、それがいちばんの財産さ。' },
+      { who: 'ban', name: BAN, text: '灯丸は、あんたに預けるよ。……いや、違うね。灯丸が、あんたを選んだんだ。' },
+      { who: 'ban', dim: true, name: '灯丸', text: '選んでねえし。……次は、もっと遠くの町な。' },
+    ],
+  },
+
+  // 山伏「草鞋の紐」
+  yamabushi_1_accept: {
+    title: '山伏の章 一　草鞋の紐',
+    lines: [
+      { bg: 'interior', text: '店の戸が、勢いよく開いた。', fx: 'bell' },
+      { name: '？？？', text: 'よっ、番さん！　頼まれてた鈴、山から持ってきたよ。' },
+      { text: '泥のついた長靴に、腕には蔓のような紋。首から、小さな法螺貝を下げている。' },
+      { who: 'ban', name: BAN, fx: 'appear', text: '環。ちょうどいい。こっちは新しい客でね。山伏の素質があるらしい。' },
+      { who: 'ban', dim: true, name: '？？？', text: 'へえ！　……ふうん。でも、まだ足が町の足だね。', choices: [
+        { text: '町の足？', reply: [
+          { who: 'ban', dim: true, name: '？？？', text: '地面を踏んでない足ってこと。画面ばっかり見て、同じ道を歩いてるでしょ。' },
+        ]},
+        { text: 'あなたは？', reply: [
+          { who: 'ban', dim: true, name: '？？？', text: 'ああ、ごめんごめん。' },
+        ]},
+      ]},
+      { who: 'ban', dim: true, name: '環', text: 'あたしは環（たまき）。里開きをやってる。山奥の廃村にさ、行き場のない妖の居場所を作ってんの。' },
+      { who: 'ban', dim: true, name: '環', text: '山伏の修行は、机じゃできないよ。歩いて、出会って、近づく。そうすると、妖のほうからも近づいてくる。' },
+      { who: 'ban', name: BAN, text: 'というわけで、依頼だ。町を歩いて、灯を三つ結んでおいで。同じ道ばかり歩くんじゃないよ。' },
+      { who: 'ban', dim: true, name: '環', text: '草鞋の紐、しっかり結んでね。……あ、スニーカーか。' },
+    ],
+  },
+  yamabushi_1_report: {
+    lines: [
+      { bg: 'interior', name: '環', text: 'おかえり！　どう、足の裏、変わった気がしない？' },
+      { text: '言われてみれば、いつもの町の、知らなかった路地をいくつも覚えていた。' },
+      { who: 'ban', name: BAN, fx: 'appear', text: '三つ、ちゃんと結べたね。歩いた分だけ、縫い目は近くなる。' },
+      { who: 'ban', dim: true, name: '環', text: 'いい顔になった。今度、あたしの里にもおいでよ。もう誰も住んでない山の村。妖たちが待ってる。' },
+      { who: 'ban', name: BAN, text: '環の里は遠いよ。もうちょっと足を鍛えてからにしな。' },
+      { who: 'ban', dim: true, name: '環', text: '番さんは心配性だなあ。……じゃ、「{rankName}」さん。また山で。' },
+    ],
+  },
+
+  // 呪術師「名を写す」
+  jujutsushi_1_accept: {
+    title: '呪術の章 一　名を写す',
+    lines: [
+      { bg: 'interior', who: 'ban', name: BAN, fx: 'appear', text: 'あんたには、これを見せておこうか。' },
+      { who: 'ban', dim: true, text: '店主が奥から出してきたのは、表紙のすり切れた帳面だった。中は、どの頁も白紙。' },
+      { who: 'ban', name: BAN, text: '「紋帳（もんちょう）」さ。妖に触れた者が持つと、その妖の紋が浮かぶ。名前の、もうひとつ奥にある形がね。', choices: [
+        { text: '紋を写すと、どうなる？', reply: [
+          { who: 'ban', name: BAN, text: '妖の力を、少しだけ写し取れる。呪を編むための字を、ひとつ覚えるようなもんさ。' },
+        ]},
+        { text: '前の持ち主は？', reply: [
+          { who: 'ban', name: BAN, text: '何人かいたよ。みんな、いい呪術師だった。' },
+          { who: 'ban', name: BAN, text: '……最後のほうは、自分の名前の書き方を忘れてたけどね。' },
+        ]},
+      ]},
+      { who: 'ban', name: BAN, text: '書けば、世界は書き換わる。でも、書き換える者もまた、書き換えられる。それだけは覚えておきな。' },
+      { who: 'ban', name: BAN, text: 'まずは灯を二つ結んで、紋を写してごらん。小さな妖の紋は、小さくて素直だ。手習いにはちょうどいい。' },
+      { who: 'ban', dim: true, text: '帳面を受け取ると、白い頁が、かすかに温かかった。' },
+    ],
+  },
+  jujutsushi_1_report: {
+    lines: [
+      { bg: 'interior', who: 'ban', name: BAN, fx: 'appear', text: '見せてごらん。' },
+      { who: 'ban', dim: true, text: '白紙だった頁に、紋が二つ浮かんでいた。渦のような形と、雫のような形。' },
+      { who: 'ban', name: BAN, text: 'きれいに写せてる。初めてにしちゃ上出来だよ。' },
+      { who: 'ban', name: BAN, text: 'その紋に名を添えれば、呪の一文字になる。字が増えるほど、編める呪も増えていく。' },
+      { who: 'ban', dim: true, text: 'ふと、帳面の最初の頁に目がとまった。そこにも紋がひとつ、薄く残っている。丸くて大きな、顔のような形。' },
+      { who: 'ban', name: BAN, fx: 'shadow', text: '……ああ、それは前の持ち主が写したやつさ。気にしなくていい。……今はね。' },
     ],
   },
 };
@@ -193,6 +395,7 @@ function _storyShowLine() {
       sprite.classList.remove('appear'); void sprite.offsetWidth;
       sprite.classList.add('show', 'appear');
     }
+    sprite.classList.toggle('dim', !!line.dim);
   } else {
     sprite.classList.remove('show');
   }
@@ -382,10 +585,11 @@ function _shopCard(q) {
   title.className = 'quest-title';
   title.textContent = q.title;
   head.append(grade, title);
-  if (q.kind === 'tutorial') {
+  const tagText = q.kind === 'tutorial' ? '手ほどき' : (q.chapter || '');
+  if (tagText) {
     const tag = document.createElement('span');
-    tag.className = 'quest-tag';
-    tag.textContent = '手ほどき';
+    tag.className = 'quest-tag' + (q.kind === 'story' ? ' story' : '');
+    tag.textContent = tagText;
     head.appendChild(tag);
   }
   card.appendChild(head);

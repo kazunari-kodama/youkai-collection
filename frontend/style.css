@@ -2201,6 +2201,7 @@ html, body {
   opacity: 0; pointer-events: auto;
   filter: drop-shadow(0 0 18px rgba(0,0,0,0.6));
 }
+.story-sprite.dim { filter: brightness(0.45) saturate(0.6); }
 .story-sprite.show { opacity: 1; animation: sprite-breathe 5s ease-in-out infinite; }
 .story-sprite.show.appear { animation: sprite-appear 1.1s ease-out, sprite-breathe 5s ease-in-out 1.1s infinite; }
 @keyframes sprite-appear {
@@ -2352,6 +2353,7 @@ html, body {
 }
 .quest-title { font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 16px; letter-spacing: 0.08em; }
 .quest-tag { margin-left: auto; font-size: 11px; padding: 1px 8px; background: var(--vermilion); color: var(--paper); letter-spacing: 0.1em; }
+.quest-tag.story { background: none; color: var(--vermilion); border: 1px solid var(--vermilion); }
 .quest-summary { margin: 8px 0; font-size: 13px; line-height: 1.75; color: #3a2a20; }
 .quest-obj { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; font-size: 12.5px; margin: 6px 0; }
 .quest-count { font-weight: 600; color: var(--vermilion-deep); }
