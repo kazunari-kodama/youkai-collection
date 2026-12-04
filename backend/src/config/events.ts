@@ -48,8 +48,8 @@ export interface EventDef {
   testersParam?: string;
 }
 
-// 座標はすべて仮置き。現地の打合せで店舗と順路が決まったら差し替える（docs/events.md）
-const MATSUNOYAMA = { lat: 37.1012, lon: 138.6132 };
+// 松之山温泉の温泉街（松之山湯本、県道松之山温泉線沿い）。座標は OpenStreetMap より
+const MATSUNOYAMA = { lat: 37.064969, lon: 138.599411 };
 
 export const EVENTS: EventDef[] = [
   {
@@ -64,16 +64,10 @@ export const EVENTS: EventDef[] = [
     visibleFrom: '2027-01-15T00:00:00+09:00',
     startsAt:    '2027-01-15T00:00:00+09:00',
     endsAt:      '2027-04-01T00:00:00+09:00',
-    area: { ...MATSUNOYAMA, radiusM: 3000 },
+    // 結びの妖怪が現れる範囲。温泉街と、凌雲閣（約1km先）まで含める
+    area: { ...MATSUNOYAMA, radiusM: 2000 },
     finaleYokaiId: 'yukionna2027_hime',
     spots: [
-      {
-        id: 'kagami_no_yu',
-        name: '凌雲閣「鏡の湯」',
-        note: '姫の道行きの出発地。源泉の名は鏡ヶ池にちなむ',
-        lat: 37.0965, lon: 138.6050, radius: 80,
-        scene: 'yuki_spot_kagami_no_yu',
-      },
       {
         id: 'onsengai',
         name: '松之山温泉 湯の街',
@@ -81,6 +75,8 @@ export const EVENTS: EventDef[] = [
         lat: MATSUNOYAMA.lat, lon: MATSUNOYAMA.lon, radius: 120,
         scene: 'yuki_spot_onsengai',
       },
+      // 凌雲閣「鏡の湯」（寄り道。場面 yuki_spot_kagami_no_yu）は座標を確かめてから足す。
+      // 間違った座標だと雪道を遠くまで歩かせてしまうので、確認できるまで出さない
     ],
     openScene: 'yuki_open',
     testersParam: '/youkai-collection/events/testers',

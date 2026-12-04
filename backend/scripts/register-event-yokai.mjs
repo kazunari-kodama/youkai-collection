@@ -28,7 +28,7 @@ const YOUKAI_TABLE = process.env.YOUKAI_TABLE ?? 'kodama_db';
 const CACHE_CONTROL = 'public, max-age=604800';
 
 // config/events.ts の会場の中心（仮置き用）。events.ts を直したらここも合わせる
-const AREA = { yukionna2027: { lat: 37.1012, lon: 138.6132 } };
+const AREA = { yukionna2027: { lat: 37.064969, lon: 138.599411 } };
 
 const args = process.argv.slice(2);
 const eventId = args.find((a) => !a.startsWith('--'));

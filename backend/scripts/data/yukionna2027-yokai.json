@@ -3,27 +3,97 @@
   "rally_key": "yukionna2027",
   "region": "新潟県十日町市松之山",
   "credit": "妖怪屋（生成AI）",
-  "note": "座標は参加店舗が決まったら lat/lon に入れる。null のままでは --apply できない（--placeholder で会場の中心に仮置き）。姫の座標は表示用（実際は眷属がそろうと現在地のそばに出る）",
+  "note": "座標は仮置き（2026-12-04、県道松之山温泉線沿いのブラックシンボル〜滝見屋の旅館・店。OpenStreetMap の位置）。参加店舗が決まったら差し替える。姫の座標は表示用（実際は眷属がそろうと現在地のそばに出る）",
   "yokai": [
     {
-      "id": "yukionna2027_yukitaro", "name": "雪太郎", "kana": "ゆきたろう", "youryoku": 1, "rarity": "uncommon",
-      "image": "docs/art-direction/drafts/yuki_yukitaro.png", "shop": null, "lat": null, "lon": null,
+      "id": "yukionna2027_yukitaro",
+      "name": "雪太郎",
+      "kana": "ゆきたろう",
+      "youryoku": 1,
+      "rarity": "uncommon",
+      "image": "docs/art-direction/drafts/yuki_yukitaro.png",
+      "shop": "白川屋（仮）",
+      "lat": 37.064647,
+      "lon": 138.598604,
       "notes": "雪の夜に里へ来て、春に去る子。囲炉裏のそばで眠り、朝にはもう居ない。暖かい冬には来なくなるといい、雪太郎の来ない年は雪も来ない。雪呼びの姫の先触れとして、行列のいちばん前を歩く。（松之山温泉「鏡ヶ池の雪女」の眷属。伝説に着想を得た創作）"
     },
     {
-      "id": "yukionna2027_tsurara", "name": "つらら女房", "kana": "つららにょうぼう", "youryoku": 2, "rarity": "uncommon",
-      "image": "docs/art-direction/drafts/yuki_tsurara.png", "shop": null, "lat": null, "lon": null,
+      "id": "yukionna2027_tsurara",
+      "name": "つらら女房",
+      "kana": "つららにょうぼう",
+      "youryoku": 2,
+      "rarity": "uncommon",
+      "image": "docs/art-direction/drafts/yuki_tsurara.png",
+      "shop": "松之山温泉センター 鷹の湯（仮）",
+      "lat": 37.064977,
+      "lon": 138.600671,
       "notes": "氷柱から生まれた娘たち。湯に触れれば消えるため、里の者は湯を直に与えず、桶に張った湯の湯気だけを分けた。これを湯の献上という。松之山では、湯に入っても溶けない娘として語られる。（松之山温泉「鏡ヶ池の雪女」の眷属。伝説に着想を得た創作）"
     },
     {
-      "id": "yukionna2027_yukimushi", "name": "雪虫", "kana": "ゆきむし", "youryoku": 1, "rarity": "uncommon",
-      "image": "docs/art-direction/drafts/yuki_yukimushi.png", "shop": null, "lat": null, "lon": null,
+      "id": "yukionna2027_yukimushi",
+      "name": "雪虫",
+      "kana": "ゆきむし",
+      "youryoku": 1,
+      "rarity": "uncommon",
+      "image": "docs/art-direction/drafts/yuki_yukimushi.png",
+      "shop": "滝見屋（仮）",
+      "lat": 37.065998,
+      "lon": 138.601375,
       "notes": "吹雪の夜に道をなくした娘の魂が、姿を変えたものという。雪解けの空に白く舞い、姫が去る季節を里に知らせる。小さく、数が多く、手に取ると溶ける。（松之山温泉「鏡ヶ池の雪女」の眷属。伝説に着想を得た創作）"
     },
     {
-      "id": "yukionna2027_hime", "name": "雪呼びの姫", "kana": "ゆきよびのひめ", "youryoku": 4, "rarity": "legendary",
-      "image": "docs/art-direction/drafts/yuki_hime.png", "shop": "鏡ヶ池（表示用）", "lat": null, "lon": null,
+      "id": "yukionna2027_hime",
+      "name": "雪呼びの姫",
+      "kana": "ゆきよびのひめ",
+      "youryoku": 4,
+      "rarity": "legendary",
+      "image": "docs/art-direction/drafts/yuki_hime.png",
+      "shop": "温泉街の中心（表示用）",
+      "lat": 37.064969,
+      "lon": 138.599411,
       "notes": "鏡ヶ池の底の鏡が、冬の空を映しつづけて生んだ存在。京子の生まれ変わりではなく、京子の悲しみを映した鏡の子である。呼ばれねば来ない。里の者が手鏡を掲げるとき、眷属を連れて還る。雪と冬の暮らしを見守る。（松之山温泉「鏡ヶ池の雪女」。松山鏡の伝説に着想を得た創作）"
+    }
+  ],
+  "candidates": [
+    {
+      "name": "ブラックシンボル（大地の芸術祭の作品）",
+      "lat": 37.063348,
+      "lon": 138.59698
+    },
+    {
+      "name": "野本旅館",
+      "lat": 37.06452,
+      "lon": 138.598858
+    },
+    {
+      "name": "ひなの宿 ちとせ",
+      "lat": 37.064785,
+      "lon": 138.599219
+    },
+    {
+      "name": "まるたか（土産）",
+      "lat": 37.064627,
+      "lon": 138.599243
+    },
+    {
+      "name": "手打らーめん柳家",
+      "lat": 37.064921,
+      "lon": 138.600199
+    },
+    {
+      "name": "日の出家",
+      "lat": 37.065207,
+      "lon": 138.600576
+    },
+    {
+      "name": "さか新",
+      "lat": 37.065715,
+      "lon": 138.600737
+    },
+    {
+      "name": "山の森のホテル ふくずみ",
+      "lat": 37.065845,
+      "lon": 138.601491
     }
   ]
 }

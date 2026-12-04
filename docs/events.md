@@ -33,7 +33,7 @@
 | yuki_5 | 雪呼び | 雪呼びの姫 | 手鏡に冬の空を映して姫を呼ぶ。報酬の称号「雪呼びの客」 |
 
 - 目標の「集めた・立ち寄った」は記録から数えるので、受注前に集めた分も数える（歩く順番を問わない）。
-- 立ち寄り所「凌雲閣『鏡の湯』」は依頼に関係しない寄り道（場面だけ）。
+- 立ち寄り所「凌雲閣『鏡の湯』」は依頼に関係しない寄り道（場面 `yuki_spot_kagami_no_yu` だけ）。座標を確かめられなかったので、いまは地図に出していない（`events.ts` に足せば出る）。
 - 設定は冊子『鏡ヶ池の雪女』に合わせる。姫は京子の生まれ変わりではなく、京子の悲しみを映した鏡が生んだ別の存在。松山鏡の伝説そのものは書き換えない。
 - 姫は番の手鏡に気づく。神子の章「鏡の声」と終章（番の正体）への小さな伏線。
 
@@ -66,7 +66,7 @@
 | # | やること | 担当 | メモ |
 |---|---|---|---|
 | 1 | Stripe に商品と価格（500円）を作る | 代表 | 価格 ID を SSM `/youkai-collection/stripe/event-price/yukionna2027` に入れる（決定: 500円） |
-| 2 | 参加店舗と座標を決める | 打合せ | 店ごとに眷属を1体。`events.ts` の座標（会場の中心・立ち寄り所）は **すべて仮置き** |
+| 2 | 参加店舗と座標を決める | 打合せ | 店ごとに眷属を1体。12/4 に仮の座標で登録済み（県道松之山温泉線沿い、ブラックシンボル〜滝見屋）：雪太郎＝白川屋、つらら女房＝鷹の湯、雪虫＝滝見屋。ほかの候補（野本旅館・ちとせ・柳家・日の出家・さか新・ふくずみ 等）は `scripts/data/yukionna2027-yokai.json` の `candidates`。座標は OpenStreetMap の位置。決まったら JSON を直して `--apply --force` |
 | 3 | 限定妖怪を登録 | 妖怪屋 | 絵は作成済み（生成AI、`docs/art-direction/drafts/yuki_*.png`）。座標を `backend/scripts/data/yukionna2027-yokai.json` に入れて `node scripts/register-event-yokai.mjs yukionna2027 --apply`。会期前テストは `--placeholder` で会場の中心に仮置きできる。眷属を増やすときは JSON に足す（同じ `rally_key`） |
 | 4 | 國學院大學の飲み歩きチケット用のコードを発行・印刷 | 妖怪屋 | `cd backend && node scripts/generate-event-codes.mjs yukionna2027 <枚数> --label kokugakuin`。CSV の `url` 列を QR に、`code` 列を券面に併記。受付販売分は `--label uketsuke`。CSV はお金と同じ扱い（コミットしない） |
 | 5 | 会期前のテスト | 妖怪屋 | テスト端末の deviceId を SSM `/youkai-collection/events/testers`（カンマ区切り）に入れると、会期外でも遊べる |
