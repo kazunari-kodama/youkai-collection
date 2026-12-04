@@ -46,6 +46,8 @@
 
 | 2026-12-05 | drafts/bg_zukan_page.jpg | 自作MCP（GPT Image） | 1024x1536, medium | **図鑑の背景 採用**（古い和本の頁。朱の二重枠、余白に薄墨の妖の影。frontend/assets/story/bg_zukan_page.webp） |
 
+| 2026-12-05 | drafts/orb_frame.png | 自作MCP（GPT Image） | 1024x1024, high, 背景透過 | **術力の霊玉の枠 採用**（青銅と朱漆・雲と巴。中央の穴は透過＝中心(49.4%,50.7%)半径32%。frontend/assets/images/ui/orb_frame.webp） |
+
 - 雑妖・品の作風は外観・立ち絵と同じ指定（墨の線・和紙の質感・朱と金と翡翠）。文字は入れない。
 
 - 限定妖怪の姿は冊子『鏡ヶ池の雪女』の眷属図鑑の記述に合わせた（雪太郎＝蓑と笠の子・提灯、つらら女房＝氷柱の娘・湯桶と湯気、雪虫＝白い綿の羽虫、姫＝白い単衣・手鏡・紅水仙）。

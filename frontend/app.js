@@ -2124,11 +2124,26 @@ function refreshTitleHUD(title) {
 
 function _renderJutsuHUD() {
   const hud  = document.getElementById('jutsu-hud');
-  if (!currentRole) { hud.style.display = 'none'; return; }
+  if (!currentRole) { hud.style.display = 'none'; const o = document.getElementById('jutsu-orb'); if (o) o.style.display = 'none'; return; }
   hud.style.display = '';
   const pct  = Math.min(100, Math.round(_jutsu.current / _jutsu.max * 100));
   document.getElementById('jutsu-bar-fill').style.width = pct + '%';
   document.getElementById('jutsu-val').textContent = `${_jutsu.current}/${_jutsu.max}`;
+  // 左下の霊玉: 液体の高さが術力。減ると光り、少ないと脈打つ
+  const orb = document.getElementById('jutsu-orb');
+  if (orb) {
+    orb.style.display = '';
+    const prev = Number(orb.dataset.pct ?? pct);
+    document.getElementById('jo-liquid').style.height = `${Math.max(pct, pct > 0 ? 4 : 0)}%`;
+    document.getElementById('jo-val').textContent = `${_jutsu.current}`;
+    orb.title = `術力 ${_jutsu.current} / ${_jutsu.max}`;
+    orb.classList.toggle('low', pct <= 25);
+    if (pct !== prev) {
+      orb.classList.remove('drain', 'gain'); void orb.offsetWidth;
+      orb.classList.add(pct < prev ? 'drain' : 'gain');
+    }
+    orb.dataset.pct = String(pct);
+  }
 }
 
 // ---- 歩行距離トラッキング ------------------------------------
