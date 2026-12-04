@@ -74,7 +74,9 @@ function zkRender() {
   const pct = main.length ? Math.round((gotMain / main.length) * 100) : 0;
   let html = '';
   if (_zk.skillId) html += `<div class="zk-skill-head">${zkSkillTitle(_zk.skillId)} ── 対象を選べ</div>`
-    + '<div class="zk-skill-hint">妖怪の下の<b>ボタン</b>を押すと発動します。暗くなっている妖怪には使えません。</div>'
+    + ((typeof skillShortage === 'function' && skillShortage(_zk.skillId) > 0)
+      ? `<div class="zk-skill-short">術力が足りません（あと ${skillShortage(_zk.skillId)}）。歩くか、時間を置くと回復します。</div>`
+      : '<div class="zk-skill-hint">妖怪の下の<b>ボタン</b>を押すと発動します。暗くなっている妖怪には使えません。</div>')
     + zkSkillNote(_zk.skillId);
   html += `<div class="zk-progress">
       <div class="zk-progress-label">全国 <b>${gotMain}</b> / ${main.length}<span>雑妖 ${gotZ} / ${zatsuyoData.length}</span></div>
@@ -393,22 +395,27 @@ function zkSkillNote(skillId) {
 
 function zkSkillButton(y, a) {
   const job = _currentJob();
+  // 術力が足りなければ、発動ボタンは止める（解き放つは術力を使わないので止めない）
+  const short = typeof skillShortage === 'function' ? skillShortage(_zk.skillId) : 0;
+  const costBtn = (label, call, extra) => short > 0
+    ? `<button type="button" class="skill-action-btn zk-skill-btn zk-done" disabled>術力不足（あと${short}）</button>`
+    : btn(label, call, extra);
   const id = _attr(y.id);
   // どのスキルも zkRun を通す（発動中はボタンを止め、二重押しを防ぐ）
   const btn = (label, call, extra = '') => `<button type="button" class="skill-action-btn zk-skill-btn ${extra}" onclick="event.stopPropagation();zkRun(this, () => ${call})">${label}</button>`;
   const sk = _zk.skillId;
   if (sk === 'reveal' && (a === 'seal' || a === 'bond')) {
     if (trueNameLearned.has(y.id)) return '<button type="button" class="skill-action-btn zk-skill-btn zk-done" disabled>真名判明済</button>';
-    return btn('真名を解く', `activateReveal('${id}')`, 'zk-act');
+    return costBtn('真名を解く', `activateReveal('${id}')`, 'zk-act');
   }
-  if (sk === 'utsushidori' && a === 'bond' && job === 'jujutsushi') return btn('力を写し取る', `openUtsushidoriPicker('${id}')`, 'juju-btn');
+  if (sk === 'utsushidori' && a === 'bond' && job === 'jujutsushi') return costBtn('力を写し取る', `openUtsushidoriPicker('${id}')`, 'juju-btn');
   if (sk === 'tamafuri' && (a === 'seal' || a === 'bond') && job === 'jujutsushi') {
     return aragamiSet.has(y.id)
       ? '<button type="button" class="skill-action-btn zk-skill-btn juju-btn" disabled>荒魂化済</button>'
-      : btn('魂を振る', `activateTamafuri('${id}')`, 'juju-btn');
+      : costBtn('魂を振る', `activateTamafuri('${id}')`, 'juju-btn');
   }
   if ((sk === 'noroi' || sk === 'shoujutsu') && (a === 'seal' || a === 'bond') && job === 'yojutsushi') return btn('解き放つ', `releaseYoukai('${id}')`, 'zk-release');
-  if (sk === 'noroi' && a === 'release' && job === 'yojutsushi') return btn('妖術を施す', `activateNoroi('${id}')`, 'zk-noroi');
-  if (sk === 'shoujutsu' && a === 'release' && job === 'yojutsushi') return btn('この妖怪を召喚', `selectShoujutsuSummon('${id}')`, 'zk-summon');
+  if (sk === 'noroi' && a === 'release' && job === 'yojutsushi') return costBtn('妖術を施す', `activateNoroi('${id}')`, 'zk-noroi');
+  if (sk === 'shoujutsu' && a === 'release' && job === 'yojutsushi') return costBtn('この妖怪を召喚', `selectShoujutsuSummon('${id}')`, 'zk-summon');
   return '';
 }

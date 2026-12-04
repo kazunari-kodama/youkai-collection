@@ -2902,3 +2902,11 @@ html, body {
 .zk-card.zk-unusable { filter: grayscale(0.7) brightness(0.82); opacity: 0.6; }
 .zk-skill-hint { text-align: center; font-size: 12px; color: #4a3a2c; margin: -2px 0 10px; }
 .zk-skill-hint b { color: #7a3fc0; }
+
+/* スキルの術力の消費量と不足 */
+.skill-cost { font-size: 11px; padding: 2px 8px; border: 1px solid #7a6cd0; color: #c9c0ff; background: rgba(90,80,200,0.15); border-radius: 2px; white-space: nowrap; }
+.skill-cost.short { border-color: #c8302a; color: #ff9a8a; background: rgba(200,48,42,0.15); }
+.skill-card.short { opacity: 0.62; }
+.skill-card.short .skill-icon { filter: grayscale(0.8); }
+.skill-short-note { font-size: 11px; color: #c8a890; margin-top: 6px; text-align: center; }
+.zk-skill-short { text-align: center; font-size: 12.5px; font-weight: 600; color: #fff; background: #8a1f1a; padding: 6px 10px; margin: 0 0 10px; }

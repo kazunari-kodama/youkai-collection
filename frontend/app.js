@@ -2334,8 +2334,24 @@ function playSkillFlash(skillId) {
 }
 
 // ---- スキルパネル ------------------------------------------
-function openSkillPanel() {
+/**
+ * スキルごとの術力の消費量（backend/src/types/skill.ts の JUTSU_COST と揃える）。
+ * 載っていないスキル（おみくじ・踏破視覚化）は術力を使わない
+ */
+const SKILL_COST = {
+  shikigami: 15, kekkai: 10, reveal: 15, inori: 10, takusen: 20, chinkon: 15,
+  noroi: 15, shoujutsu: 20, hyakki_yagyo: 50, yamabushi_stone: 5, tamafuri: 20, utsushidori: 20,
+};
+/** 術力が足りなければ、足りない量を返す（足りていれば 0） */
+function skillShortage(skillId) {
+  const cost = SKILL_COST[skillId] ?? 0;
+  return Math.max(0, cost - (_jutsu.current ?? 0));
+}
+
+async function openSkillPanel() {
   if (!currentRole) return;
+  // 一覧を出す前に、いまの術力を読み直す（歩いて回復した分を反映）
+  await refreshJutsuHUD();
   const job = _currentJob();
   const info = ROLE_INFO[currentRole];
   _renderEmblem(document.getElementById('sp-emblem'), info);
@@ -2386,12 +2402,19 @@ function openSkillPanel() {
       actionBtn = `<button class="skill-action-btn ${isBtnColor}" onclick="openCollectionForSkill('${sk.id}')">コレクションから発動</button>`;
     }
 
+    // 術力が足りないスキルは、押せないことが一覧で分かるようにする
+    const cost = SKILL_COST[sk.id] ?? 0;
+    const short = skillShortage(sk.id);
+    if (short > 0) {
+      actionBtn = `<button class="skill-action-btn ${isBtnColor}" disabled>術力が足りない（あと ${short}）</button>`
+        + '<div class="skill-short-note">歩くか、時間を置くと術力は回復します</div>';
+    }
     html += `
-      <div class="skill-card">
+      <div class="skill-card${short > 0 ? ' short' : ''}">
         <div class="skill-card-header">
           <img class="skill-icon" src="${skillIconUrl(currentRole, sk.id)}" alt="" onerror="this.style.visibility='hidden'">
           <div class="skill-name">${sk.name}</div>
-          <div class="skill-badge ready">習得済</div>
+          <div class="skill-cost${short > 0 ? ' short' : ''}">${cost ? `術力 ${cost}` : '術力なし'}</div>
         </div>
         <div class="skill-desc">${sk.desc}</div>
         ${locationNote}
