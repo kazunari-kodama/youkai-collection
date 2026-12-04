@@ -174,9 +174,37 @@ async function _authHeaders() {
 }
 
 let _ownerAuthNotified = false;
+let _ownerLockedShown = false;
+
+/** 起動時に記録を開けなかったとき: ログインするか、この端末で新しい記録で始めるかを選んでもらう */
+function _showOwnerLockedNotice() {
+  _ownerLockedShown = true;
+  showNotice({
+    title: 'ロ グ イ ン が 必 要',
+    body: 'この端末は、アカウントに保存された記録で遊んでいました。\n続きを遊ぶには、もう一度ログインしてください。\n\n（アカウントの記録は消えていません）',
+    actionLabel: 'ロ グ イ ン',
+    onAction: () => { location.href = 'academic.html?from=game'; },
+    dismissible: false,
+  });
+  const box = document.querySelector('#notice-modal .modal');
+  const fresh = document.createElement('button');
+  fresh.type = 'button';
+  fresh.className = 'notice-dismiss';
+  fresh.textContent = 'この端末では新しい記録で始める';
+  fresh.addEventListener('click', () => {
+    if (!confirm('この端末を新しい記録に切り替えます。\nアカウントの記録は、あとでログインすればいつでも戻せます。')) return;
+    const exp = new Date(); exp.setFullYear(exp.getFullYear() + 10);
+    document.cookie = `yokai_device_id=${crypto.randomUUID()}; expires=${exp.toUTCString()}; path=/; SameSite=Lax`;
+    try { localStorage.removeItem('ac_player'); localStorage.removeItem('rallyKey'); } catch { /* 無視 */ }
+    location.reload();
+  });
+  box?.appendChild(fresh);
+}
+
 function _onOwnerAuthRequired() {
   if (_ownerAuthNotified) return;
   _ownerAuthNotified = true;
+  if (_ownerLockedShown) return;
   showNotice({
     title: 'ロ グ イ ン が 必 要',
     body: 'この記録はアカウントに保存されています。\n続けて遊ぶには、もう一度ログインしてください。',
@@ -266,6 +294,8 @@ function _loadDataWithRetry() {
   return new Promise((resolve) => {
     const attempt = async () => {
       if (await loadData()) { resolve(); return; }
+      // アカウントに連携した記録で、ログインしていない（なりすまし対策で断られた）とき
+      if (_ownerAuthNotified) { _showOwnerLockedNotice(attempt); return; }
       showNotice({
         title: '妖 気 が 届 か ぬ',
         body: '妖怪の記録を読み込めませんでした。\n電波の良い場所で、もう一度お試しください。',
