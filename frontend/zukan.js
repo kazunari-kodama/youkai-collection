@@ -194,14 +194,14 @@ function zkCard(y) {
     const canFly = !y.zatsuyo && Number.isFinite(y.lat) && !_zk.skillId;
     return `<div class="zk-card unseen${canFly ? ' tappable' : ''}" ${canFly ? `data-fly="${_attr(y.id)}"` : ''}>
       ${no}<div class="zk-img"><img src="${_attr(y.thumb_url || y.camera_url)}" alt="" loading="lazy" onerror="this.remove()"></div>
-      <div class="zk-name">？？？</div><div class="zk-sub">${_escapeHtml(sub)}</div></div>`;
+      <div class="zk-label"><div class="zk-name">？？？</div><div class="zk-sub">${_escapeHtml(sub)}</div></div></div>`;
   }
   const stamp = { seal: '封', bond: '契', release: '解' }[a] || '';
   const skillBtn = _zk.skillId ? zkSkillButton(y, a) : '';
   return `<div class="zk-card got rank-${rank}" ${_zk.skillId ? '' : `data-open="${_attr(y.id)}"`}>
     ${no}<div class="zk-img"><img src="${_attr(y.thumb_url || y.camera_url)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"></div>
-    <div class="zk-name">${_escapeHtml(zkShownName(y))}</div>
-    <div class="zk-stars" title="${ZK_RANKS[rank]}">${'★'.repeat(rank)}</div>
+    <div class="zk-label"><div class="zk-name">${_escapeHtml(zkShownName(y))}</div>
+    <div class="zk-stars" title="${ZK_RANKS[rank]}">${'★'.repeat(rank)}</div></div>
     ${stamp ? `<div class="zk-stamp s-${a}">${stamp}</div>` : ''}
     ${aragamiSet.has(y.id) ? '<div class="zk-aragami">荒</div>' : ''}
     ${skillBtn}</div>`;

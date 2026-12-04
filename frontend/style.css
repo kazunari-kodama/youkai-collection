@@ -2670,8 +2670,23 @@ html, body {
   padding: 14px 3px 4px; background: rgba(255,250,238,0.82); border: 1px solid rgba(26,20,16,0.18);
   overflow: hidden; cursor: default;
 }
-.zk-card .zk-no { position: absolute; top: 2px; left: 4px; font-size: 9.5px; letter-spacing: 0.02em; color: #7a6650; font-family: 'Shippori Mincho B1', serif; }
-.zk-card .zk-img { flex: 1; width: 100%; min-height: 0; position: relative; overflow: hidden; }
+.zk-card .zk-no { position: absolute; z-index: 1; top: 2px; left: 4px; font-size: 9.5px; letter-spacing: 0.02em; color: #7a6650; font-family: 'Shippori Mincho B1', serif; }
+.zk-card .zk-img { position: absolute; inset: 14px 3px 3px; overflow: hidden; }
+/* 名前と★の帯。絵に重なっても読めるよう、2割だけ透ける地を敷く */
+.zk-card .zk-label {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 1;
+  padding: 2px 3px 3px; text-align: center;
+  background: rgba(255,250,238,0.8); border-top: 1px solid rgba(26,20,16,0.12);
+  display: flex; flex-direction: column; align-items: center;
+}
+.zk-card.unseen .zk-label { background: rgba(240,230,210,0.8); }
+.zk-card.rank-1 .zk-label { border-top-color: rgba(154,117,80,0.5); }
+.zk-card.rank-2 .zk-label { border-top-color: rgba(143,154,166,0.6); }
+.zk-card.rank-3 .zk-label { border-top-color: rgba(63,154,120,0.5); }
+.zk-card.rank-4 .zk-label { border-top-color: rgba(200,48,42,0.45); }
+.zk-card.rank-5 .zk-label { border-top-color: rgba(212,168,56,0.6); }
+.zk-card .zk-skill-btn { position: relative; z-index: 2; margin-top: auto; }
+.zk-card:has(.zk-skill-btn) .zk-label { bottom: 26px; }
 .zk-card .zk-img img { position: absolute; inset: 0; margin: auto; max-width: 92%; max-height: 100%; object-fit: contain; }
 .zk-card .zk-name { font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 11.5px; line-height: 1.25; text-align: center; color: #2a1d14; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .zk-card .zk-sub { font-size: 9.5px; color: #8a7660; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
@@ -2706,7 +2721,7 @@ html, body {
 
 /* 封・契・解の判 */
 .zk-stamp {
-  position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%;
+  position: absolute; z-index: 2; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%;
   display: grid; place-items: center; font-family: 'Shippori Mincho B1', serif; font-weight: 800; font-size: 12px;
   border: 2px solid currentColor; transform: rotate(-12deg); background: rgba(255,250,238,0.6); line-height: 1;
 }
