@@ -65,11 +65,11 @@
 
 | # | やること | 担当 | メモ |
 |---|---|---|---|
-| 1 | Stripe を合同会社妖怪屋の本番アカウントにつなぐ | 代表 | 金額はコードから渡す（`events.ts` の `priceYen`）ので、商品・価格の登録は不要。SSM の `secret-key`・`webhook-secret` を本番アカウントのものにし、Webhook（`/billing/webhook`、`checkout.session.completed`）を登録する |
+| 1 | Stripe を合同会社妖怪屋の本番アカウントにつなぐ | 済 | 12/5 に SSM の `secret-key`（制限付きキー）・`webhook-secret` を本番アカウント「合同会社妖怪屋事業」のものに差し替え、Webhook（`/billing/webhook`、`checkout.session.completed`）を登録。テスト端末で500円の決済画面が開くことを確認（実決済は未実施）。同じアカウントの別サービス（イベント予約）の決済通知も届くので、Webhook は自分の決済だけを扱う |
 | 2 | 参加店舗と座標を決める | 打合せ | 店ごとに眷属を1体。12/4 に仮の座標で登録済み（県道松之山温泉線沿い、ブラックシンボル〜滝見屋）：雪太郎＝白川屋、つらら女房＝鷹の湯、雪虫＝滝見屋。ほかの候補（野本旅館・ちとせ・柳家・日の出家・さか新・ふくずみ 等）は `scripts/data/yukionna2027-yokai.json` の `candidates`。座標は OpenStreetMap の位置。決まったら JSON を直して `--apply --force` |
 | 3 | 限定妖怪を登録 | 妖怪屋 | 絵は作成済み（生成AI、`docs/art-direction/drafts/yuki_*.png`）。座標を `backend/scripts/data/yukionna2027-yokai.json` に入れて `node scripts/register-event-yokai.mjs yukionna2027 --apply`。会期前テストは `--placeholder` で会場の中心に仮置きできる。眷属を増やすときは JSON に足す（同じ `rally_key`） |
 | 4 | 國學院大學の飲み歩きチケット用のコードを発行・印刷 | 妖怪屋 | `cd backend && node scripts/generate-event-codes.mjs yukionna2027 <枚数> --label kokugakuin`。CSV の `url` 列を QR に、`code` 列を券面に併記。受付販売分は `--label uketsuke`。CSV はお金と同じ扱い（コミットしない） |
-| 5 | 会期前のテスト | 妖怪屋 | テスト端末の deviceId を SSM `/youkai-collection/events/testers`（カンマ区切り）に入れると、会期外でも遊べる |
+| 5 | 会期前のテスト | 妖怪屋 | テスト端末の deviceId を SSM `/youkai-collection/events/testers`（カンマ区切り）に入れると、会期外でも遊べる。12/5 に確認用のダミー端末ID（`7e570000-…c0de`）を1つ登録済み。実機の deviceId を足すときはカンマで続ける |
 | 6 | 公開日の確定 | 代表 | 1/15 公開・3/31 まで（`events.ts`）。公開日を変えるなら `visibleFrom` / `startsAt` を直す |
 | 7 | 特定商取引法の表記 | 済 | `frontend/tokushoho.html`。所在地の番地・電話番号は「請求時に開示」としている。利用規約・催しの画面からリンク |
 | 8 | 会場の QR・ポスター | 妖怪屋 | `?event=yukionna2027` を QR に |

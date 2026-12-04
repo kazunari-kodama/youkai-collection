@@ -64,12 +64,14 @@ export const handler: APIGatewayProxyHandler = async (event) => {
       return { statusCode: 200, body: 'ok' };
     }
 
-    const username =
-      session.client_reference_id ?? session.metadata?.cognito_username;
+    // 同じ Stripe アカウントには妖怪屋のイベント予約など別のサービスの決済もあり、その完了通知もここに届く。
+    // このアプリが作ったプレミアムの決済（metadata.cognito_username 付き）だけを扱い、ほかは 200 で無視する。
+    // （client_reference_id は他サービスも使うことがあるので判定に使わない）
+    const username = session.metadata?.cognito_username;
 
     if (!username) {
-      console.error('checkout.session.completed without username', session.id);
-      return { statusCode: 200, body: 'ignored (no username)' };
+      console.log('checkout.session.completed from another service, ignored', session.id);
+      return { statusCode: 200, body: 'ignored (not this app)' };
     }
 
     // AdminAddUserToGroup は所属済みでも no-op なので再送に対して冪等。
