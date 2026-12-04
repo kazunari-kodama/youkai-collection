@@ -158,6 +158,18 @@ function _renderEvent(ev) {
   if (copy.lead) body.appendChild(_h('div', 'event-lead', copy.lead));
   if (copy.body) body.appendChild(_h('p', 'event-desc', copy.body));
 
+  if (ev.area) {
+    const where = _h('button', 'btn-secondary event-map-btn', '⛩ 開催地を地図で見る');
+    where.type = 'button';
+    where.addEventListener('click', () => {
+      closeEventModal();
+      // ラリー中ならスタンプと立ち寄り所が全部入る範囲へ、そうでなければ会場の中心へ
+      if (rallyState.active && rallyState.key === ev.rally_key) flyToRallyArea();
+      else flyToRallyArea(ev.area);
+    });
+    body.appendChild(where);
+  }
+
   if (ev.owned) {
     const p = ev.progress;
     const line = p.complete

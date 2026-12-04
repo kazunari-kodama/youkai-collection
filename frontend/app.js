@@ -1837,6 +1837,8 @@ async function restoreRallyFromStorage() {
 function updateRallyStats() {
   const btn = document.getElementById('btn-rally');
   const label = document.getElementById('rally-btn-label');
+  const areaBtn = document.getElementById('btn-rally-area');
+  if (areaBtn) areaBtn.style.display = rallyState.active ? '' : 'none';
   if (rallyState.active) {
     btn.classList.add('active');
     label.textContent = `スタンプ ${rallyState.capturedIds.size}/${rallyState.yokai.length}${rallyState.finalePending ? '+' : ''}`;
@@ -1907,9 +1909,11 @@ function openRallyCollection() {
         <span class="ck-stamp-overlay">★</span>
       </div>`;
     } else {
-      html += `<div class="collection-card locked">
+      // まだ集めていないスタンプは、押すとその場所へ地図が飛ぶ
+      html += `<div class="collection-card locked tappable" onclick="flyToRallyYokai('${_attr(y.id)}')">
         <div class="ck-glyph">？</div>
         <div class="ck-name">？？？</div>
+        <div class="ck-dist">📍 場所を見る</div>
       </div>`;
     }
   });
@@ -1918,6 +1922,46 @@ function openRallyCollection() {
 
   document.getElementById('rally-collection-modal').classList.add('show');
   if (isComplete) _requestWakeLock();
+}
+
+/**
+ * スタンプラリーの会場へ地図を飛ばす。限定妖怪・立ち寄り所が全部入る範囲に合わせ、
+ * 催しなら会場の範囲を一時的に円で示す。area を渡すと、ラリーを始める前でもその会場へ飛ぶ
+ */
+let _areaCircle = null;
+function flyToRallyArea(area = null) {
+  if (!map) return;
+  closeRallyCollection();
+  const ev = !area && rallyState.active && typeof _eventByRally === 'function' ? _eventByRally(rallyState.key) : null;
+  area = area || ev?.area || null;
+  const pts = [];
+  if (rallyState.active && (!area || ev)) {
+    rallyState.yokai.forEach((y) => { if (Number.isFinite(y.lat) && Number.isFinite(y.lon)) pts.push([y.lat, y.lon]); });
+    (ev?.spots || []).forEach((s) => pts.push([s.lat, s.lon]));
+  }
+  if (area) pts.push([area.lat, area.lon]);
+  if (!pts.length) { showToast('会場の場所が分からなかった'); return; }
+  if (pts.length === 1) map.flyTo(pts[0], 16, { duration: 1.2 });
+  else map.flyToBounds(L.latLngBounds(pts).pad(0.25), { maxZoom: 17, duration: 1.2 });
+  if (area) {
+    if (_areaCircle) map.removeLayer(_areaCircle);
+    _areaCircle = L.circle([area.lat, area.lon], {
+      radius: Math.min(area.radiusM ?? 300, 600), color: '#c8302a', weight: 2, dashArray: '6 6', fillOpacity: 0.06,
+    }).addTo(map);
+    setTimeout(() => { if (_areaCircle) { map.removeLayer(_areaCircle); _areaCircle = null; } }, 8000);
+  }
+}
+
+/** スタンプ（限定妖怪）1体の場所へ飛ぶ。座標を持たない結びの妖怪は会場へ */
+function flyToRallyYokai(id) {
+  const y = rallyState.yokai.find((x) => x.id === id);
+  if (!y || !Number.isFinite(y.lat) || !Number.isFinite(y.lon)) { flyToRallyArea(); return; }
+  closeRallyCollection();
+  map.flyTo([y.lat, y.lon], 18, { duration: 1.2 });
+  if (state.playerPos) {
+    const d = Math.round(distanceMeters(state.playerPos.lat, state.playerPos.lon, y.lat, y.lon));
+    showToast(d >= 1000 ? `ここまで約 ${(d / 1000).toFixed(1)}km` : `ここまで約 ${d}m`);
+  }
 }
 
 function closeRallyCollection() {

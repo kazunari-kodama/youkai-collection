@@ -2603,3 +2603,13 @@ html, body {
   .skill-flash, .skill-flash * { animation-duration: 0.01s !important; animation-iteration-count: 1 !important; }
   .skill-flash { animation: sf-out 0.9s ease forwards !important; }
 }
+
+/* ---- スタンプラリーの会場へ飛ぶ ---- */
+#btn-rally-area { bottom: 136px; right: 12px; padding: 8px 10px; display: flex; flex-direction: column; align-items: center; gap: 1px; border-color: var(--vermilion); }
+#btn-rally-area .icon { font-size: 18px; line-height: 1; }
+#btn-rally-area .float-label { font-size: 10px; letter-spacing: 0.1em; }
+@media (max-width: 600px) { #btn-rally-area { bottom: 124px; right: 10px; } }
+.rally-map-hint { text-align: center; font-size: 11.5px; color: var(--ink-soft, #8a7a66); margin: -4px 0 10px; }
+.collection-card.locked.tappable { cursor: pointer; opacity: 0.85; }
+.collection-card.locked.tappable:active { filter: brightness(1.2); }
+.rally-area-btn, .event-map-btn { display: block; width: 100%; margin: 12px 0 4px; }

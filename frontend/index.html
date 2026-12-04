@@ -116,6 +116,9 @@
 <button class="float-btn" id="btn-locate" onclick="centerOnPlayer()" title="現在地に戻る">
   <span class="icon">◎</span>
 </button>
+<button class="float-btn" id="btn-rally-area" onclick="flyToRallyArea()" title="スタンプラリーの会場へ" style="display:none">
+  <span class="icon">⛩</span><span class="float-label">会場</span>
+</button>
 <button class="float-btn" id="btn-debug" onclick="toggleDebug()">
   デバッグ: <span id="debug-state">OFF</span>
 </button>
@@ -248,7 +251,9 @@
       <div class="rally-complete-title">完 集 達 成</div>
       <div class="rally-complete-sub">受付にご提示ください</div>
     </div>
+    <div class="rally-map-hint">？のスタンプを押すと、その場所へ地図が飛ぶ</div>
     <div id="rally-collection-content"></div>
+    <button class="btn-secondary rally-area-btn" onclick="flyToRallyArea()">⛩ 会場を地図で見る</button>
     <button class="btn-exit-rally" onclick="exitRallyMode()">ラリーを終了する</button>
   </div>
 </div>
