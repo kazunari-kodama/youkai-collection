@@ -7,9 +7,11 @@
  */
 
 export type Faction = 'exorcist' | 'supernatural';
-export type QuestKind = 'tutorial' | 'main' | 'story' | 'sub';
+export type QuestKind = 'tutorial' | 'main' | 'story' | 'event' | 'sub';
 export type Job = 'onmyoji' | 'kitoshi' | 'miko' | 'yojutsushi' | 'yamabushi' | 'jujutsushi';
 export type Grade = 1 | 2 | 3 | 4 | 5;
+
+import { YUKIONNA_YOKAI } from './events';
 
 /** 進み具合を数える出来事。いまは封印・契約のみ */
 export interface QuestEvent {
@@ -20,15 +22,25 @@ export interface QuestEvent {
   action:   'seal' | 'bond';
 }
 
+/**
+ * 目標の種類
+ *  - capture : 受注してからの封印・契約を数える（出来事で進む）
+ *  - collect : 催しの限定妖怪を集めたか（図鑑の記録から数える。受注前に集めた分も数える）
+ *  - visit   : 催しの立ち寄り所に立ったか（立ち寄りの記録から数える）
+ */
 export interface QuestObjective {
   id:     string;
-  type:   'capture';
+  type:   'capture' | 'collect' | 'visit';
   count:  number;
   /** 陣営で言い回しを変える（祓い手=封印、招き手=契約） */
   label:  Record<Faction, string>;
   filter?: {
     computed?:    boolean;
     minYouryoku?: number;
+    /** collect: この限定妖怪を数える */
+    yokaiIds?:    string[];
+    /** visit: この立ち寄り所 */
+    spotId?:      string;
   };
 }
 
@@ -45,6 +57,8 @@ export interface QuestDef {
     faction?: Faction;
     /** ロールの章。ほかのロールの依頼帳には出さない */
     job?:     Job;
+    /** 催しの物語。その催しを解放した端末の依頼帳にだけ出す */
+    event?:   string;
   };
   objectives: QuestObjective[];
   rewards: {
@@ -210,6 +224,83 @@ export const QUESTS: QuestDef[] = [
     }],
     rewards: { exp: 60, title: '紋を写した者' },
     scenes: { accept: 'jujutsushi_1_accept', report: 'jujutsushi_1_report' },
+  },
+
+  // ---- 催し：松之山温泉 雪女まつり 2027「鏡ヶ池の雪女」（解放した端末だけに出る。同時受注数に数えない） ----
+  {
+    id: 'yuki_1',
+    kind: 'event',
+    grade: 1,
+    chapter: '雪女まつり',
+    title: '雪の便り',
+    summary: '松之山から便りが届いた。雪は積もったのに、姫が還ってこないそうだ。まずは湯の街を歩いて、様子を見ておいで。',
+    requires: { event: 'yukionna2027' },
+    objectives: [{
+      id: 'visit', type: 'visit', count: 1, filter: { spotId: 'onsengai' },
+      label: both('松之山温泉の湯の街に立ち寄る', '松之山温泉の湯の街に立ち寄る'),
+    }],
+    rewards: { exp: 40 },
+    scenes: { accept: 'yuki_1_accept', report: 'yuki_1_report' },
+  },
+  {
+    id: 'yuki_2',
+    kind: 'event',
+    grade: 1,
+    chapter: '雪女まつり',
+    title: '先触れ',
+    summary: '行列のいちばん前を歩くのは、雪太郎。囲炉裏の匂いのする店に、小さな足跡が続いているそうだ。',
+    requires: { quests: ['yuki_1'], event: 'yukionna2027' },
+    objectives: [{
+      id: 'yukitaro', type: 'collect', count: 1, filter: { yokaiIds: [YUKIONNA_YOKAI.yukitaro] },
+      label: both('雪太郎を鎮めて、姫のもとへ送る', '雪太郎と契って、行列に迎える'),
+    }],
+    rewards: { exp: 40 },
+    scenes: { accept: 'yuki_2_accept', report: 'yuki_2_report' },
+  },
+  {
+    id: 'yuki_3',
+    kind: 'event',
+    grade: 1,
+    chapter: '雪女まつり',
+    title: '湯気の献上',
+    summary: '湯に触れれば消える、つらら女房。けれど松之山では、湯に入っても溶けない娘だと語られる。湯気の立つ店を訪ねておくれ。',
+    requires: { quests: ['yuki_2'], event: 'yukionna2027' },
+    objectives: [{
+      id: 'tsurara', type: 'collect', count: 1, filter: { yokaiIds: [YUKIONNA_YOKAI.tsurara] },
+      label: both('つらら女房を鎮めて、姫のもとへ送る', 'つらら女房と契って、行列に迎える'),
+    }],
+    rewards: { exp: 40 },
+    scenes: { accept: 'yuki_3_accept', report: 'yuki_3_report' },
+  },
+  {
+    id: 'yuki_4',
+    kind: 'event',
+    grade: 1,
+    chapter: '雪女まつり',
+    title: '雪解けの使い',
+    summary: '白く小さく、手に取ると溶ける雪虫。姫の季節の終わりを知らせる子らだ。数が多いから、見失わないように。',
+    requires: { quests: ['yuki_3'], event: 'yukionna2027' },
+    objectives: [{
+      id: 'yukimushi', type: 'collect', count: 1, filter: { yokaiIds: [YUKIONNA_YOKAI.yukimushi] },
+      label: both('雪虫を鎮めて、姫のもとへ送る', '雪虫と契って、行列に迎える'),
+    }],
+    rewards: { exp: 40 },
+    scenes: { accept: 'yuki_4_accept', report: 'yuki_4_report' },
+  },
+  {
+    id: 'yuki_5',
+    kind: 'event',
+    grade: 1,
+    chapter: '雪女まつり',
+    title: '雪呼び',
+    summary: '湯の街の眷属がそろったら、手鏡に冬の空を映してごらん。呼ばれねば来ない姫が、きっと還ってくる。',
+    requires: { quests: ['yuki_4'], event: 'yukionna2027' },
+    objectives: [{
+      id: 'hime', type: 'collect', count: 1, filter: { yokaiIds: [YUKIONNA_YOKAI.hime] },
+      label: both('眷属をすべてそろえ、雪呼びの姫を迎える', '眷属をすべてそろえ、雪呼びの姫と契る'),
+    }],
+    rewards: { exp: 100, title: '雪呼びの客' },
+    scenes: { accept: 'yuki_5_accept', report: 'yuki_5_report' },
   },
 ];
 

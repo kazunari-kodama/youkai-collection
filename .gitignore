@@ -5,3 +5,8 @@ dist/
 samconfig.toml
 *.js.map
 coverage/
+
+# 催しの引換コード（お金と同じ扱い。コミットしない）
+event-codes/
+backend/event-codes/
+docs/events/codes-*.csv

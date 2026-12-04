@@ -4,7 +4,7 @@
 import type { APIGatewayProxyHandler } from 'aws-lambda';
 import { isValidDeviceId } from '../lib/deviceId';
 import { QUESTS } from '../config/quests';
-import { activeLimit, isVisible, toQuestView } from '../lib/quests/logic';
+import { activeLimit, countActive, isVisible, toQuestView } from '../lib/quests/logic';
 import { loadPlayerSnapshot, loadQuestRecords } from '../lib/quests/store';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
@@ -17,7 +17,7 @@ export const handler: APIGatewayProxyHandler = async (event) => {
 
   const [player, records] = await Promise.all([loadPlayerSnapshot(deviceId), loadQuestRecords(deviceId)]);
   const quests = QUESTS.filter((def) => isVisible(def, player)).map((def) => toQuestView(def, player, records));
-  const activeCount = quests.filter((q) => q.state === 'active' || q.state === 'ready').length;
+  const activeCount = countActive(records);
 
   return {
     statusCode: 200,

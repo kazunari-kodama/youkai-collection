@@ -8,7 +8,7 @@ import { ddb, PLAYER_PROFILE_TABLE } from '../lib/dynamodb';
 import { isValidDeviceId } from '../lib/deviceId';
 import { QUEST_BY_ID } from '../config/quests';
 import { isComplete } from '../lib/quests/logic';
-import { loadQuestRecords, QUEST_PROGRESS_TABLE } from '../lib/quests/store';
+import { loadPlayerSnapshot, loadQuestRecords, QUEST_PROGRESS_TABLE } from '../lib/quests/store';
 import { computeRank } from '../lib/rank';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
@@ -23,11 +23,11 @@ export const handler: APIGatewayProxyHandler = async (event) => {
   const def = quest_id ? QUEST_BY_ID[quest_id] : undefined;
   if (!def) return res(404, { error: 'Unknown quest' });
 
-  const records = await loadQuestRecords(deviceId);
+  const [player, records] = await Promise.all([loadPlayerSnapshot(deviceId), loadQuestRecords(deviceId)]);
   const rec = records.get(def.id);
   if (!rec) return res(409, { error: 'Not accepted' });
   if (rec.status === 'done') return res(409, { error: 'Already reported' });
-  if (!isComplete(def, rec)) return res(409, { error: 'Not complete' });
+  if (!isComplete(def, rec, player)) return res(409, { error: 'Not complete' });
 
   const now = new Date().toISOString();
   try {

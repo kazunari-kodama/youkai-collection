@@ -14,6 +14,9 @@ import { YOURYOKU_RANKS, JUTSU_COST, rankBeatsYouryoku, NOROI_EFFECT_HOURS } fro
 import { isValidDeviceId } from '../lib/deviceId';
 import { computeRank } from '../lib/rank';
 import { recordQuestEvent } from '../lib/quests/store';
+import { EVENT_BY_RALLY } from '../config/events';
+import { finaleUnlocked, insideArea, isPlayable } from '../lib/events/logic';
+import { deviceIsTester, getPass, loadCollected, loadEventYokaiIds } from '../lib/events/store';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
 
@@ -100,29 +103,60 @@ async function captureFixed(body: CaptureRequest): Promise<APIGatewayProxyResult
   const yokaiResult = await ddb.send(new GetCommand({
     TableName: YOUKAI_TABLE,
     Key: { yokai_id: youkaiId },
-    ProjectionExpression: 'yokai_id, latitude, longitude, youryoku, #rq',
+    ProjectionExpression: 'yokai_id, latitude, longitude, youryoku, #rq, rally_key',
     ExpressionAttributeNames: { '#rq': 'require_qr' },
   }));
   if (!yokaiResult.Item) {
     return { statusCode: 404, headers: HEADERS, body: JSON.stringify({ error: 'Youkai not found' }) };
   }
 
-  const youkai = yokaiResult.Item as Pick<YokaiDBItem, 'yokai_id' | 'latitude' | 'longitude' | 'require_qr' | 'youryoku'>;
-  const dist   = distanceMeters(userLat, userLon, youkai.latitude, youkai.longitude);
-  if (dist > CAPTURE_RADIUS_M) {
-    return { statusCode: 403, headers: HEADERS, body: JSON.stringify({ error: 'Too far', distance: Math.round(dist) }) };
+  const youkai = yokaiResult.Item as Pick<YokaiDBItem, 'yokai_id' | 'latitude' | 'longitude' | 'require_qr' | 'youryoku' | 'rally_key'>;
+
+  // 催しの限定妖怪は、解放・期間・（結びなら）収集の条件を確かめる
+  const ev = youkai.rally_key ? EVENT_BY_RALLY[youkai.rally_key] : undefined;
+  const isFinale = !!ev && ev.finaleYokaiId === youkaiId;
+  if (ev) {
+    if (ev.paid && !(await getPass(deviceId, ev.id))) {
+      return { statusCode: 402, headers: HEADERS, body: JSON.stringify({ error: 'PASS_REQUIRED', event_id: ev.id }) };
+    }
+    if (!isPlayable(ev, await deviceIsTester(ev, deviceId))) {
+      return { statusCode: 403, headers: HEADERS, body: JSON.stringify({ error: 'EVENT_CLOSED', event_id: ev.id }) };
+    }
+    if (isFinale) {
+      const [ids, collected] = await Promise.all([loadEventYokaiIds(ev), loadCollected(deviceId, ev)]);
+      if (!finaleUnlocked(ev, ids, collected)) {
+        return { statusCode: 403, headers: HEADERS, body: JSON.stringify({ error: 'FINALE_LOCKED' }) };
+      }
+      // 結びの妖怪は会場のどこにでも現れる。会場の範囲内かだけを見る
+      if (!insideArea(ev, userLat, userLon)) {
+        return { statusCode: 403, headers: HEADERS, body: JSON.stringify({ error: 'OUTSIDE_AREA' }) };
+      }
+    }
+  }
+
+  if (!isFinale) {
+    const dist = distanceMeters(userLat, userLon, youkai.latitude, youkai.longitude);
+    if (dist > CAPTURE_RADIUS_M) {
+      return { statusCode: 403, headers: HEADERS, body: JSON.stringify({ error: 'Too far', distance: Math.round(dist) }) };
+    }
   }
   if (youkai.require_qr && body.qrCode !== youkaiId) {
     return { statusCode: 403, headers: HEADERS, body: JSON.stringify({ error: 'QR code required' }) };
   }
 
   return applyCapture({
-    deviceId, youkaiId, youkai, userLat, userLon,
+    deviceId, youkaiId,
+    // 結びの妖怪は座標を持たないので、結界判定などには立っている場所を使う
+    youkai: isFinale ? { ...youkai, latitude: userLat, longitude: userLon } : youkai,
+    userLat, userLon,
     actionType: body.actionType ?? 'seal',
     faction:    body.faction    ?? 'exorcist',
     job:        body.job,
-    rallyKey:   body.rallyKey,
+    // ラリーの記録はクライアントの申告でなく、妖怪の記録から付ける
+    rallyKey:   youkai.rally_key ?? body.rallyKey,
     debug:      body.debug,
+    // 催しの限定妖怪は、会場で待たせないよう1回で封印・契約が成立する
+    singleAttempt: !!ev,
   });
 }
 

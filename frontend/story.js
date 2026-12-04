@@ -12,17 +12,25 @@ const STORY_ASSETS = {
     exterior: 'assets/story/bg_yokaiya_exterior.webp',
     interior: 'assets/story/bg_yokaiya_interior.webp',
     night:    'assets/story/bg_yokaiya_night.webp',
+    snow:     'assets/story/bg_yukionna_snow.webp',
+    kagami:   'assets/story/bg_kagamigaike.webp',
+    irori:    'assets/story/bg_yuki_irori.webp',
   },
   sprite: {
     ban:         'assets/story/ban_stand.webp',
     shino:       'assets/story/shino_stand.webp',
     tamaki:      'assets/story/tamaki_stand.webp',
     tomoshimaru: 'assets/story/tomoshimaru_stand.webp',
+    // 催し「鏡ヶ池の雪女」の限定妖怪（図鑑の絵と同じ）
+    hime:        'assets/story/hime_stand.webp',
+    yukitaro:    'assets/story/yukitaro_stand.webp',
+    tsurara:     'assets/story/tsurara_stand.webp',
+    yukimushi:   'assets/story/yukimushi_stand.webp',
   },
 };
 
 /** 小さく描く立ち絵（付喪神など）。テキスト枠の上に乗るように出す */
-const STORY_SMALL_SPRITES = new Set(['tomoshimaru']);
+const STORY_SMALL_SPRITES = new Set(['tomoshimaru', 'yukitaro', 'yukimushi']);
 
 /** ロールごとの位（C→S）。見習いから始まり、ランクが上がるごとに一人前になっていく */
 const ROLE_RANK_NAMES = {
@@ -324,6 +332,144 @@ const SCENES = {
       { who: 'ban', name: BAN, fx: 'shadow', text: '……ああ、それは前の持ち主が写したやつさ。気にしなくていい。……今はね。' },
     ],
   },
+  /* ---- 催し：松之山温泉 雪女まつり 2027「鏡ヶ池の雪女」 ----
+   * 典拠と設定は冊子『鏡ヶ池の雪女 ── 雪呼びの姫と眷属たち』に合わせる。
+   * 姫は京子の生まれ変わりではなく、京子の悲しみを映した鏡が生んだ別の存在（伝説は書き換えない）。 */
+  yuki_open: {
+    title: '催し　鏡ヶ池の雪女',
+    lines: [
+      { bg: 'interior', who: 'ban', name: BAN, fx: 'appear', text: 'ちょうどいいところに来た。松之山から便りが届いてね。' },
+      { who: 'ban', dim: true, text: '番が差し出した封筒には、押し花がひとつ挟まっていた。雪の中でも咲くという、紅い水仙。' },
+      { who: 'ban', name: BAN, text: '新潟の山あいの、湯の街さ。この時季は、軒まで雪に埋もれる。' },
+      { who: 'ban', name: BAN, text: '雪は今年も、ちゃんと積もった。なのに「姫が還ってこない」と書いてある。', choices: [
+        { text: '姫って？', reply: [
+          { bg: 'kagami', who: 'ban', name: BAN, text: 'あの土地には、鏡ヶ池という池があってね。水のおもてに母の面影を見て、娘がひとり身を投げたという、古い話が残ってる。形見の鏡も、池の底に沈んだ。' },
+          { who: 'ban', name: BAN, text: '姫は、その娘じゃない。池の底の鏡が、冬の空を映しつづけて生んだ子さ。娘の悲しみを映した、鏡の子だよ。' },
+          { who: 'ban', name: BAN, text: '呼ばれれば、眷属を連れて還ってくる。呼ばれねば、来ない。' },
+          { bg: 'interior', who: 'ban', name: BAN, text: '……さて、話を戻そう。' },
+        ]},
+        { text: '還ってこないと、どうなる？', reply: [
+          { who: 'ban', name: BAN, text: '雪呼びの姫は、雪と冬の暮らしを見守る妖だ。人を凍えさせる雪女とは違う。' },
+          { who: 'ban', name: BAN, text: '姫の来ない冬は、雪がただの重たい白になる。……湯の街の人たちは、それを知ってるのさ。' },
+        ]},
+      ]},
+      { who: 'ban', name: BAN, text: '眷属たちが、湯の街のあちこちに散らばってるらしい。行列の先触れも、湯気の娘も、雪解けの使いも。' },
+      { who: 'ban', name: BAN, text: {
+        exorcist:     '一体ずつ鎮めて、姫のもとへ送っておくれ。荒らすんじゃない。迷子を帰すのさ。',
+        supernatural: '一体ずつ契って、行列に迎えておくれ。姫が還る道を、眷属たちと作るんだ。',
+      }},
+      { who: 'ban', dim: true, text: '番は帯の手鏡に手をかけて、やめた。代わりに棚の奥から、小さな古い手鏡を取り出した。' },
+      { who: 'ban', name: BAN, text: 'これを持っていきな。この鏡ごしなら、松之山にいても、わたしに声が届く。' },
+      { who: 'ban', name: BAN, text: '眷属がそろったら、この鏡に冬の空を映すんだ。それが、姫を呼ぶ作法さ。' },
+      { who: 'ban', name: BAN, text: '依頼帳に載せておいたよ。向こうに着いたら、まずは湯の街を歩いてごらん。' },
+    ],
+  },
+
+  yuki_1_accept: {
+    lines: [
+      { bg: 'interior', who: 'ban', name: BAN, text: '湯の街に着いたら、地図を見てごらん。立ち寄り所に印をつけておいた。' },
+      { who: 'ban', name: BAN, text: '雪道は滑る。足元に気をつけるんだよ。眷属は逃げやしない。……たぶんね。' },
+    ],
+  },
+  yuki_spot_onsengai: {
+    title: '松之山温泉　湯の街',
+    lines: [
+      { bg: 'snow', text: '湯けむりが、雪の壁のあいだを白く流れていく。' },
+      { text: '硫黄の匂いに混じって、どこかで子どもの笑い声がした。振り向くと、雪の上に小さな足跡が続いている。' },
+      { text: '足跡は、店の軒先でふっと途切れていた。' },
+      { text: '懐の手鏡が、かすかに冷たくなった。' },
+    ],
+  },
+  yuki_spot_kagami_no_yu: {
+    title: '凌雲閣「鏡の湯」',
+    lines: [
+      { bg: 'snow', text: '「鏡の湯」。この湯の源泉の名は、近くの鏡ヶ池にちなむという。' },
+      { bg: 'kagami', text: '湯けむりの向こうに、凍った池のおもてを見た気がした。鏡のように、冬の空を映している。' },
+      { text: '――ちりん。懐の手鏡が、小さく鳴った。', fx: 'bell' },
+      { who: 'ban', name: BAN, text: 'そこが、姫の道行きの出発地さ。……いい場所に立ったね。' },
+    ],
+  },
+  yuki_1_report: {
+    lines: [
+      { bg: 'snow', text: '手鏡を覗くと、雪景色の向こうに番の顔が映った。' },
+      { who: 'ban', name: BAN, fx: 'appear', text: '着いたね。……いい湯の匂いがする。羨ましいねえ。' },
+      { who: 'ban', name: BAN, text: '小さな足跡を見たかい？　それは雪太郎さ。姫の先触れだよ。' },
+    ],
+  },
+
+  yuki_2_accept: {
+    lines: [
+      { bg: 'irori', who: 'ban', name: BAN, text: '雪太郎は、雪の夜に里へ来て、春に去る子だ。囲炉裏のそばで眠って、朝にはもう居ない。' },
+      { who: 'ban', name: BAN, text: '暖かい冬には来ない。雪太郎の来ない年は、雪も来ないと言われてる。' },
+      { who: 'ban', name: BAN, text: '行列のいちばん前を歩くのが、あの子の役目さ。見つけたら、そっと{act}しておやり。' },
+    ],
+  },
+  yuki_2_report: {
+    lines: [
+      { bg: 'irori', who: 'yukitaro', fx: 'appear', text: '手鏡の中で、小さな影がぴょこんと跳ねた。雪太郎が、鏡の縁に腰かけている。' },
+      { who: 'ban', side: 'yukitaro', name: BAN, text: 'おや、懐かれたね。先触れがいれば、行列は歩きだせる。' },
+      { who: 'ban', name: BAN, text: '次は湯気の娘だ。……あの子は少し、気難しいよ。' },
+    ],
+  },
+
+  yuki_3_accept: {
+    lines: [
+      { bg: 'snow', who: 'ban', name: BAN, text: 'つらら女房は、氷柱から生まれた娘たちさ。湯に触れれば消えてしまう。' },
+      { who: 'ban', name: BAN, text: 'だから里の者は、湯を直には与えなかった。桶に張った湯の、湯気だけを分けた。それを「湯の献上」という。' },
+      { who: 'ban', name: BAN, text: 'ところが松之山じゃ、湯に入っても溶けない娘として語られてる。湯の街の娘は、湯に強いのかもしれないね。' },
+      { who: 'ban', name: BAN, text: '湯気の立つ店を訪ねてごらん。' },
+    ],
+  },
+  yuki_3_report: {
+    lines: [
+      { bg: 'snow', text: '手鏡のおもてが、湯気で白く曇った。' },
+      { who: 'tsurara', fx: 'appear', text: '指でぬぐうと、曇りの奥で、細い娘がこちらを見て微笑んだ。' },
+      { who: 'ban', side: 'tsurara', name: BAN, text: '湯気の挨拶さ。礼儀正しい子だろう。' },
+      { who: 'ban', name: BAN, text: '残るは、雪解けの使いだけだ。' },
+    ],
+  },
+
+  yuki_4_accept: {
+    lines: [
+      { bg: 'snow', who: 'ban', name: BAN, text: '雪虫は、白く小さくて、数の多い子らだ。手に取ると溶ける。' },
+      { who: 'ban', name: BAN, text: '雪解けの空に舞って、姫が去る季節を里に知らせる。……吹雪の夜に道をなくした娘の魂が、姿を変えたものとも言われてる。' },
+      { who: 'ban', name: BAN, text: 'だから、手荒に扱うんじゃないよ。一匹、迎えておいで。' },
+    ],
+  },
+  yuki_4_report: {
+    lines: [
+      { bg: 'snow', who: 'yukimushi', fx: 'appear', text: '手鏡の上を、白い粒がひとつ、ふわりと横切った。雪ではない。羽がある。' },
+      { who: 'ban', side: 'yukimushi', name: BAN, text: '……揃ったね。先触れ、湯気の娘、雪解けの使い。' },
+      { who: 'ban', name: BAN, text: '湯の街には、ほかにも眷属がいるかもしれない。地図の印を、残らず回っておいで。全部そろったら――' },
+      { who: 'ban', name: BAN, fx: 'bell', text: '姫を呼ぶ番だ。' },
+    ],
+  },
+
+  yuki_5_accept: {
+    lines: [
+      { bg: 'snow', who: 'ban', name: BAN, text: '眷属がそろったら、手鏡を掲げて、冬の空を映してごらん。' },
+      { who: 'ban', name: BAN, text: '空を映す鏡は、映したものを地に呼ぶ。冬雲を映せば雲が降り、雪を映せば雪が降る。' },
+      { who: 'ban', name: BAN, text: 'そして空を映す手鏡に、姫は応える。……呼ばれねば来ない子だ。ちゃんと、呼んでおやり。' },
+    ],
+  },
+  yuki_5_report: {
+    title: '雪呼び',
+    lines: [
+      { bg: 'snow', text: '掲げた手鏡に、灰色の冬空が映った。' },
+      { text: 'ひとひら、雪が落ちた。それから音もなく、湯の街いっぱいに雪が降りはじめた。' },
+      { who: 'hime', fx: 'appear', text: '雪の向こうに、白い単衣の女が立っていた。背は高く、肌は透きとおって、見つめれば消えてしまいそうだった。' },
+      { who: 'hime', name: '雪呼びの姫', text: '……呼んだのは、あなた？' },
+      { who: 'hime', name: '雪呼びの姫', text: '眷属たちを、連れてきてくれたのね。この子たち、湯の匂いが好きで、すぐ迷子になるの。' },
+      { bg: 'kagami', who: 'hime', name: '雪呼びの姫', text: '私は、池の底の鏡が見ていた冬の空。悲しみを映した鏡から生まれたけれど、悲しみそのものではないの。' },
+      { bg: 'snow', who: 'hime', name: '雪呼びの姫', text: '呼んでくれる人がいる限り、私は還ってくる。雪と、冬の暮らしを見守りに。' },
+      { who: 'hime', text: '姫は、手鏡の向こうの誰かに気づいたように、ふと目を細めた。' },
+      { who: 'hime', name: '雪呼びの姫', text: '……その鏡の持ち主にも、よろしく。あの人の鏡も、ずいぶん長く、空を映してきたのね。' },
+      { who: 'ban', side: 'hime', name: BAN, text: '……さあてね。何のことやら。' },
+      { who: 'ban', side: 'hime', fx: 'shadow', text: '手鏡に映った番の影が、一瞬だけ、赤く大きく揺らいだ気がした。' },
+      { who: 'ban', name: BAN, text: 'おつかれさん。姫が還った湯の街は、きっといい冬になる。' },
+      { who: 'ban', name: BAN, text: '図鑑のスタンプ帳を、受付で見せておやり。湯の街の人たちが、待ってるよ。' },
+    ],
+  },
 };
 
 /* ------------------------------------------------------------
@@ -614,7 +760,7 @@ function _shopCard(q) {
   const tagText = q.kind === 'tutorial' ? '手ほどき' : (q.chapter || '');
   if (tagText) {
     const tag = document.createElement('span');
-    tag.className = 'quest-tag' + (q.kind === 'story' ? ' story' : '');
+    tag.className = 'quest-tag' + (q.kind === 'story' ? ' story' : '') + (q.kind === 'event' ? ' event' : '');
     tag.textContent = tagText;
     head.appendChild(tag);
   }

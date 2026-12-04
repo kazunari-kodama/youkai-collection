@@ -6,6 +6,9 @@ import { QueryCommand, UpdateCommand, GetCommand } from '@aws-sdk/lib-dynamodb';
 import { ddb, PLAYER_PROFILE_TABLE } from '../dynamodb';
 import { QUEST_BY_ID, type Faction, type QuestEvent } from '../../config/quests';
 import { progressDeltas, type PlayerSnapshot, type QuestRecord } from './logic';
+import { EVENTS } from '../../config/events';
+import { loadEventProgress, loadPasses } from '../events/store';
+import type { EventProgress } from '../events/logic';
 
 export const QUEST_PROGRESS_TABLE = process.env.QUEST_PROGRESS_TABLE!;
 
@@ -21,19 +24,30 @@ export async function loadQuestRecords(deviceId: string): Promise<Map<string, Qu
 }
 
 export async function loadPlayerSnapshot(deviceId: string): Promise<PlayerSnapshot & { exp: number; title?: string }> {
-  const res = await ddb.send(new GetCommand({
-    TableName: PLAYER_PROFILE_TABLE,
-    Key: { deviceId },
-    ProjectionExpression: '#r, exp, faction, title, job',
-    ExpressionAttributeNames: { '#r': 'rank' },
-  }));
+  const [res, passes] = await Promise.all([
+    ddb.send(new GetCommand({
+      TableName: PLAYER_PROFILE_TABLE,
+      Key: { deviceId },
+      ProjectionExpression: '#r, exp, faction, title, job',
+      ExpressionAttributeNames: { '#r': 'rank' },
+    })),
+    loadPasses(deviceId),
+  ]);
   const it = res.Item ?? {};
+
+  // 解放済みの催しだけ、限定妖怪の収集と立ち寄りを読む
+  const events: Record<string, EventProgress> = {};
+  await Promise.all(EVENTS.filter((def) => passes.has(def.id)).map(async (def) => {
+    events[def.id] = await loadEventProgress(deviceId, def, passes.get(def.id));
+  }));
+
   return {
     rank:    (it.rank as string | undefined) ?? 'C',
     exp:     (it.exp as number | undefined) ?? 0,
     faction: ((it.faction as Faction | undefined) ?? 'exorcist'),
     title:   it.title as string | undefined,
     job:     it.job as string | undefined,
+    events,
   };
 }
 

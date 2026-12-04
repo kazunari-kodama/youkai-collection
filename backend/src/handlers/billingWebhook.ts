@@ -5,6 +5,9 @@ import {
 } from '@aws-sdk/client-cognito-identity-provider';
 import { getStripe } from '../lib/stripe';
 import { getParam } from '../lib/ssm';
+import { isValidDeviceId } from '../lib/deviceId';
+import { EVENT_BY_ID } from '../config/events';
+import { grantPurchase } from '../lib/events/store';
 
 const cognito = new CognitoIdentityProviderClient({});
 
@@ -14,7 +17,9 @@ const PREMIUM_GROUP = 'premium';
 
 /**
  * POST /billing/webhook  (公開 — Stripe 署名で検証)
- * checkout.session.completed を受け取り、該当ユーザーを Cognito premium グループへ追加。
+ * checkout.session.completed を受け取り、
+ *  - 催しの解放（metadata.kind = 'event'）… 端末に解放を付け、復元コードを発行する
+ *  - それ以外（買い切り）… 該当ユーザーを Cognito premium グループへ追加する
  */
 export const handler: APIGatewayProxyHandler = async (event) => {
   const sig =
@@ -41,6 +46,24 @@ export const handler: APIGatewayProxyHandler = async (event) => {
 
   if (stripeEvent.type === 'checkout.session.completed') {
     const session = stripeEvent.data.object;
+
+    if (session.metadata?.kind === 'event') {
+      const deviceId = session.metadata.device_id;
+      const def = EVENT_BY_ID[session.metadata.event_id ?? ''];
+      if (!isValidDeviceId(deviceId) || !def) {
+        console.error('event checkout without device/event', session.id);
+        return { statusCode: 200, body: 'ignored (bad event metadata)' };
+      }
+      if (session.payment_status !== 'paid') {
+        console.warn(`event checkout not paid yet (${session.payment_status})`, session.id);
+        return { statusCode: 200, body: 'ignored (unpaid)' };
+      }
+      // 一時的な AWS エラーは throw して 5xx を返し、Stripe に再送させる（解放は冪等）
+      await grantPurchase(deviceId, def.id, session.id);
+      console.log(`granted event ${def.id} (session ${session.id})`);
+      return { statusCode: 200, body: 'ok' };
+    }
+
     const username =
       session.client_reference_id ?? session.metadata?.cognito_username;
 

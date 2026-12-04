@@ -38,6 +38,8 @@ const rallyState = {
   key: null,
   yokai: [],
   capturedIds: new Set(),
+  /** 催しの結びの妖怪が、まだ一覧に出ていない（眷属がそろうと現れる） */
+  finalePending: false,
 };
 let rallyMarkers = {};
 let _wakeLock = null;
@@ -482,6 +484,7 @@ function updatePlayerPosition(lat, lon, accuracy) {
         sealEl.classList.remove('in-range');
       }
     });
+    if (typeof eventsOnPosition === 'function') eventsOnPosition(lat, lon);
   }
 
   setStatus(
@@ -689,6 +692,8 @@ async function confirmCapture() {
         _removeComputedSpawn(spawn.spawn_id);
         closeUnseal();
       }
+    } else if (typeof EVENT_CAPTURE_ERRORS !== 'undefined' && EVENT_CAPTURE_ERRORS[result.data?.error]) {
+      showToast(EVENT_CAPTURE_ERRORS[result.data.error]);
     } else if (result.status === 403) {
       showToast('位置が離れすぎています');
     } else if (result.status === 402) {
@@ -751,7 +756,8 @@ async function confirmCapture() {
   closeUnseal();
   state.pendingUnseal = null;
 
-  if (isRally && rallyState.capturedIds.size === rallyState.yokai.length) {
+  if (isRally && typeof eventsOnRallyCapture === 'function') eventsOnRallyCapture();
+  if (isRally && !rallyState.finalePending && rallyState.capturedIds.size === rallyState.yokai.length) {
     showToast('スタンプコンプリート！受付に図鑑を提示してください');
     setTimeout(() => openRallyCollection(), 1200);
   } else {
@@ -1693,6 +1699,7 @@ async function dismissIntro() {
       _initSkillUI();
       startGeolocation();
       await restoreRallyFromStorage();
+      if (typeof eventsInit === 'function') eventsInit();
     });
     if (!currentRole) showRoleQuiz();
     else {
@@ -1719,6 +1726,8 @@ function rallyMarkerHtml(youkai) {
 }
 
 function addRallyMarker(youkai) {
+  // 催しの結びの妖怪は座標を持たない。現在地が分かってから events.js がそばに置く
+  if (youkai.lat == null) return;
   const isCaptured = rallyState.capturedIds.has(youkai.id);
   const icon = L.divIcon({
     className: 'youkai-icon-wrapper',
@@ -1762,6 +1771,7 @@ async function activateRallyMode(key, data) {
   rallyState.active = true;
   rallyState.key = key;
   rallyState.yokai = data.yokai;
+  rallyState.finalePending = !!data.event?.finale_pending;
 
   try {
     const col = await apiGet(`/rally/collection?deviceId=${encodeURIComponent(DEVICE_ID)}&key=${encodeURIComponent(key)}`);
@@ -1779,7 +1789,7 @@ async function restoreRallyFromStorage() {
   const key = localStorage.getItem('rallyKey');
   if (!key) return;
   try {
-    const data = await apiGet(`/rally?key=${encodeURIComponent(key)}`);
+    const data = await apiGet(`/rally?key=${encodeURIComponent(key)}&deviceId=${encodeURIComponent(DEVICE_ID)}`);
     await activateRallyMode(key, data);
   } catch {
     localStorage.removeItem('rallyKey');
@@ -1791,7 +1801,7 @@ function updateRallyStats() {
   const label = document.getElementById('rally-btn-label');
   if (rallyState.active) {
     btn.classList.add('active');
-    label.textContent = `スタンプ ${rallyState.capturedIds.size}/${rallyState.yokai.length}`;
+    label.textContent = `スタンプ ${rallyState.capturedIds.size}/${rallyState.yokai.length}${rallyState.finalePending ? '+' : ''}`;
   } else {
     btn.classList.remove('active');
     label.textContent = 'スタンプ';
@@ -1813,19 +1823,28 @@ async function submitRallyKey() {
   const key = document.getElementById('rally-key-input').value.trim();
   if (!key) { document.getElementById('rally-entry-error').textContent = 'キーを入力してください'; return; }
 
+  // 催しのキーなら、催しの画面へ（解放・立ち寄り所・物語はそちらで扱う）
+  const ev = typeof _eventByRally === 'function' ? _eventByRally(key) : null;
+  if (ev) {
+    closeRallyEntry();
+    if (ev.owned) eventsStart(ev.id); else openEventModal(ev.id);
+    return;
+  }
+
   const btn = document.getElementById('btn-rally-join');
   btn.disabled = true;
   btn.textContent = '確認中…';
   document.getElementById('rally-entry-error').textContent = '';
 
   try {
-    const data = await apiGet(`/rally?key=${encodeURIComponent(key)}`);
+    const data = await apiGet(`/rally?key=${encodeURIComponent(key)}&deviceId=${encodeURIComponent(DEVICE_ID)}`);
     await activateRallyMode(key, data);
     closeRallyEntry();
     showToast(`スタンプラリー開始！${data.yokai.length}体を集めよう`);
   } catch (e) {
     document.getElementById('rally-entry-error').textContent =
-      e.message === '404' ? 'キーが無効です' : '通信エラーが発生しました';
+      e.message === '404' ? 'キーが無効です'
+        : e.message === '402' ? '有料の催しです。案内から解放してください' : '通信エラーが発生しました';
   } finally {
     btn.disabled = false;
     btn.textContent = '参 加 す る';
@@ -1835,9 +1854,9 @@ async function submitRallyKey() {
 function openRallyCollection() {
   const total = rallyState.yokai.length;
   const done  = rallyState.capturedIds.size;
-  const isComplete = total > 0 && done === total;
+  const isComplete = total > 0 && done === total && !rallyState.finalePending;
 
-  document.getElementById('rally-progress').textContent = `${done} / ${total}`;
+  document.getElementById('rally-progress').textContent = `${done} / ${total}${rallyState.finalePending ? ' ＋ ？' : ''}`;
   document.getElementById('rally-complete-banner').style.display = isComplete ? 'block' : 'none';
 
   const content = document.getElementById('rally-collection-content');
@@ -1880,7 +1899,9 @@ function exitRallyMode() {
   rallyState.key = null;
   rallyState.yokai = [];
   rallyState.capturedIds.clear();
+  rallyState.finalePending = false;
   localStorage.removeItem('rallyKey');
+  if (typeof eventsOnRallyExit === 'function') eventsOnRallyExit();
   updateRallyStats();
   closeRallyCollection();
   showToast('スタンプラリーを終了しました');
@@ -1901,8 +1922,12 @@ let _qrStream = null;
 let _qrTargetId = null;
 let _qrAnimFrame = null;
 
-function openQrScanner(youkaiId) {
+/** 読み取った文字列を渡す先（催しの引換コードなど、妖怪以外の QR を読むとき）。true を返したら閉じる */
+let _qrOnData = null;
+
+function openQrScanner(youkaiId, onData = null) {
   _qrTargetId = youkaiId;
+  _qrOnData = onData;
   document.getElementById('qr-status').textContent = '';
   document.getElementById('qr-modal').classList.add('show');
   _startQrCamera();
@@ -1914,7 +1939,7 @@ async function _startQrCamera() {
       video: { facingMode: { ideal: 'environment' } },
       audio: false,
     });
-    if (!_qrTargetId) { _qrStream.getTracks().forEach((t) => t.stop()); _qrStream = null; return; }
+    if (!_qrTargetId && !_qrOnData) { _qrStream.getTracks().forEach((t) => t.stop()); _qrStream = null; return; }
     const video = document.getElementById('qr-video');
     video.srcObject = _qrStream;
     await video.play();
@@ -1926,7 +1951,7 @@ async function _startQrCamera() {
 }
 
 function _scanQrFrame() {
-  if (!_qrTargetId) return;
+  if (!_qrTargetId && !_qrOnData) return;
   const video = document.getElementById('qr-video');
   if (video.readyState === video.HAVE_ENOUGH_DATA) {
     const canvas = document.getElementById('qr-canvas');
@@ -1936,7 +1961,11 @@ function _scanQrFrame() {
     ctx.drawImage(video, 0, 0);
     const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const code = jsQR(imageData.data, imageData.width, imageData.height, { inversionAttempts: 'dontInvert' });
-    if (code) {
+    if (code && _qrOnData) {
+      const cb = _qrOnData;
+      if (cb(code.data)) { closeQrScanner(); return; }
+      document.getElementById('qr-status').textContent = 'このQRコードは対象外です';
+    } else if (code) {
       if (code.data === _qrTargetId) {
         const targetId = _qrTargetId;
         state.pendingQrCode = code.data;
@@ -1959,6 +1988,7 @@ function closeQrScanner() {
     _qrStream = null;
   }
   _qrTargetId = null;
+  _qrOnData = null;
   document.getElementById('qr-modal').classList.remove('show');
 }
 
