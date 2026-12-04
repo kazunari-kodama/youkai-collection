@@ -104,15 +104,20 @@ chibi, overly cute, photorealistic, 3d render, extra fingers, deformed hands
 - 固定記述：`kind mysterious owner of an old yokai curio shop, round friendly face, black hair with heavy bangs, light stubble and small chin beard, warm slightly mischievous smile, thin black round wire-frame glasses with an antique-gold eyeglass chain, battered soft grey-brown felt hat with a rounded crown and floppy brim, dark indigo kimono under a long charcoal Inverness cape coat (tonbi coat), wooden geta, small brass bell on the obi, hand mirror wrapped in cloth`
 - プロンプト：`[固定記述], half body behind a wooden counter, wiping an old mirror, warm lantern light, plain grey background, [共通スタイル文]`
 
-### 結び守（祓い手側の案内役・古くから縫い目を守る家の老女）
+### 結び守の志乃（しの）（祓い手側の案内役・古くから縫い目を守る家の老女）
+- 基準画像：`drafts/shino_sheet_named.png`、立ち絵 `drafts/shino_stand.png`
+- 採用時の記述：`elderly woman, neat white hair in a tight bun with a plain wooden hairpin, deep navy samue with a white under-collar, short wooden wand with white zigzag shide streamers, coil of straw rope over one shoulder, tabi and straw sandals, stern but kind eyes`
 - 固定記述：`elderly woman guardian, neat white hair in a bun, deep navy samue, paper streamers (shide) tied to a short wand, upright posture, stern but kind eyes`
 - プロンプト：`[固定記述], full body, tying a rope boundary between two old trees at dusk, [共通スタイル文]`
 
-### 里開き（招き手側の案内役・廃村に妖の居場所を作る若者）
+### 里開きの環（たまき）（招き手側の案内役・廃村に妖の居場所を作る若い女性）
+- 基準画像：`drafts/tamaki_sheet_named.png`、立ち絵 `drafts/tamaki_stand.png`
+- 採用時の記述：`cheerful young woman, short messy dark brown hair with leaves caught in it, olive-brown hoodie with rolled sleeves, loose brown work trousers, vine-like green crest tattoos on both forearms, conch shell pendant, towel around the neck, brass bells at the belt, muddy rubber boots, small moss yokai on her shoulder, warm mischievous grin`
 - 固定記述：`young man or woman in earthy work clothes with a hoodie, vine-like crest tattoos on the forearms, a small conch shell pendant, muddy boots, warm mischievous grin`
 - プロンプト：`[固定記述], full body, opening the door of an abandoned farmhouse where small yokai lights peek out, [共通スタイル文]`
 
 ### 灯丸（ともしまる）：妖術師の最初の契約相手（オリジナルの小妖）
+- 基準画像：`drafts/tomoshimaru_sheet_named.png`、立ち絵 `drafts/tomoshimaru_stand.png`（vermilion の青海波模様、上下に黒鉄の輪、木の小さな足）
 - 固定記述：`tiny paper lantern tsukumogami, one big curious eye on the paper, small torn mouth, two stubby arms, soft orange glow inside`
 - プロンプト：`[固定記述], several expressions sheet (curious, sulky, proud, scared), plain grey background, [共通スタイル文]`
 

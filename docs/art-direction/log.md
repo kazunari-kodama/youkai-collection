@@ -29,6 +29,12 @@
 
 | 2026-12-04 | drafts/ban_stand.png | edit_image（元：owner_sheet_a、S3に15分だけ置いて削除） | 1024x1536, high, 背景透過で出力された | **店主 立ち絵 採用**（frontend/assets/story/ban_stand.webp） |
 
+| 2026-12-04 | drafts/shino_sheet.png | 自作MCP（GPT Image） | 1536x1024, high | 志乃 設定画 試作（背景に東京タワー風の塔） |
+| 2026-12-04 | drafts/shino_sheet_v2.png → shino_sheet_named.png | edit_image で塔を古い家並みに差し替え、Pillow で名前を合成 | 同上 | **志乃 採用** |
+| 2026-12-04 | drafts/tamaki_sheet.png → tamaki_sheet_named.png | 自作MCP（GPT Image）＋名前合成 | 同上 | **環 採用** |
+| 2026-12-04 | drafts/tomoshimaru_sheet.png → tomoshimaru_sheet_named.png | 同上 | 同上 | **灯丸 採用** |
+| 2026-12-04 | drafts/{shino,tamaki,tomoshimaru}_stand.png | edit_image（元：各設定画） | 1024x1536（灯丸は1024x1024）, high, 背景透過 | **立ち絵 採用**（不透明度48未満の薄い光を消し、frontend/assets/story/*_stand.webp に書き出し） |
+
 - 主人公のプロンプトは ai-visual-brief.md 3章の固定記述をもとに、男女並び（young man 左／young woman 右）・顔アップ付きで生成。
 
 - 店主の元写真は代表本人の提供（本人の希望で店主のモデルにする）。写り込んだ他人は切り落としてから使用。生成のために S3 に15分だけ置き、使用後に削除済み。

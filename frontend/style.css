@@ -2201,7 +2201,14 @@ html, body {
   opacity: 0; pointer-events: auto;
   filter: drop-shadow(0 0 18px rgba(0,0,0,0.6));
 }
-.story-sprite.dim { filter: brightness(0.45) saturate(0.6); }
+.story-sprites { position: absolute; inset: 0; z-index: 0; }
+.story-sprite { transition: filter 0.3s ease, left 0.4s ease; z-index: 1; }
+.story-sprite.dim { filter: brightness(0.45) saturate(0.6); z-index: 0; }
+.story-sprite.pos-c { left: 50%; }
+.story-sprite.pos-l { left: 30%; }
+.story-sprite.pos-r { left: 70%; }
+.story-sprite.pos-l, .story-sprite.pos-r { height: min(70vh, 820px); max-width: 64vw; }
+.story-sprite.small { height: min(34vh, 360px); max-width: 70vw; bottom: 200px; }
 .story-sprite.show { opacity: 1; animation: sprite-breathe 5s ease-in-out infinite; }
 .story-sprite.show.appear { animation: sprite-appear 1.1s ease-out, sprite-breathe 5s ease-in-out 1.1s infinite; }
 @keyframes sprite-appear {
@@ -2214,7 +2221,9 @@ html, body {
   50% { transform: translateX(-50%) translateY(-4px) scale(1.006); }
 }
 @media (min-width: 820px) {
-  .story-sprite { left: 30%; }
+  .story-sprite.pos-c { left: 30%; }
+  .story-sprite.pos-l { left: 20%; }
+  .story-sprite.pos-r { left: 44%; }
 }
 
 .story-title {

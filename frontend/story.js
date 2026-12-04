@@ -14,9 +14,15 @@ const STORY_ASSETS = {
     night:    'assets/story/bg_yokaiya_night.webp',
   },
   sprite: {
-    ban: 'assets/story/ban_stand.webp',
+    ban:         'assets/story/ban_stand.webp',
+    shino:       'assets/story/shino_stand.webp',
+    tamaki:      'assets/story/tamaki_stand.webp',
+    tomoshimaru: 'assets/story/tomoshimaru_stand.webp',
   },
 };
+
+/** 小さく描く立ち絵（付喪神など）。テキスト枠の上に乗るように出す */
+const STORY_SMALL_SPRITES = new Set(['tomoshimaru']);
 
 /** ロールごとの位（C→S）。見習いから始まり、ランクが上がるごとに一人前になっていく */
 const ROLE_RANK_NAMES = {
@@ -48,7 +54,8 @@ function _storyCtx() {
 /* ------------------------------------------------------------
  * 台本
  *  text  : 文字列、または { exorcist, supernatural } で陣営ごとに出し分け。{role} などを差し込める
- *  who   : 'ban' なら店主の立ち絵を出す。null なら地の文
+ *  who   : 話し手の立ち絵（STORY_ASSETS.sprite のキー）。null なら立ち絵なし
+ *  side  : その場にいる、もう一人の立ち絵（暗く出す）。二人のときは店主が左、相手が右に立つ
  *  name  : 名札（省略時は地の文）
  *  bg    : 背景を切り替える
  *  dim   : true なら立ち絵を暗くする（店主以外が話す・地の文のとき、店主を後ろに残す）
@@ -223,34 +230,34 @@ const SCENES = {
     title: '妖術の章 一　拗ねた提灯',
     lines: [
       { bg: 'interior', text: '店の隅に積まれた、古い提灯の山。そのひとつが、ぎょろりと目を開けた。' },
-      { name: '提灯', text: '……なんだよ。じろじろ見んな。' },
-      { who: 'ban', name: BAN, fx: 'appear', text: '灯丸（ともしまる）っていうのさ。提灯の付喪神でね。祭りに出なくなってから、もう何十年も灯されてない。' },
-      { who: 'ban', name: BAN, text: 'それで、すっかり拗ねちまって。' },
-      { who: 'ban', dim: true, name: '灯丸', text: '拗ねてねえし。灯されたくもねえし。' },
-      { who: 'ban', name: BAN, text: 'あんた、妖術師の素質があるんだろう。こいつと話をつけてごらん。妖術師の最初の仕事は、取引さ。', choices: [
+      { who: 'tomoshimaru', name: '提灯', fx: 'appear', text: '……なんだよ。じろじろ見んな。' },
+      { who: 'ban', side: 'tomoshimaru', name: BAN, fx: 'appear', text: '灯丸（ともしまる）っていうのさ。提灯の付喪神でね。祭りに出なくなってから、もう何十年も灯されてない。' },
+      { who: 'ban', side: 'tomoshimaru', name: BAN, text: 'それで、すっかり拗ねちまって。' },
+      { who: 'tomoshimaru', side: 'ban', name: '灯丸', text: '拗ねてねえし。灯されたくもねえし。' },
+      { who: 'ban', side: 'tomoshimaru', name: BAN, text: 'あんた、妖術師の素質があるんだろう。こいつと話をつけてごらん。妖術師の最初の仕事は、取引さ。', choices: [
         { text: '何が欲しい？', reply: [
-          { who: 'ban', dim: true, name: '灯丸', text: '……。' },
-          { who: 'ban', dim: true, name: '灯丸', text: '……夜の町。昔は祭りの晩に、町じゅうを照らしてたんだ。今の町がどうなってるか、見てみたい。' },
+          { who: 'tomoshimaru', side: 'ban', name: '灯丸', text: '……。' },
+          { who: 'tomoshimaru', side: 'ban', name: '灯丸', text: '……夜の町。昔は祭りの晩に、町じゅうを照らしてたんだ。今の町がどうなってるか、見てみたい。' },
         ]},
         { text: '契約してくれたら、灯してあげる', reply: [
-          { who: 'ban', dim: true, name: '灯丸', text: '安く見んな。灯されるだけなら、ろうそく一本で足りるんだよ。' },
-          { who: 'ban', dim: true, name: '灯丸', text: '……おれが欲しいのは、夜の町だ。今の町を、見てみたい。' },
+          { who: 'tomoshimaru', side: 'ban', name: '灯丸', text: '安く見んな。灯されるだけなら、ろうそく一本で足りるんだよ。' },
+          { who: 'tomoshimaru', side: 'ban', name: '灯丸', text: '……おれが欲しいのは、夜の町だ。今の町を、見てみたい。' },
         ]},
       ]},
-      { who: 'ban', name: BAN, text: 'だそうだ。どうする、{rankName}さん。' },
-      { who: 'ban', dim: true, text: 'あなたは灯丸を手に取った。紙越しに、ほんのりと温かい。' },
-      { who: 'ban', dim: true, name: '灯丸', text: '契りは契りだぞ。おれに町を見せる。代わりに、おれはお前の足元を照らしてやる。……破ったら、焦がすからな。' },
-      { who: 'ban', name: BAN, text: 'いい取引だ。じゃあ手始めに、灯を二つ招いておいで。灯丸がいれば、迷った灯も寄ってくる。' },
+      { who: 'ban', side: 'tomoshimaru', name: BAN, text: 'だそうだ。どうする、{rankName}さん。' },
+      { who: 'tomoshimaru', side: 'ban', dim: true, text: 'あなたは灯丸を手に取った。紙越しに、ほんのりと温かい。' },
+      { who: 'tomoshimaru', side: 'ban', name: '灯丸', text: '契りは契りだぞ。おれに町を見せる。代わりに、おれはお前の足元を照らしてやる。……破ったら、焦がすからな。' },
+      { who: 'ban', side: 'tomoshimaru', name: BAN, text: 'いい取引だ。じゃあ手始めに、灯を二つ招いておいで。灯丸がいれば、迷った灯も寄ってくる。' },
     ],
   },
   yojutsushi_1_report: {
     lines: [
-      { bg: 'interior', name: '灯丸', text: 'おい、聞けよ！　町が、すげえ明るいんだ！　夜なのに、四角い光がずらっと並んでて！' },
-      { who: 'ban', name: BAN, fx: 'appear', text: '自動販売機だろう、それは。' },
-      { who: 'ban', dim: true, name: '灯丸', text: '……知ってたし。' },
-      { who: 'ban', name: BAN, text: 'ふふ。契りは、ちゃんと守られたみたいだね。妖術師にとっては、それがいちばんの財産さ。' },
-      { who: 'ban', name: BAN, text: '灯丸は、あんたに預けるよ。……いや、違うね。灯丸が、あんたを選んだんだ。' },
-      { who: 'ban', dim: true, name: '灯丸', text: '選んでねえし。……次は、もっと遠くの町な。' },
+      { bg: 'interior', who: 'tomoshimaru', name: '灯丸', fx: 'appear', text: 'おい、聞けよ！　町が、すげえ明るいんだ！　夜なのに、四角い光がずらっと並んでて！' },
+      { who: 'ban', side: 'tomoshimaru', name: BAN, fx: 'appear', text: '自動販売機だろう、それは。' },
+      { who: 'tomoshimaru', side: 'ban', name: '灯丸', text: '……知ってたし。' },
+      { who: 'ban', side: 'tomoshimaru', name: BAN, text: 'ふふ。契りは、ちゃんと守られたみたいだね。妖術師にとっては、それがいちばんの財産さ。' },
+      { who: 'ban', side: 'tomoshimaru', name: BAN, text: '灯丸は、あんたに預けるよ。……いや、違うね。灯丸が、あんたを選んだんだ。' },
+      { who: 'tomoshimaru', side: 'ban', name: '灯丸', text: '選んでねえし。……次は、もっと遠くの町な。' },
     ],
   },
 
@@ -259,31 +266,31 @@ const SCENES = {
     title: '山伏の章 一　草鞋の紐',
     lines: [
       { bg: 'interior', text: '店の戸が、勢いよく開いた。', fx: 'bell' },
-      { name: '？？？', text: 'よっ、番さん！　頼まれてた鈴、山から持ってきたよ。' },
-      { text: '泥のついた長靴に、腕には蔓のような紋。首から、小さな法螺貝を下げている。' },
-      { who: 'ban', name: BAN, fx: 'appear', text: '環。ちょうどいい。こっちは新しい客でね。山伏の素質があるらしい。' },
-      { who: 'ban', dim: true, name: '？？？', text: 'へえ！　……ふうん。でも、まだ足が町の足だね。', choices: [
+      { who: 'tamaki', name: '？？？', fx: 'appear', text: 'よっ、番さん！　頼まれてた鈴、山から持ってきたよ。' },
+      { who: 'tamaki', dim: true, text: '泥のついた長靴に、腕には蔓のような紋。首から、小さな法螺貝を下げている。' },
+      { who: 'ban', side: 'tamaki', name: BAN, fx: 'appear', text: '環。ちょうどいい。こっちは新しい客でね。山伏の素質があるらしい。' },
+      { who: 'tamaki', side: 'ban', name: '？？？', text: 'へえ！　……ふうん。でも、まだ足が町の足だね。', choices: [
         { text: '町の足？', reply: [
-          { who: 'ban', dim: true, name: '？？？', text: '地面を踏んでない足ってこと。画面ばっかり見て、同じ道を歩いてるでしょ。' },
+          { who: 'tamaki', side: 'ban', name: '？？？', text: '地面を踏んでない足ってこと。画面ばっかり見て、同じ道を歩いてるでしょ。' },
         ]},
         { text: 'あなたは？', reply: [
-          { who: 'ban', dim: true, name: '？？？', text: 'ああ、ごめんごめん。' },
+          { who: 'tamaki', side: 'ban', name: '？？？', text: 'ああ、ごめんごめん。' },
         ]},
       ]},
-      { who: 'ban', dim: true, name: '環', text: 'あたしは環（たまき）。里開きをやってる。山奥の廃村にさ、行き場のない妖の居場所を作ってんの。' },
-      { who: 'ban', dim: true, name: '環', text: '山伏の修行は、机じゃできないよ。歩いて、出会って、近づく。そうすると、妖のほうからも近づいてくる。' },
-      { who: 'ban', name: BAN, text: 'というわけで、依頼だ。町を歩いて、灯を三つ結んでおいで。同じ道ばかり歩くんじゃないよ。' },
-      { who: 'ban', dim: true, name: '環', text: '草鞋の紐、しっかり結んでね。……あ、スニーカーか。' },
+      { who: 'tamaki', side: 'ban', name: '環', text: 'あたしは環（たまき）。里開きをやってる。山奥の廃村にさ、行き場のない妖の居場所を作ってんの。' },
+      { who: 'tamaki', side: 'ban', name: '環', text: '山伏の修行は、机じゃできないよ。歩いて、出会って、近づく。そうすると、妖のほうからも近づいてくる。' },
+      { who: 'ban', side: 'tamaki', name: BAN, text: 'というわけで、依頼だ。町を歩いて、灯を三つ結んでおいで。同じ道ばかり歩くんじゃないよ。' },
+      { who: 'tamaki', side: 'ban', name: '環', text: '草鞋の紐、しっかり結んでね。……あ、スニーカーか。' },
     ],
   },
   yamabushi_1_report: {
     lines: [
-      { bg: 'interior', name: '環', text: 'おかえり！　どう、足の裏、変わった気がしない？' },
-      { text: '言われてみれば、いつもの町の、知らなかった路地をいくつも覚えていた。' },
-      { who: 'ban', name: BAN, fx: 'appear', text: '三つ、ちゃんと結べたね。歩いた分だけ、縫い目は近くなる。' },
-      { who: 'ban', dim: true, name: '環', text: 'いい顔になった。今度、あたしの里にもおいでよ。もう誰も住んでない山の村。妖たちが待ってる。' },
-      { who: 'ban', name: BAN, text: '環の里は遠いよ。もうちょっと足を鍛えてからにしな。' },
-      { who: 'ban', dim: true, name: '環', text: '番さんは心配性だなあ。……じゃ、「{rankName}」さん。また山で。' },
+      { bg: 'interior', who: 'tamaki', name: '環', fx: 'appear', text: 'おかえり！　どう、足の裏、変わった気がしない？' },
+      { who: 'tamaki', dim: true, text: '言われてみれば、いつもの町の、知らなかった路地をいくつも覚えていた。' },
+      { who: 'ban', side: 'tamaki', name: BAN, fx: 'appear', text: '三つ、ちゃんと結べたね。歩いた分だけ、縫い目は近くなる。' },
+      { who: 'tamaki', side: 'ban', name: '環', text: 'いい顔になった。今度、あたしの里にもおいでよ。もう誰も住んでない山の村。妖たちが待ってる。' },
+      { who: 'ban', side: 'tamaki', name: BAN, text: '環の里は遠いよ。もうちょっと足を鍛えてからにしな。' },
+      { who: 'tamaki', side: 'ban', name: '環', text: '番さんは心配性だなあ。……じゃ、「{rankName}」さん。また山で。' },
     ],
   },
 
@@ -332,7 +339,7 @@ function _storyEnsureDom() {
   el.innerHTML = `
     <div class="story-bg" id="story-bg"></div>
     <div class="story-shadow" id="story-shadow"></div>
-    <img class="story-sprite" id="story-sprite" alt="">
+    <div class="story-sprites" id="story-sprites"></div>
     <div class="story-title" id="story-title"></div>
     <button class="story-skip" id="story-skip" type="button">スキップ ▶▶</button>
     <div class="story-box" id="story-box">
@@ -343,7 +350,7 @@ function _storyEnsureDom() {
     </div>`;
   document.body.appendChild(el);
   el.querySelector('#story-box').addEventListener('click', _storyAdvance);
-  el.querySelector('#story-sprite').addEventListener('click', _storyAdvance);
+  el.querySelector('#story-sprites').addEventListener('click', _storyAdvance);
   el.querySelector('#story-bg').addEventListener('click', _storyAdvance);
   el.querySelector('#story-skip').addEventListener('click', (e) => { e.stopPropagation(); _storyEnd(); });
   _scene.el = el;
@@ -375,7 +382,7 @@ function playScene(id, onEnd) {
   const title = el.querySelector('#story-title');
   title.textContent = sc.title || '';
   title.classList.toggle('show', !!sc.title);
-  el.querySelector('#story-sprite').classList.remove('show', 'appear');
+  el.querySelectorAll('.story-sprite').forEach((img) => img.classList.remove('show', 'appear'));
   el.classList.add('show');
   _storyShowLine();
 }
@@ -388,17 +395,7 @@ function _storyShowLine() {
 
   if (line.bg) el.querySelector('#story-bg').style.backgroundImage = `url(${STORY_ASSETS.bg[line.bg]})`;
 
-  const sprite = el.querySelector('#story-sprite');
-  if (line.who) {
-    if (!sprite.src.endsWith(STORY_ASSETS.sprite[line.who])) sprite.src = STORY_ASSETS.sprite[line.who];
-    if (!sprite.classList.contains('show') || line.fx === 'appear') {
-      sprite.classList.remove('appear'); void sprite.offsetWidth;
-      sprite.classList.add('show', 'appear');
-    }
-    sprite.classList.toggle('dim', !!line.dim);
-  } else {
-    sprite.classList.remove('show');
-  }
+  _storyStage(line);
 
   const shadow = el.querySelector('#story-shadow');
   shadow.classList.remove('on'); void shadow.offsetWidth;
@@ -435,6 +432,35 @@ function _storyShowLine() {
     } else {
       el.querySelector('#story-next').style.visibility = 'visible';
     }
+  });
+}
+
+/** 立ち絵の配置。人物ごとに img を一枚持ち、出入り・明暗・立ち位置だけを切り替える（ちらつかない） */
+function _storyStage(line) {
+  const box = _scene.el.querySelector('#story-sprites');
+  const present = [line.who, line.side].filter((k) => k && STORY_ASSETS.sprite[k]);
+  const pair = present.length === 2;
+  for (const key of present) {
+    let img = box.querySelector(`[data-key="${key}"]`);
+    if (!img) {
+      img = document.createElement('img');
+      img.className = 'story-sprite' + (STORY_SMALL_SPRITES.has(key) ? ' small' : '');
+      img.dataset.key = key;
+      img.alt = '';
+      img.src = STORY_ASSETS.sprite[key];
+      box.appendChild(img);
+    }
+    const pos = !pair ? 'pos-c' : (key === 'ban' || (key === line.side && line.who !== 'ban') ? 'pos-l' : 'pos-r');
+    img.classList.remove('pos-c', 'pos-l', 'pos-r');
+    img.classList.add(pos);
+    if (!img.classList.contains('show') || (line.fx === 'appear' && key === line.who)) {
+      img.classList.remove('appear'); void img.offsetWidth;
+      img.classList.add('show', 'appear');
+    }
+    img.classList.toggle('dim', key !== line.who || !!line.dim);
+  }
+  box.querySelectorAll('.story-sprite').forEach((img) => {
+    if (!present.includes(img.dataset.key)) img.classList.remove('show', 'appear');
   });
 }
 
