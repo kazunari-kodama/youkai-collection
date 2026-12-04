@@ -48,6 +48,7 @@ Globals:
         EVENT_PASSES_TABLE:     !Ref EventPassesTable
         EVENT_CODES_TABLE:      !Ref EventCodesTable
         ACCOUNT_LINKS_TABLE:    !Ref AccountLinksTable
+        CONTACTS_TABLE:         !Ref ContactsTable
 
 Resources:
   # API Gateway
@@ -380,6 +381,26 @@ Resources:
           AttributeType: S
       KeySchema:
         - AttributeName: pk
+          KeyType: HASH
+
+  # 問い合わせ（紹介サイトの導入相談・ゲーム内の不具合と感想）。rate#… の行は TTL で消える
+  ContactsTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: youkai-contacts
+      BillingMode: PAY_PER_REQUEST
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      TimeToLiveSpecification:
+        AttributeName: expires_at
+        Enabled: true
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
           KeyType: HASH
 
   EventCodesTable:
@@ -1113,6 +1134,39 @@ Resources:
             Method: POST
             Auth:
               Authorizer: CognitoAuthorizer
+
+  # Lambda: POST /contact (導入のご相談・不具合と感想。保存して SES で通知)
+  ContactSubmitFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        Sourcemap: false
+        EntryPoints:
+          - src/handlers/contactSubmit.ts
+    Properties:
+      CodeUri: ../backend/
+      Handler: src/handlers/contactSubmit.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:PutItem, dynamodb:UpdateItem]
+              Resource: !GetAtt ContactsTable.Arn
+            - Effect: Allow
+              Action: [ssm:GetParameter]
+              Resource: !Sub 'arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/youkai-collection/contact/*'
+            - Effect: Allow
+              Action: [ses:SendEmail]
+              Resource: '*'
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            RestApiId: !Ref YokaiApi
+            Path: /contact
+            Method: POST
 
   # Lambda: POST /quests/perk (現地の特典を使用済みにする)
   QuestsPerkFunction:
@@ -1930,6 +1984,26 @@ Resources:
               StringEquals:
                 AWS:SourceArn: !Sub 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${FrontendDistribution}'
 
+  # /about/ のような「/」で終わる URL や拡張子の無い URL を index.html に読み替える（紹介サイト用）
+  FrontendIndexRewrite:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: !Sub '${AWS::StackName}-index-rewrite'
+      AutoPublish: true
+      FunctionConfig:
+        Comment: Rewrite directory URLs to index.html
+        Runtime: cloudfront-js-2.0
+      FunctionCode: |
+        function handler(event) {
+          var req = event.request;
+          var uri = req.uri;
+          if (uri.endsWith('/')) { req.uri = uri + 'index.html'; }
+          else if (uri.split('/').pop().indexOf('.') === -1) {
+            return { statusCode: 301, statusDescription: 'Moved Permanently', headers: { location: { value: uri + '/' } } };
+          }
+          return req;
+        }
+
   FrontendDistribution:
     Type: AWS::CloudFront::Distribution
     Properties:
@@ -1950,6 +2024,9 @@ Resources:
           ViewerProtocolPolicy: redirect-to-https
           TargetOriginId: FrontendS3Origin
           CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+          FunctionAssociations:
+            - EventType: viewer-request
+              FunctionARN: !GetAtt FrontendIndexRewrite.FunctionMetadata.FunctionARN
         Origins:
           - Id: FrontendS3Origin
             DomainName: !GetAtt FrontendBucket.RegionalDomainName

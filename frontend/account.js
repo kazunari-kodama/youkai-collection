@@ -175,14 +175,77 @@ async function toggleMainMenu(force) {
     <div class="mm-status">${token ? `ログイン中<br><b></b>${member ? '<span class="mm-premium">プレミアム</span>' : ''}` : 'ログインしていません'}</div>
     <button type="button" class="mm-item" data-act="account">${member ? 'アカウント引継ぎ（記録の確認）' : token ? 'アカウント引継ぎ（プレミアム）' : 'ログイン／アカウント引継ぎ'}</button>
     ${member ? '<a class="mm-item" href="academic.html">学術モード</a>' : ''}
+    <button type="button" class="mm-item" data-act="feedback">不具合・感想を送る <span class="beta-mark">β</span></button>
+    <a class="mm-item" href="about/beta/">ベータテストのご案内</a>
+    <a class="mm-item" href="about/">妖怪コレクションとは</a>
     <div class="mm-sep"></div>
     <a class="mm-item small" href="terms.html">利用規約</a>
     <a class="mm-item small" href="privacy.html">プライバシーポリシー</a>
     <a class="mm-item small" href="tokushoho.html">特定商取引法に基づく表記</a>`;
   if (email) menu.querySelector('.mm-status b').textContent = email;
   menu.querySelector('[data-act="account"]').addEventListener('click', () => { toggleMainMenu(false); openAccountModal(); });
+  menu.querySelector('[data-act="feedback"]').addEventListener('click', () => { toggleMainMenu(false); openFeedback(); });
   menu.hidden = false;
   btn.setAttribute('aria-expanded', 'true');
+}
+
+/* ---------- 不具合・感想を送る（ベータテスト） ---------- */
+function openFeedback() {
+  const el = document.createElement('div');
+  el.className = 'reward-overlay show fb-overlay';
+  el.innerHTML = `
+    <form class="reward-card fb-card" novalidate>
+      <div class="reward-head">不 具 合 ・ 感 想</div>
+      <div class="fb-lead">ベータテストにご協力いただき、ありがとうございます。気づいたことを何でもお送りください。</div>
+      <label>種類
+        <select name="topic">
+          <option>不具合</option><option>感想</option><option>要望・アイデア</option><option>妖怪の情報の誤り</option><option>その他</option>
+        </select>
+      </label>
+      <label>内容 <small>（どの画面で・何をしたら・どうなったか）</small>
+        <textarea name="message" rows="6" maxlength="4000" required></textarea>
+      </label>
+      <label>返信先メール <small>（任意）</small>
+        <input name="email" type="email" maxlength="200" autocomplete="email">
+      </label>
+      <input name="website" class="fb-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <div class="fb-note">送信すると、端末の種類・画面の大きさ・職業など、調査に必要な情報も一緒に送られます。</div>
+      <div class="fb-err"></div>
+      <button type="submit" class="quest-btn">送 る</button>
+      <button type="button" class="btn-secondary fb-cancel">やめる</button>
+    </form>`;
+  const form = el.querySelector('form');
+  el.querySelector('.fb-cancel').addEventListener('click', () => el.remove());
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    const message = String(fd.get('message') || '').trim();
+    const err = form.querySelector('.fb-err');
+    if (!message) { err.textContent = '内容を書いてください'; return; }
+    const btn = form.querySelector('button[type="submit"]');
+    btn.disabled = true; btn.textContent = '送信中…';
+    const app = [
+      navigator.userAgent, `${screen.width}x${screen.height}`, `職業:${currentRole ?? '-'}`,
+      `位置:${state.playerPos ? `${state.playerPos.lat.toFixed(3)},${state.playerPos.lon.toFixed(3)}` : '-'}`,
+    ].join(' / ');
+    try {
+      const res = await fetch(`${API_BASE_URL}/contact`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'feedback', topic: fd.get('topic'), message, email: String(fd.get('email') || ''),
+          website: String(fd.get('website') || ''), page: location.href.slice(0, 300), device_ref: DEVICE_ID, app,
+        }),
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      el.remove();
+      showToast('送信した。ご協力ありがとうございます', 3000);
+    } catch {
+      btn.disabled = false; btn.textContent = '送 る';
+      err.textContent = '送れなかった。電波の良い場所で、もう一度';
+    }
+  });
+  document.body.appendChild(el);
+  form.querySelector('textarea').focus();
 }
 
 // メニューの外を押したら閉じる

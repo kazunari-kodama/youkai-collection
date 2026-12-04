@@ -2864,3 +2864,24 @@ html, body {
 /* 霊玉に場所をゆずる */
 #btn-debug { left: 112px !important; }
 .kekkai-hint { bottom: 118px !important; }
+
+/* ---- ベータ版 ---- */
+.beta-mark {
+  display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 3px; vertical-align: 2px;
+  font-family: 'Noto Serif JP', serif; font-size: 10px; font-weight: 700; letter-spacing: 0; line-height: 1.5;
+  color: #fff; background: #4f8f6a;
+}
+.fb-card { text-align: left; }
+.fb-card .reward-head { text-align: center; }
+.fb-lead { font-size: 12.5px; line-height: 1.7; margin: 8px 0 10px; color: #3a2a20; }
+.fb-card label { display: block; font-size: 12.5px; font-weight: 600; margin-top: 10px; color: #2a1d14; }
+.fb-card label small { font-weight: 400; color: #7a6650; }
+.fb-card select, .fb-card textarea, .fb-card input {
+  display: block; width: 100%; margin-top: 4px; padding: 8px; font: inherit; font-size: 14px;
+  border: 1px solid rgba(26,20,16,0.3); border-radius: 4px; background: #fffaf0; color: #1a1410;
+}
+.fb-hp { position: absolute !important; left: -9999px !important; width: 1px !important; height: 1px !important; opacity: 0 !important; }
+.fb-note { font-size: 11px; color: #7a6650; margin-top: 10px; line-height: 1.6; }
+.fb-err { color: var(--vermilion-deep); font-size: 12.5px; min-height: 1em; margin-top: 6px; }
+.fb-card .quest-btn { width: 100%; margin-top: 8px; }
+.fb-card .fb-cancel { display: block; width: 100%; margin-top: 8px; }
