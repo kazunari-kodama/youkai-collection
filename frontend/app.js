@@ -18,8 +18,40 @@ const DEVICE_ID = getDeviceId();
 const CAPTURE_RADIUS_M = 13;
 const IS_QR_TEST = new URLSearchParams(location.search).get('qr') === '1';
 
-// デバッグ専用ボタンは dev 環境のみ表示
+// デバッグボタン（地図を押した場所へ移動）は dev 環境と、Cognito の admin グループの人だけに出す。
+// 管理者は学術モード（academic.html）でログインしておくと、そのトークンをここで読む
 document.getElementById('btn-debug').style.display = IS_DEV ? '' : 'none';
+if (!IS_DEV) _adminDebugInit();
+
+async function _adminDebugInit() {
+  const token = await _adminIdToken();
+  if (!token) return;
+  try {
+    const p = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    const groups = Array.isArray(p['cognito:groups']) ? p['cognito:groups'] : String(p['cognito:groups'] ?? '').split(',');
+    if (groups.includes('admin')) document.getElementById('btn-debug').style.display = '';
+  } catch { /* 壊れたトークンは無視 */ }
+}
+
+/** 学術モードで保存したトークン。期限切れならリフレッシュトークンで取り直す */
+async function _adminIdToken() {
+  let token = null, refresh = null;
+  try { token = localStorage.getItem('ac_id_token'); refresh = localStorage.getItem('ac_refresh_token'); } catch { return null; }
+  const expired = (t) => { try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp * 1000 < Date.now() + 60_000; } catch { return true; } };
+  if (token && !expired(token)) return token;
+  if (!refresh) return null;
+  try {
+    const res = await fetch('https://cognito-idp.ap-northeast-1.amazonaws.com/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-amz-json-1.1', 'X-Amz-Target': 'AWSCognitoIdentityProviderService.InitiateAuth' },
+      body: JSON.stringify({ AuthFlow: 'REFRESH_TOKEN_AUTH', ClientId: '219csst82vd6cc0pdm2cvgmh9t', AuthParameters: { REFRESH_TOKEN: refresh } }),
+    });
+    if (!res.ok) return null;
+    const t = (await res.json()).AuthenticationResult?.IdToken;
+    if (t) { try { localStorage.setItem('ac_id_token', t); } catch { /* 保存できなくても今回は使える */ } }
+    return t ?? null;
+  } catch { return null; }
+}
 document.getElementById('btn-clear-collection').style.display = IS_DEV ? '' : 'none';
 document.getElementById('btn-clear-kekkai').style.display = IS_DEV ? '' : 'none';
 document.getElementById('btn-clear-takusen').style.display = IS_DEV ? '' : 'none';

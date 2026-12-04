@@ -147,6 +147,12 @@ function doLogin() {
         const refreshToken = result.getRefreshToken().getToken();
         resetBtn();
 
+        // 管理者（admin グループ）は、ゲーム画面がデバッグモードを出せるようトークンを保存する
+        if (hasGroup(idToken, 'admin')) {
+          localStorage.setItem(TOKEN_KEY,   idToken);
+          localStorage.setItem(REFRESH_KEY, refreshToken);
+        }
+
         // 非プレミアムでもログインは通し、アップグレード画面へ誘導する。
         // 非プレミアムトークンは localStorage に保存せず、決済呼び出し用にメモリ保持のみ。
         if (!isPremium(idToken)) {
@@ -558,6 +564,13 @@ function isTokenExpired(token) {
   try {
     return parseJwt(token).exp * 1000 < Date.now();
   } catch { return true; }
+}
+
+function hasGroup(token, group) {
+  try {
+    const groups = parseJwt(token)['cognito:groups'] || [];
+    return Array.isArray(groups) ? groups.includes(group) : String(groups).split(',').includes(group);
+  } catch { return false; }
 }
 
 function isPremium(token) {

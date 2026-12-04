@@ -127,6 +127,14 @@ Resources:
       UserPoolId: !Ref YokaiUserPool
       Description: Premium subscribers with academic mode access
 
+  # 管理者（ゲーム画面のデバッグモード＝地図を押した場所へ移動、を使える）
+  YokaiAdminGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      GroupName: admin
+      UserPoolId: !Ref YokaiUserPool
+      Description: Operators allowed to use the in-game debug mode
+
   # Research Table (youkai_research)
   YoukaiResearchTable:
     Type: AWS::DynamoDB::Table
