@@ -6,6 +6,7 @@ import { JUTSU_COST, ARAGAMI_TTL_HOURS } from '../types/skill';
 import type { YokaiDBItem } from '../types/youkai';
 import { isValidDeviceId } from '../lib/deviceId';
 import { guarded } from '../lib/ownerGuard';
+import { withSkillRank } from '../lib/skillRank';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
 
@@ -104,4 +105,4 @@ const _handler: APIGatewayProxyHandler = async (event) => {
 };
 
 // アカウント連携した記録は、持ち主のログインが無いと読み書きできない（lib/ownerGuard.ts）
-export const handler = guarded(_handler);
+export const handler = guarded(withSkillRank('tamafuri', _handler));

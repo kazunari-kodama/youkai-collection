@@ -3,6 +3,7 @@ import { GetCommand, QueryCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import { ddb, PLAYER_PROFILE_TABLE, CAPTURES_TABLE, YOUKAI_TABLE, scanAll } from '../lib/dynamodb';
 import { isValidDeviceId } from '../lib/deviceId';
 import { guarded } from '../lib/ownerGuard';
+import { withSkillRank } from '../lib/skillRank';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
 const BONUS_PER_20PCT = 1;
@@ -87,4 +88,4 @@ const _handler: APIGatewayProxyHandler = async (event) => {
 };
 
 // アカウント連携した記録は、持ち主のログインが無いと読み書きできない（lib/ownerGuard.ts）
-export const handler = guarded(_handler);
+export const handler = guarded(withSkillRank('yamabushi_traversal', _handler));

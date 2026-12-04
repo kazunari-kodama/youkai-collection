@@ -2140,6 +2140,10 @@ Resources:
         - Statement:
             - Effect: Allow
               Action: [dynamodb:GetItem]
+              Resource: !GetAtt PlayerProfileTable.Arn  # スキルの解放ランク（lib/skillRank.ts）
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
               Resource: !GetAtt AccountLinksTable.Arn  # なりすまし対策（lib/ownerGuard.ts）
         - Statement:
             - Effect: Allow
@@ -2249,6 +2253,10 @@ Resources:
         - Statement:
             - Effect: Allow
               Action: [dynamodb:GetItem]
+              Resource: !GetAtt PlayerProfileTable.Arn  # スキルの解放ランク（lib/skillRank.ts）
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
               Resource: !GetAtt AccountLinksTable.Arn  # なりすまし対策（lib/ownerGuard.ts）
         - Statement:
             - Effect: Allow
@@ -2316,6 +2324,10 @@ Resources:
         - Statement:
             - Effect: Allow
               Action: [dynamodb:GetItem]
+              Resource: !GetAtt PlayerProfileTable.Arn  # スキルの解放ランク（lib/skillRank.ts）
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
               Resource: !GetAtt AccountLinksTable.Arn  # なりすまし対策（lib/ownerGuard.ts）
         - Statement:
             - Effect: Allow
@@ -2347,6 +2359,10 @@ Resources:
       CodeUri: ../backend/
       Handler: src/handlers/skillChinkon.handler
       Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
+              Resource: !GetAtt PlayerProfileTable.Arn  # スキルの解放ランク（lib/skillRank.ts）
         - Statement:
             - Effect: Allow
               Action: [dynamodb:GetItem]
@@ -2427,6 +2443,10 @@ Resources:
         - Statement:
             - Effect: Allow
               Action: [dynamodb:GetItem]
+              Resource: !GetAtt PlayerProfileTable.Arn  # スキルの解放ランク（lib/skillRank.ts）
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
               Resource: !GetAtt AccountLinksTable.Arn  # なりすまし対策（lib/ownerGuard.ts）
         - Statement:
             - Effect: Allow
@@ -2461,6 +2481,10 @@ Resources:
       CodeUri: ../backend/
       Handler: src/handlers/skillHishoLaunch.handler
       Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
+              Resource: !GetAtt PlayerProfileTable.Arn  # スキルの解放ランク（lib/skillRank.ts）
         - Statement:
             - Effect: Allow
               Action: [dynamodb:GetItem]
@@ -2574,6 +2598,10 @@ Resources:
       CodeUri: ../backend/
       Handler: src/handlers/skillKekkaiPlaceStone.handler
       Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
+              Resource: !GetAtt PlayerProfileTable.Arn  # スキルの解放ランク（lib/skillRank.ts）
         - Statement:
             - Effect: Allow
               Action: [dynamodb:GetItem]
@@ -2738,6 +2766,10 @@ Resources:
         - Statement:
             - Effect: Allow
               Action: [dynamodb:GetItem]
+              Resource: !GetAtt PlayerProfileTable.Arn  # スキルの解放ランク（lib/skillRank.ts）
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
               Resource: !GetAtt AccountLinksTable.Arn  # なりすまし対策（lib/ownerGuard.ts）
         - Statement:
             - Effect: Allow
@@ -2772,6 +2804,10 @@ Resources:
       CodeUri: ../backend/
       Handler: src/handlers/skillYamabushiPlaceStone.handler
       Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
+              Resource: !GetAtt PlayerProfileTable.Arn  # スキルの解放ランク（lib/skillRank.ts）
         - Statement:
             - Effect: Allow
               Action: [dynamodb:GetItem]
@@ -2874,6 +2910,10 @@ Resources:
         - Statement:
             - Effect: Allow
               Action: [dynamodb:GetItem]
+              Resource: !GetAtt PlayerProfileTable.Arn  # スキルの解放ランク（lib/skillRank.ts）
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
               Resource: !GetAtt AccountLinksTable.Arn  # なりすまし対策（lib/ownerGuard.ts）
         - Statement:
             - Effect: Allow
@@ -2939,6 +2979,10 @@ Resources:
       CodeUri: ../backend/
       Handler: src/handlers/skillKitoshiTakusen.handler
       Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
+              Resource: !GetAtt PlayerProfileTable.Arn  # スキルの解放ランク（lib/skillRank.ts）
         - Statement:
             - Effect: Allow
               Action: [dynamodb:GetItem]
@@ -3012,6 +3056,10 @@ Resources:
       CodeUri: ../backend/
       Handler: src/handlers/skillYojutsushiShoujutsuLaunch.handler
       Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
+              Resource: !GetAtt PlayerProfileTable.Arn  # スキルの解放ランク（lib/skillRank.ts）
         - Statement:
             - Effect: Allow
               Action: [dynamodb:GetItem]
@@ -3158,6 +3206,10 @@ Resources:
       CodeUri: ../backend/
       Handler: src/handlers/skillYojutsushiNoroi.handler
       Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
+              Resource: !GetAtt PlayerProfileTable.Arn  # スキルの解放ランク（lib/skillRank.ts）
         - Statement:
             - Effect: Allow
               Action: [dynamodb:GetItem]

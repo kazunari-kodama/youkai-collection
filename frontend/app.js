@@ -2168,6 +2168,7 @@ async function refreshJutsuHUD() {
     const p = await apiGet(`/player/profile?deviceId=${encodeURIComponent(DEVICE_ID)}`);
     _jutsu.current = p.jutsuriyoku ?? 100;
     _jutsu.max     = p.jutsuriyoku_max ?? 100;
+    _playerRank    = p.rank ?? 'C';
     refreshTitleHUD(p.title ?? '');
   } catch { /* サイレント失敗 */ }
   _renderJutsuHUD();
@@ -2396,6 +2397,23 @@ const SKILL_COST = {
   shikigami: 15, kekkai: 10, reveal: 15, inori: 10, takusen: 20, chinkon: 15,
   noroi: 15, shoujutsu: 20, hyakki_yagyo: 50, yamabushi_stone: 5, tamafuri: 20, utsushidori: 20,
 };
+/** スキルの解放ランク（backend/src/lib/skillRank.ts と揃える）。ランクが上がるほど使えるスキルが増える */
+const SKILL_MIN_RANK = {
+  reveal: 'C',
+  kekkai: 'B', inori: 'B', omikuji: 'B', noroi: 'B', yamabushi_stone: 'B', tamafuri: 'B',
+  shikigami: 'A', takusen: 'A', chinkon: 'A', shoujutsu: 'A', yamabushi_traversal: 'A', utsushidori: 'A',
+  hyakki_yagyo: 'SS',
+};
+const RANK_ORDER_FRONT = { C: 0, B: 1, A: 2, S: 3, SS: 4 };
+let _playerRank = 'C';
+function skillUnlocked(skillId, rank = _playerRank) {
+  return (RANK_ORDER_FRONT[rank] ?? 0) >= (RANK_ORDER_FRONT[SKILL_MIN_RANK[skillId] ?? 'C'] ?? 0);
+}
+/** ランクが from → to に上がったとき、新しく使えるようになった自分のスキル */
+function skillsUnlockedBetween(from, to) {
+  return (SKILL_DEFS[currentRole] ?? []).filter((s) => !skillUnlocked(s.id, from) && skillUnlocked(s.id, to));
+}
+
 /** 術力が足りなければ、足りない量を返す（足りていれば 0） */
 function skillShortage(skillId) {
   const cost = SKILL_COST[skillId] ?? 0;
@@ -2456,19 +2474,23 @@ async function openSkillPanel() {
       actionBtn = `<button class="skill-action-btn ${isBtnColor}" onclick="openCollectionForSkill('${sk.id}')">コレクションから発動</button>`;
     }
 
-    // 術力が足りないスキルは、押せないことが一覧で分かるようにする
+    // まだ解放されていないスキル・術力が足りないスキルは、押せないことが一覧で分かるようにする
     const cost = SKILL_COST[sk.id] ?? 0;
-    const short = skillShortage(sk.id);
-    if (short > 0) {
+    const locked = !skillUnlocked(sk.id);
+    const short = locked ? 0 : skillShortage(sk.id);
+    if (locked) {
+      actionBtn = `<button class="skill-action-btn ${isBtnColor}" disabled>🔒 ランク${SKILL_MIN_RANK[sk.id]}で解放</button>`
+        + `<div class="skill-short-note">${SKILL_MIN_RANK[sk.id] === 'SS' ? 'SSランク（選ばれた者だけ）の秘術' : '妖怪を迎え、依頼を果たして経験を積むと覚えます'}</div>`;
+    } else if (short > 0) {
       actionBtn = `<button class="skill-action-btn ${isBtnColor}" disabled>術力が足りない（あと ${short}）</button>`
         + '<div class="skill-short-note">歩くか、時間を置くと術力は回復します</div>';
     }
     html += `
-      <div class="skill-card${short > 0 ? ' short' : ''}">
+      <div class="skill-card${locked ? ' locked' : short > 0 ? ' short' : ''}">
         <div class="skill-card-header">
           <img class="skill-icon" src="${skillIconUrl(currentRole, sk.id)}" alt="" onerror="this.style.visibility='hidden'">
           <div class="skill-name">${sk.name}</div>
-          <div class="skill-cost${short > 0 ? ' short' : ''}">${cost ? `術力 ${cost}` : '術力なし'}</div>
+          <div class="skill-cost${short > 0 ? ' short' : ''}${locked ? ' locked' : ''}">${locked ? `ランク${SKILL_MIN_RANK[sk.id]}` : cost ? `術力 ${cost}` : '術力なし'}</div>
         </div>
         <div class="skill-desc">${sk.desc}</div>
         ${locationNote}

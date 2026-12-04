@@ -5,6 +5,7 @@ import { ddb, CAPTURES_TABLE, PLAYER_PROFILE_TABLE } from '../lib/dynamodb';
 import { RANK_SHIKIGAMI_SLOTS, JUTSU_COST } from '../types/skill';
 import { isValidDeviceId } from '../lib/deviceId';
 import { guarded } from '../lib/ownerGuard';
+import { withSkillRank } from '../lib/skillRank';
 
 const EXP_GAIN = 10;
 
@@ -107,4 +108,4 @@ const _handler: APIGatewayProxyHandler = async (event) => {
 };
 
 // アカウント連携した記録は、持ち主のログインが無いと読み書きできない（lib/ownerGuard.ts）
-export const handler = guarded(_handler);
+export const handler = guarded(withSkillRank('shikigami', _handler));

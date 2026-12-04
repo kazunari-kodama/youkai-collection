@@ -4,6 +4,7 @@ import { ddb, CAPTURES_TABLE, PLAYER_PROFILE_TABLE } from '../lib/dynamodb';
 import { calcCurrentJutsu, maxJutsu, type JutsuProfile } from '../lib/jutsuriyoku';
 import { isValidDeviceId } from '../lib/deviceId';
 import { guarded } from '../lib/ownerGuard';
+import { withSkillRank } from '../lib/skillRank';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
 const OMIKUJI_COOLDOWN_HOURS = 24;
@@ -189,4 +190,4 @@ const _handler: APIGatewayProxyHandler = async (event) => {
 };
 
 // アカウント連携した記録は、持ち主のログインが無いと読み書きできない（lib/ownerGuard.ts）
-export const handler = guarded(_handler);
+export const handler = guarded(withSkillRank('omikuji', _handler));

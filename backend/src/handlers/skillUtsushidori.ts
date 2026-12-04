@@ -6,6 +6,7 @@ import type { YokaiDBItem } from '../types/youkai';
 import { MAX_COPIED_POWERS, JUTSU_COST } from '../types/skill';
 import { isValidDeviceId } from '../lib/deviceId';
 import { guarded } from '../lib/ownerGuard';
+import { withSkillRank } from '../lib/skillRank';
 
 const EXP_GAIN = 12;
 
@@ -99,4 +100,4 @@ const _handler: APIGatewayProxyHandler = async (event) => {
 };
 
 // アカウント連携した記録は、持ち主のログインが無いと読み書きできない（lib/ownerGuard.ts）
-export const handler = guarded(_handler);
+export const handler = guarded(withSkillRank('utsushidori', _handler));

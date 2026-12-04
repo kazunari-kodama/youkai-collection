@@ -2913,3 +2913,7 @@ html, body {
 /* デバッグモード中は、術力の霊玉を押すと全回復できることを示す */
 body.debug-on .jutsu-orb { cursor: pointer; }
 body.debug-on .jutsu-orb .jo-label::after { content: ' ⟳'; color: #9ef0c0; }
+/* まだ解放されていないスキル */
+.skill-card.locked { opacity: 0.5; }
+.skill-card.locked .skill-icon { filter: grayscale(1) brightness(0.6); }
+.skill-cost.locked { border-color: #8a7a66; color: #d8c8a8; background: rgba(138,122,102,0.2); }

@@ -880,7 +880,16 @@ function _showRewardCard(q, r) {
   ov.className = 'reward-overlay';
   const ctx = _storyCtx();
   const lines = [`経験 +${r.exp_gained}`];
-  if (r.rank_up) lines.push(`ランク${r.rank}に上がった ──「${ROLE_RANK_NAMES[ctx.role]?.[r.rank] ?? ''}」`);
+  if (r.rank_up) {
+    lines.push(`ランク${r.rank}に上がった ──「${ROLE_RANK_NAMES[ctx.role]?.[r.rank] ?? ''}」`);
+    // 新しく覚えたスキル
+    if (typeof skillsUnlockedBetween === 'function') {
+      const prev = { B: 'C', A: 'B', S: 'A', SS: 'S' }[r.rank] ?? 'C';
+      const learned = skillsUnlockedBetween(prev, r.rank);
+      if (learned.length) lines.push(`新しいスキル「${learned.map((s) => s.name).join('」「')}」を覚えた`);
+      if (typeof _playerRank !== 'undefined') _playerRank = r.rank;
+    }
+  }
   ov.innerHTML = `
     <div class="reward-card">
       <div class="reward-head">依 頼 達 成</div>
