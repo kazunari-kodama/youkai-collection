@@ -84,6 +84,20 @@ async function eventsInit() {
     const ev = _eventById(id);
     if (checkout === 'success' && ev.owned) await eventsStart(id);
     else openEventModal(id);
+  } else if (id && !checkout) {
+    // 公開前の催しのリンク（ポスターの QR など）を開いたとき。テスト端末の登録に使えるよう端末IDも出す
+    showNotice({
+      title: '催 し は 公 開 前',
+      body: `この催しは、まだ公開されていません。公開日をお待ちください。
+
+端末ID（テスト登録用）
+${DEVICE_ID}`,
+      actionLabel: '端末IDをコピー',
+      onAction: async () => {
+        try { await navigator.clipboard.writeText(DEVICE_ID); showToast('端末IDをコピーした'); }
+        catch { showToast('コピーできなかった。長押しで選んでコピーしてほしい'); }
+      },
+    });
   }
 }
 
