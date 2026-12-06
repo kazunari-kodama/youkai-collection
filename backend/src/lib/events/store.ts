@@ -1,7 +1,8 @@
 /**
  * 催しの読み書き。
  *  - youkai-event-passes : 解放済みの端末（deviceId × event_id）。立ち寄った所（visited）も持つ
- *  - youkai-event-codes  : 引換コード（code）。受付で売る「販売コード」と、決済のたびに発行する「復元コード」
+ *  - youkai-event-codes  : 引換コード（code）。受付で売る「販売コード」、決済のたびに発行する「復元コード」、
+ *                          何台でも使える「共用コード」（地元の方の試遊など。scripts/create-shared-code.mjs）
  */
 import { randomBytes } from 'node:crypto';
 import { GetCommand, PutCommand, QueryCommand, UpdateCommand, DeleteCommand } from '@aws-sdk/lib-dynamodb';
@@ -24,15 +25,24 @@ export interface PassItem {
   granted_at:  string;
   stripe_session?: string;
   visited?:    Set<string>;
+  /** 会期の外でも遊べる解放（共用コードの anytime で付く。地元の方の会期前の試遊など） */
+  anytime?:    boolean;
 }
 
 interface CodeItem {
   code:         string;
   event_id:     string;
-  kind:         'sale' | 'purchase';
+  kind:         'sale' | 'purchase' | 'shared';
   device_id?:   string;
   redeemed_at?: string;
   transfers?:   number;
+  /** 共用コード：使える端末の数の上限（無ければ無制限）と、使った端末の数 */
+  max_uses?:    number;
+  uses?:        number;
+  /** 共用コード：この時刻を過ぎたら使えない */
+  expires_at?:  string;
+  /** 共用コード：会期の外でも解放・遊べる */
+  anytime?:     boolean;
 }
 
 const isCondFail = (e: unknown) => (e as { name?: string }).name === 'ConditionalCheckFailedException';
@@ -57,6 +67,11 @@ export async function loadTesters(def: EventDef): Promise<string[]> {
 
 export async function deviceIsTester(def: EventDef, deviceId: string): Promise<boolean> {
   return isTester(await loadTesters(def), deviceId);
+}
+
+/** 会期の外でも遊べる端末か（テスト端末、または共用コードの anytime で解放した端末） */
+export async function playsAnytime(def: EventDef, deviceId: string, pass: PassItem | undefined): Promise<boolean> {
+  return !!pass?.anytime || await deviceIsTester(def, deviceId);
 }
 
 // ---- 限定妖怪の一覧（kodama_db を rally_key で引く。5分キャッシュ） ------------
@@ -145,25 +160,49 @@ export async function createCode(eventId: string, kind: CodeItem['kind'], device
 
 export type RedeemResult =
   | { ok: true; eventId: string; transferred: boolean }
-  | { ok: false; error: 'NOT_FOUND' | 'CLOSED' | 'TRANSFER_LIMIT' | 'RETRY' };
+  | { ok: false; error: 'NOT_FOUND' | 'CLOSED' | 'TRANSFER_LIMIT' | 'RETRY' | 'USED_UP' | 'EXPIRED' };
 
 /**
  * 引換コードで解放する。
  *  - 未使用のコード … この端末に結びつけて解放
  *  - この端末で使用済み … そのまま成功（解放が欠けていれば補う）
  *  - 別の端末で使用済み … 端末を移す（前の端末の解放は外す。回数に上限あり）
+ *  - 共用コード … 端末ごとに解放する（前の端末からは外さない）。上限の台数・期限まで
+ *
+ * canRedeem には「会期の外でも解放してよいコードか（共用コードの anytime）」を渡す。
  */
 export async function redeemCode(
-  deviceId: string, code: string, canRedeem: (def: EventDef) => Promise<boolean>,
+  deviceId: string, code: string, canRedeem: (def: EventDef, anytime: boolean) => Promise<boolean>,
 ): Promise<RedeemResult> {
   const res = await ddb.send(new GetCommand({ TableName: EVENT_CODES_TABLE, Key: { code } }));
   const item = res.Item as CodeItem | undefined;
   const def = item ? EVENT_BY_ID[item.event_id] : undefined;
   if (!item || !def) return { ok: false, error: 'NOT_FOUND' };
-  if (!(await canRedeem(def))) return { ok: false, error: 'CLOSED' };
+  const anytime = item.kind === 'shared' && item.anytime === true;
+  if (!(await canRedeem(def, anytime))) return { ok: false, error: 'CLOSED' };
 
   const now = new Date().toISOString();
   const pass = { deviceId, event_id: def.id, source: 'code' as const, code, granted_at: now };
+
+  if (item.kind === 'shared') {
+    if (item.expires_at && Date.parse(item.expires_at) <= Date.now()) return { ok: false, error: 'EXPIRED' };
+    // すでに解放済みの端末（購入・別のコード・同じコードの再入力）は、台数に数えずそのまま通す
+    if (await getPass(deviceId, def.id)) return { ok: true, eventId: def.id, transferred: false };
+    try {
+      await ddb.send(new UpdateCommand({
+        TableName: EVENT_CODES_TABLE,
+        Key: { code },
+        UpdateExpression: 'ADD uses :one SET last_used_at = :now',
+        ConditionExpression: 'attribute_not_exists(max_uses) OR uses < max_uses',
+        ExpressionAttributeValues: { ':one': 1, ':now': now },
+      }));
+    } catch (e) {
+      if (isCondFail(e)) return { ok: false, error: 'USED_UP' };
+      throw e;
+    }
+    await putPass({ ...pass, ...(anytime ? { anytime: true } : {}) });
+    return { ok: true, eventId: def.id, transferred: false };
+  }
 
   if (!item.device_id) {
     try {

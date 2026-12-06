@@ -75,7 +75,8 @@ async function eventsInit() {
 
   // チケット・冊子の QR（?event=…&code=…）をスマホのカメラで読んだとき
   if (urlCode) {
-    if (id) openEventModal(id);
+    // 公開前の催しは一覧に無い（試遊の共用コードで解放すると見えるようになる）ので、そのときは画面を開かずに解放する
+    if (id && _eventById(id)) openEventModal(id);
     await _evRedeem(urlCode, null);
     return;
   }
@@ -242,6 +243,8 @@ const REDEEM_ERRORS = {
   NOT_FOUND:      'コードが見つからない。打ち間違いがないか確かめてほしい',
   CLOSED:         'いまは解放を受け付けていません',
   TRANSFER_LIMIT: 'このコードは端末を移せる回数を使い切っている。受付に相談してほしい',
+  USED_UP:        'このコードは使える台数の上限に達している。受付に相談してほしい',
+  EXPIRED:        'このコードは使える期限を過ぎている',
   RETRY:          'もう一度試してほしい',
 };
 

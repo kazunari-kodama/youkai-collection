@@ -6,7 +6,7 @@ import type { APIGatewayProxyHandler } from 'aws-lambda';
 import { isValidDeviceId } from '../lib/deviceId';
 import { EVENT_BY_ID } from '../config/events';
 import { checkSpot, isPlayable } from '../lib/events/logic';
-import { addVisited, deviceIsTester, getPass } from '../lib/events/store';
+import { addVisited, getPass, playsAnytime } from '../lib/events/store';
 import { guarded } from '../lib/ownerGuard';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
@@ -24,8 +24,9 @@ const _handler: APIGatewayProxyHandler = async (event) => {
   const spot = def?.spots.find((s) => s.id === body.spot_id);
   if (!def || !spot) return res(404, { error: 'Unknown spot' });
 
-  if (!(await getPass(deviceId, def.id))) return res(402, { error: 'PASS_REQUIRED' });
-  if (!isPlayable(def, await deviceIsTester(def, deviceId))) return res(403, { error: 'EVENT_CLOSED' });
+  const pass = await getPass(deviceId, def.id);
+  if (!pass) return res(402, { error: 'PASS_REQUIRED' });
+  if (!isPlayable(def, await playsAnytime(def, deviceId, pass))) return res(403, { error: 'EVENT_CLOSED' });
 
   const near = checkSpot(spot, lat, lng);
   if (!near.ok) return res(403, { error: 'Too far', distance: near.distance });

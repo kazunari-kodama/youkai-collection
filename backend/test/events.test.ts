@@ -63,6 +63,7 @@ async function fakeSend(cmd: { constructor: { name: string }; input: Record<stri
       if (c === 'attribute_not_exists(device_id)' && cur.device_id) throw condFail();
       if (c === 'device_id = :prev' && cur.device_id !== v[':prev']) throw condFail();
       if (c === 'attribute_exists(event_id)' && !old) throw condFail();
+      if (c === 'attribute_not_exists(max_uses) OR uses < max_uses' && cur.max_uses !== undefined && (cur.uses ?? 0) >= cur.max_uses) throw condFail();
       const ex: string = i.UpdateExpression;
       if (ex.includes('progress.#o')) cur.progress[n['#o']] = (cur.progress[n['#o']] ?? 0) + 1;
       if (ex.includes('#s = :done')) { cur.status = 'done'; cur.reported_at = v[':now']; }
@@ -71,6 +72,7 @@ async function fakeSend(cmd: { constructor: { name: string }; input: Record<stri
       if (ex.includes('#r = :r')) cur.rank = v[':r'];
       if (ex.includes('device_id = :d')) { cur.device_id = v[':d']; cur.redeemed_at = v[':now']; }
       if (ex.includes('ADD transfers')) cur.transfers = (cur.transfers ?? 0) + 1;
+      if (ex.includes('ADD uses')) cur.uses = (cur.uses ?? 0) + 1;
       if (ex.includes('ADD visited')) cur.visited = new Set([...(cur.visited ?? []), ...v[':s']]);
       t.set(k, cur);
       return { Attributes: i.ReturnValues === 'UPDATED_OLD' ? structuredClone(old) : cur };
@@ -295,6 +297,54 @@ test('会期外は、解放していても限定妖怪・立ち寄りは反応�
     assert.equal((await post('eventsCheckin', { deviceId: DEV, event_id: def.id, spot_id: spot.id, lat: spot.lat, lng: spot.lon })).status, 403);
   } finally {
     def.endsAt = saved;
+  }
+});
+
+test('共用コード: 何台でも解放でき（前の端末から外れない）、上限の台数・期限を過ぎると使えない', async () => {
+  tbl('codes').set('PQRSTUVWXYZ2', { code: 'PQRSTUVWXYZ2', event_id: 'yukionna2027', kind: 'shared', max_uses: 2, uses: 0 });
+  assert.equal((await post('eventsRedeem', { deviceId: DEV, code: 'pqrs-tuvw-xyz2' })).status, 200);
+  assert.equal((await post('eventsRedeem', { deviceId: DEV2, code: 'PQRSTUVWXYZ2' })).status, 200);
+  assert.equal((await get('eventsList', { deviceId: DEV })).body.events[0].owned, true);
+  assert.equal((await get('eventsList', { deviceId: DEV2 })).body.events[0].owned, true);
+  // 同じ端末での入れ直しは台数に数えない
+  assert.equal((await post('eventsRedeem', { deviceId: DEV, code: 'PQRSTUVWXYZ2' })).status, 200);
+  assert.equal(tbl('codes').get('PQRSTUVWXYZ2')!.uses, 2);
+  // 3台目は上限
+  const DEV3 = '00000000-0000-4000-8000-0000000000e3';
+  const full = await post('eventsRedeem', { deviceId: DEV3, code: 'PQRSTUVWXYZ2' });
+  assert.equal(full.status, 409);
+  assert.equal(full.body.error, 'USED_UP');
+  // 期限切れ
+  tbl('codes').set('23456789ABCD', { code: '23456789ABCD', event_id: 'yukionna2027', kind: 'shared', uses: 0, expires_at: '2020-01-01T00:00:00Z' });
+  const old = await post('eventsRedeem', { deviceId: DEV3, code: '23456789ABCD' });
+  assert.equal(old.status, 410);
+  assert.equal(old.body.error, 'EXPIRED');
+});
+
+test('共用コード（anytime）: 会期の前でも解放でき、催しが見えて限定妖怪・立ち寄りが反応する', async () => {
+  tbl('codes').set('MATSUYAMA234', { code: 'MATSUYAMA234', event_id: 'yukionna2027', kind: 'shared', uses: 0, anytime: true });
+  tbl('codes').set('NNNNNNNNNNNN', { code: 'NNNNNNNNNNNN', event_id: 'yukionna2027', kind: 'shared', uses: 0 });
+  const def = ecfg.EVENT_BY_ID.yukionna2027;
+  const saved = { v: def.visibleFrom, s: def.startsAt };
+  def.visibleFrom = '2098-01-01T00:00:00+09:00';
+  def.startsAt    = '2098-01-02T00:00:00+09:00';
+  try {
+    // 案内前は、ふつうの端末には見えず、anytime でない共用コードも使えない
+    assert.equal((await get('eventsList', { deviceId: DEV2 })).body.events.length, 0);
+    assert.equal((await post('eventsRedeem', { deviceId: DEV2, code: 'NNNNNNNNNNNN' })).body.error, 'CLOSED');
+    assert.equal((await post('eventsRedeem', { deviceId: DEV2, code: 'ABCDEFGHJKMN' })).body.error, 'CLOSED');
+    // anytime の共用コードなら解放できて、遊べる
+    assert.equal((await post('eventsRedeem', { deviceId: DEV, code: 'MATSUYAMA234' })).status, 200);
+    const ev = (await get('eventsList', { deviceId: DEV })).body.events[0];
+    assert.equal(ev.owned, true);
+    assert.equal(ev.playable, true);
+    assert.equal((await capture(DEV, Y.yukitaro, ...SHOP[Y.yukitaro])).status, 200);
+    const spot = def.spots[0];
+    assert.equal((await post('eventsCheckin', { deviceId: DEV, event_id: def.id, spot_id: spot.id, lat: spot.lat, lng: spot.lon })).status, 200);
+    assert.equal(await questState(DEV, 'yuki_1'), 'available');
+  } finally {
+    def.visibleFrom = saved.v;
+    def.startsAt = saved.s;
   }
 });
 

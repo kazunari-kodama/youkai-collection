@@ -1931,9 +1931,22 @@ function closeRallyEntry() {
   document.getElementById('rally-entry-modal').classList.remove('show');
 }
 
+/** 催しの引換コードの形か（サーバーの normalizeCode と同じ：12文字、0/O/1/I/L を使わない） */
+function _looksLikeEventCode(raw) {
+  const s = raw.normalize('NFKC').toUpperCase().replace(/[\s\-_ー]/g, '');
+  return /^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{12}$/.test(s);
+}
+
 async function submitRallyKey() {
   const key = document.getElementById('rally-key-input').value.trim();
   if (!key) { document.getElementById('rally-entry-error').textContent = 'キーを入力してください'; return; }
+
+  // 催しの引換コード（12文字。チケット・試遊の共用コードなど）なら、そのまま解放する
+  if (typeof _evRedeem === 'function' && _looksLikeEventCode(key)) {
+    closeRallyEntry();
+    await _evRedeem(key, null);
+    return;
+  }
 
   // 催しのキーなら、催しの画面へ（解放・立ち寄り所・物語はそちらで扱う）
   const ev = typeof _eventByRally === 'function' ? _eventByRally(key) : null;

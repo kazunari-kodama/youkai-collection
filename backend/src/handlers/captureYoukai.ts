@@ -16,7 +16,7 @@ import { computeRank } from '../lib/rank';
 import { recordQuestEvent } from '../lib/quests/store';
 import { EVENT_BY_RALLY } from '../config/events';
 import { finaleUnlocked, insideArea, isPlayable } from '../lib/events/logic';
-import { deviceIsTester, getPass, loadCollected, loadEventYokaiIds } from '../lib/events/store';
+import { getPass, loadCollected, loadEventYokaiIds, playsAnytime } from '../lib/events/store';
 import { guarded } from '../lib/ownerGuard';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
@@ -140,10 +140,11 @@ async function captureFixed(body: CaptureRequest): Promise<APIGatewayProxyResult
   const ev = youkai.rally_key ? EVENT_BY_RALLY[youkai.rally_key] : undefined;
   const isFinale = !!ev && ev.finaleYokaiId === youkaiId;
   if (ev) {
-    if (ev.paid && !(await getPass(deviceId, ev.id))) {
+    const pass = await getPass(deviceId, ev.id);
+    if (ev.paid && !pass) {
       return { statusCode: 402, headers: HEADERS, body: JSON.stringify({ error: 'PASS_REQUIRED', event_id: ev.id }) };
     }
-    if (!isPlayable(ev, await deviceIsTester(ev, deviceId))) {
+    if (!isPlayable(ev, await playsAnytime(ev, deviceId, pass))) {
       return { statusCode: 403, headers: HEADERS, body: JSON.stringify({ error: 'EVENT_CLOSED', event_id: ev.id }) };
     }
     if (isFinale) {

@@ -43,6 +43,19 @@
 - 購入者は QR をスマホのカメラで読むだけで解放される（手入力・アプリ内の QR 読み取りでも可）。
 - 代金はチケット側で受け取る。妖怪屋への精算は、発行枚数か `youkai-event-codes` の使用数（`label = kokugakuin` かつ `device_id` あり）で数えられる。
 
+### 共用コード（地元の方の試遊・関係者への配布）
+
+- 1つのコードで何台の端末でも解放できる（端末ごとに解放し、前の端末からは外さない）。`youkai-event-codes` に `kind = 'shared'` で置く。
+- 発行は `cd backend && node scripts/create-shared-code.mjs yukionna2027 --label matsunoyama-trial --max-uses 100 --expires 2027-03-31 --anytime`。
+  - `--max-uses`：使える台数の上限（`uses` が使った台数）。コードが広まったときの被害を抑えるため、なるべく付ける
+  - `--expires`：その日の終わり（日本時間）まで使える
+  - `--anytime`：会期の外（公開前・終了後）でも解放でき、限定妖怪・立ち寄りが反応する（解放に `anytime: true` が付く）。会期前の試遊用。テスト端末（SSM）と同じ扱いになる
+  - `--code`：覚えやすいコードを自分で決めるとき（12文字・0/O/1/I/L なし）
+- 入力は、催しの画面のコード欄・スタンプの「イベントキー・引換コード」欄・QR（`?event=…&code=…`）のどれでもよい。
+- 止めたいときは、その行を消すか `expires_at` を過去にする（解放済みの端末はそのまま遊べる）。
+- 試遊（共用コード）で解放した人の進み具合はそのまま残る。会期が始まっても買い直しは要らない。
+- お客さんに売るチケットには、共用コードではなく1枚ずつ違う販売コード（`generate-event-codes.mjs`）を印字する。共用コードは SNS に載ると誰でも無料で遊べてしまうため。
+
 ### 解放と不正対策
 
 - 解放は端末（deviceId）に結びつく。`youkai-event-passes` に記録。
@@ -56,7 +69,7 @@
 |---|---|---|
 | GET | `/events?deviceId=` | 案内中の催しと、解放・進み具合・立ち寄り所 |
 | POST | `/events/checkout` | Stripe Checkout の URL を発行（`{deviceId, event_id}`） |
-| POST | `/events/redeem` | 引換コード・復元コードで解放（`{deviceId, code}`） |
+| POST | `/events/redeem` | 引換コード・復元コード・共用コードで解放（`{deviceId, code}`）。共用コードの上限は `USED_UP`（409）、期限切れは `EXPIRED`（410） |
 | POST | `/events/checkin` | 立ち寄りの記録（`{deviceId, event_id, spot_id, lat, lng}`） |
 | GET | `/rally?key=&deviceId=` | 有料の催しは解放した端末にだけ返す。結びの妖怪は条件を満たすまで出さない |
 | POST | `/billing/webhook` | `metadata.kind = 'event'` の決済で解放と復元コードの発行 |

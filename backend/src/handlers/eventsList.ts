@@ -1,12 +1,12 @@
 /**
  * GET /events?deviceId=  いま案内している催しと、この端末の解放・進み具合を返す。
- * 案内前（visibleFrom より前）の催しは、テスト端末にだけ見せる。
+ * 案内前（visibleFrom より前）の催しは、テスト端末と、共用コードの anytime で解放した端末にだけ見せる。
  */
 import type { APIGatewayProxyHandler } from 'aws-lambda';
 import { isValidDeviceId } from '../lib/deviceId';
 import { EVENTS, eventPhase } from '../config/events';
 import { finaleUnlocked, formatCode, isPlayable, isPurchasable } from '../lib/events/logic';
-import { deviceIsTester, loadEventProgress, loadEventYokaiIds, loadPasses } from '../lib/events/store';
+import { loadEventProgress, loadEventYokaiIds, loadPasses, playsAnytime } from '../lib/events/store';
 import { guarded } from '../lib/ownerGuard';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
@@ -21,11 +21,11 @@ const _handler: APIGatewayProxyHandler = async (event) => {
   const now = new Date();
   const out = [];
   for (const def of EVENTS) {
-    const tester = await deviceIsTester(def, deviceId);
+    const pass = passes.get(def.id);
+    const tester = await playsAnytime(def, deviceId, pass);
     const phase = eventPhase(def, now);
     if (phase === 'hidden' && !tester) continue;
 
-    const pass = passes.get(def.id);
     const prog = await loadEventProgress(deviceId, def, pass);
     const ids = pass ? await loadEventYokaiIds(def) : [];
     out.push({
