@@ -2108,7 +2108,7 @@ Resources:
               Action: [dynamodb:GetItem, dynamodb:UpdateItem]
               Resource: !GetAtt EventCodesTable.Arn
             - Effect: Allow
-              Action: [dynamodb:PutItem, dynamodb:DeleteItem]
+              Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:DeleteItem]  # 共用コードは解放済みかを読む
               Resource: !GetAtt EventPassesTable.Arn
             - Effect: Allow
               Action: [ssm:GetParameter]
