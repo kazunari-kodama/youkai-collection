@@ -49,6 +49,7 @@ Globals:
         EVENT_CODES_TABLE:      !Ref EventCodesTable
         ACCOUNT_LINKS_TABLE:    !Ref AccountLinksTable
         CONTACTS_TABLE:         !Ref ContactsTable
+        ERRANDS_TABLE:          !Ref ErrandsTable
 
 Resources:
   # API Gateway
@@ -354,6 +355,27 @@ Resources:
         - AttributeName: deviceId
           KeyType: HASH
         - AttributeName: quest_id
+          KeyType: RANGE
+
+  # Errands Table (使い — 端末 × errand_id。家にいる間に進み、経験値とうわさ話を持ち帰る)
+  ErrandsTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: youkai-errands
+      BillingMode: PAY_PER_REQUEST
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      AttributeDefinitions:
+        - AttributeName: deviceId
+          AttributeType: S
+        - AttributeName: errand_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: deviceId
+          KeyType: HASH
+        - AttributeName: errand_id
           KeyType: RANGE
 
   # EventPasses Table (催しの解放 — 端末 × event_id。立ち寄った所 visited も持つ)
@@ -914,6 +936,123 @@ Resources:
           Properties:
             RestApiId: !Ref YokaiApi
             Path: /quests/report
+            Method: POST
+
+  # Lambda: GET /errands (使い)
+  ErrandsListFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        Sourcemap: false
+        EntryPoints: [src/handlers/errandsList.ts]
+    Properties:
+      CodeUri: ../backend/
+      Handler: src/handlers/errandsList.handler
+      Timeout: 15
+      MemorySize: 512
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
+              Resource: !GetAtt AccountLinksTable.Arn  # なりすまし対策（lib/ownerGuard.ts）
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:Query]
+              Resource: !GetAtt ErrandsTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
+              Resource: !GetAtt PlayerProfileTable.Arn
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            RestApiId: !Ref YokaiApi
+            Path: /errands
+            Method: GET
+
+  # Lambda: POST /errands (使い)
+  ErrandsStartFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        Sourcemap: false
+        EntryPoints: [src/handlers/errandsStart.ts]
+    Properties:
+      CodeUri: ../backend/
+      Handler: src/handlers/errandsStart.handler
+      Timeout: 15
+      MemorySize: 512
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
+              Resource: !GetAtt AccountLinksTable.Arn  # なりすまし対策（lib/ownerGuard.ts）
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:Query, dynamodb:PutItem]
+              Resource: !GetAtt ErrandsTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
+              Resource:
+                - !GetAtt PlayerProfileTable.Arn
+                - !GetAtt CapturesTable.Arn
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/kodama_db'
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            RestApiId: !Ref YokaiApi
+            Path: /errands
+            Method: POST
+
+  # Lambda: POST /errands/claim (使い)
+  ErrandsClaimFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        Sourcemap: false
+        EntryPoints: [src/handlers/errandsClaim.ts]
+    Properties:
+      CodeUri: ../backend/
+      Handler: src/handlers/errandsClaim.handler
+      Timeout: 15
+      MemorySize: 512
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
+              Resource: !GetAtt AccountLinksTable.Arn  # なりすまし対策（lib/ownerGuard.ts）
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:Query, dynamodb:UpdateItem]
+              Resource: !GetAtt ErrandsTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:UpdateItem]
+              Resource: !GetAtt PlayerProfileTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:Query]
+              Resource: !GetAtt CapturesTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:Scan]
+              Resource: !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/kodama_db'
+            - Effect: Allow
+              Action: [dynamodb:Scan]
+              Resource: !GetAtt YoukaiCoreTable.Arn
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            RestApiId: !Ref YokaiApi
+            Path: /errands/claim
             Method: POST
 
   # Lambda: DELETE /player/reset (職業選び直し: 全進捗リセット)

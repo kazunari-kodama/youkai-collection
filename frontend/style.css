@@ -2921,3 +2921,66 @@ body.debug-on .jutsu-orb .jo-label::after { content: ' ⟳'; color: #9ef0c0; }
 .captured-marker.aragami, .captured-marker-fallback.aragami { animation: aragami-ring 1.8s ease-in-out infinite; }
 @keyframes aragami-ring { 0%, 100% { filter: none; } 50% { filter: brightness(1.25) saturate(1.3); } }
 @media (prefers-reduced-motion: reduce) { .captured-marker.aragami, .captured-marker-fallback.aragami { animation: none; } }
+
+/* ---------- 使い（妖怪屋の帳場）とうわさ帳（errands.js） ---------- */
+.er-intro { color: var(--ink-soft); line-height: 1.7; }
+.er-card .quest-grade { width: auto; padding: 0 6px; font-size: 12px; }
+.er-card .er-what { color: #3a2a20; }
+.er-new { margin: 4px 0 10px; background: none; color: var(--vermilion-deep); border: 1px dashed var(--vermilion-deep); }
+.er-cap { margin: 4px 0 2px; font-size: 11.5px; color: #6a5a48; }
+.er-back { background: none; border: none; padding: 4px 0; color: var(--vermilion-deep); font-size: 13px; cursor: pointer; }
+.er-durs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0; }
+.er-dur {
+  padding: 8px 4px; background: rgba(255,250,238,0.7); border: 1px solid rgba(138,31,26,0.35);
+  display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; color: var(--ink);
+}
+.er-dur b { font-family: 'Shippori Mincho B1', serif; font-size: 15px; }
+.er-dur span { font-size: 11px; color: #6a5a48; }
+.er-dur.on { background: var(--ink); color: var(--paper); border-color: var(--gold); }
+.er-dur.on span { color: var(--moonlight); }
+.er-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin-top: 8px; }
+.er-pick {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 4px;
+  background: rgba(255,250,238,0.7); border: 1px solid rgba(138,31,26,0.3); cursor: pointer; color: var(--ink);
+}
+.er-pick img { width: 60px; height: 60px; object-fit: contain; }
+.er-pick span { font-size: 11.5px; line-height: 1.3; text-align: center; }
+.er-pick:disabled { opacity: 0.4; cursor: default; }
+.er-pick:not(:disabled):active { background: var(--paper-aged); }
+
+.er-rumor {
+  position: relative; margin-bottom: 10px; padding: 12px 14px;
+  background: linear-gradient(180deg, #f6ecd6, #efe2c4); border: 1px solid rgba(138,31,26,0.3);
+  box-shadow: 0 1px 0 rgba(0,0,0,0.05); cursor: pointer; color: var(--ink);
+}
+.er-r-head { display: flex; align-items: baseline; gap: 8px; }
+.er-r-name { font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 15px; letter-spacing: 0.06em; }
+.er-r-cat { margin-left: auto; font-size: 11px; padding: 0 6px; border: 1px solid var(--vermilion); color: var(--vermilion); }
+.er-r-cat:empty { display: none; }
+.er-r-meta { margin-top: 4px; font-size: 11.5px; color: #6a5a48; }
+.er-r-text {
+  margin-top: 6px; font-size: 13px; line-height: 1.8; color: #3a2a20;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.er-rumor.open .er-r-text { display: block; }
+.er-r-foot { display: none; margin-top: 8px; }
+.er-rumor.open .er-r-foot { display: block; }
+.er-hint {
+  display: block; width: 100%; text-align: left; margin-bottom: 6px; padding: 8px 10px;
+  background: var(--ink); color: var(--moonlight); border: 1px solid var(--gold); font-size: 12.5px; cursor: pointer;
+}
+.er-academic { font-size: 11.5px; color: var(--vermilion-deep); }
+
+.er-rumor-overlay { z-index: 3000; align-items: center; justify-content: center; }
+.er-rumor-paper {
+  width: min(440px, calc(100vw - 32px)); max-height: 82vh; overflow-y: auto; padding: 18px 16px 16px;
+  background: var(--paper); color: var(--ink); border: 1px solid var(--gold);
+  box-shadow: 0 10px 40px rgba(0,0,0,0.6); animation: er-unfold 0.45s ease-out;
+}
+.er-rumor-from { font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 16px; letter-spacing: 0.08em; margin-bottom: 10px; }
+.er-rumor-paper .er-rumor { cursor: default; }
+.er-rumor-exp { margin-top: 4px; font-size: 12.5px; color: #2d6e3e; }
+@keyframes er-unfold { from { opacity: 0; transform: translateY(12px) scaleY(0.92); } to { opacity: 1; transform: none; } }
+
+.er-detail { margin: 14px 0 6px; text-align: left; }
+.er-detail-h { font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 13px; letter-spacing: 0.12em; color: var(--vermilion-deep); margin-bottom: 6px; }
