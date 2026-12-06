@@ -50,7 +50,9 @@ const _erNow = () => Date.now() + (_er.data?._skew || 0);
 function _erLeft(iso) {
   const ms = Date.parse(iso) - _erNow();
   if (ms <= 0) return '帰ってきた';
-  const h = Math.floor(ms / 3600_000), m = Math.ceil((ms % 3600_000) / 60_000);
+  const total = Math.ceil(ms / 60_000);
+  const h = Math.floor(total / 60), m = total % 60;
+  if (h && !m) return `あと${h}時間`;
   return h ? `あと${h}時間${m}分` : `あと${m}分`;
 }
 
@@ -129,7 +131,7 @@ function _erOutCard(e) {
   const total = e.hours * 3600_000;
   const pct = Math.min(100, Math.max(0, Math.round((1 - (Date.parse(e.returns_at) - _erNow()) / total) * 100)));
   card.innerHTML = `
-    <div class="quest-head"><span class="quest-grade">${e.hours}刻</span><span class="quest-title"></span></div>
+    <div class="quest-head"><span class="quest-grade">${e.hours}時間</span><span class="quest-title"></span></div>
     <div class="quest-obj"><span class="er-what"></span><span class="quest-count er-left"></span><div class="quest-bar"><div style="width:${pct}%"></div></div></div>`;
   card.querySelector('.quest-title').textContent = ready ? _erFill(st.back, name) : name;
   card.querySelector('.er-what').textContent = _erFill(st.out, name);
