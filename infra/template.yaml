@@ -50,6 +50,7 @@ Globals:
         ACCOUNT_LINKS_TABLE:    !Ref AccountLinksTable
         CONTACTS_TABLE:         !Ref ContactsTable
         ERRANDS_TABLE:          !Ref ErrandsTable
+        SCRAPS_TABLE:           !Ref ScrapsTable
 
 Resources:
   # API Gateway
@@ -376,6 +377,27 @@ Resources:
         - AttributeName: deviceId
           KeyType: HASH
         - AttributeName: errand_id
+          KeyType: RANGE
+
+  # Scraps Table (紙切れ — 端末 × 開いた学術データの core_id)
+  ScrapsTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: youkai-scraps
+      BillingMode: PAY_PER_REQUEST
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      AttributeDefinitions:
+        - AttributeName: deviceId
+          AttributeType: S
+        - AttributeName: core_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: deviceId
+          KeyType: HASH
+        - AttributeName: core_id
           KeyType: RANGE
 
   # EventPasses Table (催しの解放 — 端末 × event_id。立ち寄った所 visited も持つ)
@@ -1053,6 +1075,79 @@ Resources:
           Properties:
             RestApiId: !Ref YokaiApi
             Path: /errands/claim
+            Method: POST
+
+  # Lambda: GET /scraps (紙切れ)
+  ScrapsListFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        Sourcemap: false
+        EntryPoints: [src/handlers/scrapsList.ts]
+    Properties:
+      CodeUri: ../backend/
+      Handler: src/handlers/scrapsList.handler
+      Timeout: 15
+      MemorySize: 512
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
+              Resource: !GetAtt AccountLinksTable.Arn  # なりすまし対策（lib/ownerGuard.ts）
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:Scan]
+              Resource: !GetAtt YoukaiCoreTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:Query]
+              Resource: !GetAtt ScrapsTable.Arn
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            RestApiId: !Ref YokaiApi
+            Path: /scraps
+            Method: GET
+
+  # Lambda: POST /scraps/open (紙切れ)
+  ScrapsOpenFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        Sourcemap: false
+        EntryPoints: [src/handlers/scrapsOpen.ts]
+    Properties:
+      CodeUri: ../backend/
+      Handler: src/handlers/scrapsOpen.handler
+      Timeout: 15
+      MemorySize: 512
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
+              Resource: !GetAtt AccountLinksTable.Arn  # なりすまし対策（lib/ownerGuard.ts）
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:Scan]
+              Resource: !GetAtt YoukaiCoreTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem]
+              Resource: !GetAtt ScrapsTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:UpdateItem]
+              Resource: !GetAtt PlayerProfileTable.Arn
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            RestApiId: !Ref YokaiApi
+            Path: /scraps/open
             Method: POST
 
   # Lambda: DELETE /player/reset (職業選び直し: 全進捗リセット)

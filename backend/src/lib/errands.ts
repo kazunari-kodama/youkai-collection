@@ -71,14 +71,14 @@ export function jstDay(d = new Date()): string {
 // ---------------------------------------------------------------------------
 // 材料の読み込み（Lambda のメモリに1時間とっておく）
 
-interface CoreLite { yokai_id: string; name: string; latitude: number; longitude: number; notes?: string; raw_content?: string }
+export interface CoreLite { yokai_id: string; name: string; latitude: number; longitude: number; notes?: string; raw_content?: string }
 interface GameLite { yokai_id: string; latitude: number; longitude: number; prefecture?: string }
 
 const TTL_MS = 3600_000;
 let coreCache: { at: number; items: CoreLite[] } | null = null;
 let gameCache: { at: number; items: GameLite[] } | null = null;
 
-async function loadCore(): Promise<CoreLite[]> {
+export async function loadCore(): Promise<CoreLite[]> {
   if (coreCache && Date.now() - coreCache.at < TTL_MS) return coreCache.items;
   const rows = await scanAll<CoreLite & { published?: string; is_original?: boolean }>({
     TableName: CORE_TABLE,
@@ -126,12 +126,13 @@ export async function loadErrandOrigin(deviceId: string, youkaiId: string):
 // ---------------------------------------------------------------------------
 // うわさ話づくり
 
-function placeOf(raw?: string): string {
+export function placeOf(raw?: string): string {
   const m = (raw ?? '').match(/場所[:：]\s*([^\n]+)/);
-  return m ? m[1].trim().slice(0, 60) : '';
+  // 「小山市 (36.31,139.80)」のような座標の書き込みは取り除く
+  return m ? m[1].replace(/\s*[（(]\s*-?\d+(\.\d+)?\s*[,，]\s*-?\d+(\.\d+)?\s*[)）]/g, '').trim().slice(0, 60) : '';
 }
 
-function splitNotes(notes?: string): { category?: string; summary: string } {
+export function splitNotes(notes?: string): { category?: string; summary: string } {
   const s = (notes ?? '').trim();
   const m = s.match(/^\[([^\]]+)\]\s*/);
   return m ? { category: m[1], summary: s.slice(m[0].length) } : { summary: s };

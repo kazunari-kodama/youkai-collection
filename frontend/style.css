@@ -2984,3 +2984,30 @@ body.debug-on .jutsu-orb .jo-label::after { content: ' ⟳'; color: #9ef0c0; }
 
 .er-detail { margin: 14px 0 6px; text-align: left; }
 .er-detail-h { font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 13px; letter-spacing: 0.12em; color: var(--vermilion-deep); margin-bottom: 6px; }
+
+/* ---------- 紙切れ（scraps.js） ---------- */
+.scrap-marker { background: none; border: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.45)); cursor: pointer; }
+.scrap-marker.opened { opacity: 0.7; }
+.scrap-overlay { z-index: 3000; align-items: center; justify-content: center; }
+.scrap-paper {
+  position: relative; width: min(400px, calc(100vw - 32px)); padding: 18px 18px 16px;
+  background: linear-gradient(180deg, #f4e8cc, #eadbb6); color: var(--ink);
+  border: 1px solid #8a6a44; box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+  clip-path: polygon(0 2%, 8% 0, 30% 1.5%, 55% 0, 78% 1.2%, 100% 0, 99% 30%, 100% 62%, 98.5% 100%, 70% 98.5%, 44% 100%, 18% 98.6%, 0 100%, 1.2% 66%, 0 34%);
+  animation: er-unfold 0.4s ease-out;
+}
+.scrap-ask { text-align: center; }
+.scrap-ask-icon { display: flex; justify-content: center; margin: 4px 0 10px; transform: scale(2.2); height: 56px; align-items: center; }
+.scrap-ask-text { font-family: 'Shippori Mincho B1', serif; font-size: 15px; line-height: 1.8; margin-bottom: 6px; }
+.scrap-go:disabled { opacity: 0.5; cursor: default; animation: none; }
+.scrap-cancel { display: block; width: 100%; margin-top: 8px; background: none; border: none; color: #6a5a48; font-size: 13px; cursor: pointer; padding: 6px; }
+.scrap-head { display: flex; align-items: baseline; gap: 8px; }
+.scrap-name { font-family: 'Shippori Mincho B1', serif; font-weight: 800; font-size: 18px; letter-spacing: 0.06em; }
+.scrap-cat { margin-left: auto; font-size: 11px; padding: 0 6px; border: 1px solid var(--vermilion); color: var(--vermilion); }
+.scrap-cat:empty { display: none; }
+.scrap-place { margin-top: 4px; font-size: 12px; color: #6a5a48; }
+.scrap-teaser { margin-top: 12px; font-family: 'Shippori Mincho B1', serif; font-size: 15px; line-height: 1.9; }
+.scrap-torn { margin: 12px 0 6px; font-size: 11.5px; color: #8a7a60; text-align: center; letter-spacing: 0.06em; }
+.scrap-academic { display: block; text-align: center; font-size: 13px; color: var(--vermilion-deep); }
+.scrap-exp { margin-top: 6px; text-align: center; font-size: 12.5px; color: #2d6e3e; }
+.scrap-exp:empty { display: none; }
