@@ -475,6 +475,27 @@ Resources:
         - AttributeName: code
           KeyType: HASH
 
+  # プレミアムの招待コード（研究チームの協力者などを無料で招く。handlers/billingInvite.ts）
+  PremiumInvitesTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: youkai-premium-invites
+      BillingMode: PAY_PER_REQUEST
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      AttributeDefinitions:
+        - AttributeName: code
+          AttributeType: S
+        - AttributeName: sk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: code
+          KeyType: HASH
+        - AttributeName: sk
+          KeyType: RANGE
+
   # Aragami Table (呪術師 魂振)
   AragamiTable:
     Type: AWS::DynamoDB::Table
@@ -2003,6 +2024,42 @@ Resources:
           Properties:
             RestApiId: !Ref YokaiApi
             Path: /billing/checkout
+            Method: POST
+            Auth:
+              Authorizer: CognitoAuthorizer
+
+  # Lambda: POST /billing/invite（招待コードでプレミアムを付ける）
+  BillingInviteFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        Sourcemap: false
+        EntryPoints:
+          - src/handlers/billingInvite.ts
+    Properties:
+      CodeUri: ../backend/
+      Handler: src/handlers/billingInvite.handler
+      Environment:
+        Variables:
+          USER_POOL_ID: !Ref YokaiUserPool
+          PREMIUM_INVITES_TABLE: !Ref PremiumInvitesTable
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem]
+              Resource: !GetAtt PremiumInvitesTable.Arn
+            - Effect: Allow
+              Action: [cognito-idp:AdminAddUserToGroup]
+              Resource: !GetAtt YokaiUserPool.Arn
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            RestApiId: !Ref YokaiApi
+            Path: /billing/invite
             Method: POST
             Auth:
               Authorizer: CognitoAuthorizer

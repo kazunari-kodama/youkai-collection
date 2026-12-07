@@ -8,6 +8,8 @@ const COGNITO_USER_POOL_ID = 'ap-northeast-1_jD05QlqAD';
 const COGNITO_CLIENT       = '219csst82vd6cc0pdm2cvgmh9t';
 const TOKEN_KEY            = 'ac_id_token';
 const REFRESH_KEY          = 'ac_refresh_token';
+/** 招待 URL（?invite=）のコード。新規登録・確認コードの入力をはさんでも消えないよう sessionStorage に置く */
+const INVITE_KEY           = 'ac_invite';
 
 // カテゴリ正規化マップ（特定名・複合名 → 代表カテゴリ）
 const CAT_NORMALIZE = {
@@ -64,13 +66,27 @@ let currentFilter = '';
 let pendingIdToken      = null;  // 非プレミアムでログイン成功したユーザーの idToken（決済に使用、localStorage には保存しない）
 let pendingSignupEmail  = '';    // サインアップ→確認コードの受け渡し
 let pendingSignupPassword = '';  // 確認完了後の自動ログイン用
+let pendingCognitoUser  = null;  // 招待コードを入れたあと、premium 入りのトークンを取り直すのに使う
+let pendingRefreshToken = null;
 
 // ──────────────────────────────────────────────
 // 起動
 // ──────────────────────────────────────────────
 window.addEventListener('DOMContentLoaded', () => {
-  const checkout = new URLSearchParams(location.search).get('checkout');
-  if (checkout === 'success') {
+  const qs = new URLSearchParams(location.search);
+  const checkout = qs.get('checkout');
+  const invite = qs.get('invite');
+  if (invite) {
+    // 招待 URL：ログイン（または新規登録）すると、自動でプレミアムになる
+    sessionStorage.setItem(INVITE_KEY, invite);
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (token && !isTokenExpired(token) && isPremium(token)) {
+      sessionStorage.removeItem(INVITE_KEY);
+      showMapView(token);
+    } else {
+      showBanner('success', '研究チームへの招待を受け付けました。ログイン、またははじめての方は新規登録をすると、学術モードが開きます。');
+    }
+  } else if (checkout === 'success') {
     // 決済直後：古い非プレミアムトークンを破棄し、再ログインで premium を反映させる
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(REFRESH_KEY);
@@ -157,15 +173,15 @@ function doLogin() {
         // 非プレミアムトークンは localStorage に保存せず、決済呼び出し用にメモリ保持のみ。
         if (!isPremium(idToken)) {
           pendingIdToken = idToken;
+          pendingCognitoUser = cognitoUser;
+          pendingRefreshToken = result.getRefreshToken();
+          const invite = sessionStorage.getItem(INVITE_KEY);
+          if (invite) { redeemInvite(invite); return; }
           showUpgradeView();
           return;
         }
 
-        localStorage.setItem(TOKEN_KEY,   idToken);
-        localStorage.setItem(REFRESH_KEY, refreshToken);
-        // ゲームの「引継」から来たときは、ログイン後にゲームへ戻る（そこでアカウント連携する）
-        if (new URLSearchParams(location.search).get('from') === 'game') { location.href = './'; return; }
-        showMapView(idToken);
+        enterPremium(idToken, refreshToken);
       },
       onFailure(err) {
         showError(translateCognitoError(err.code || err.message || 'ログインに失敗しました'));
@@ -180,6 +196,71 @@ function doLogin() {
     showError('通信エラーが発生しました。');
     resetBtn();
   }
+}
+
+/** プレミアムのトークンを保存して学術モードを開く */
+function enterPremium(idToken, refreshToken) {
+  localStorage.setItem(TOKEN_KEY,   idToken);
+  localStorage.setItem(REFRESH_KEY, refreshToken);
+  // ゲームの「引継」から来たときは、ログイン後にゲームへ戻る（そこでアカウント連携する）
+  if (new URLSearchParams(location.search).get('from') === 'game') { location.href = './'; return; }
+  showMapView(idToken);
+}
+
+// ──────────────────────────────────────────────
+// 招待コード（研究チームの協力者などを無料で招く）
+// ──────────────────────────────────────────────
+const INVITE_ERRORS = {
+  NOT_FOUND: '招待コードが見つかりません。URL（コード）を確かめてください。',
+  EXPIRED:   'この招待の期限が過ぎています。招待した方にお問い合わせください。',
+  USED_UP:   'この招待は定員に達しています。招待した方にお問い合わせください。',
+};
+
+async function redeemInvite(code) {
+  const btn = document.getElementById('invite-btn');
+  if (btn) btn.disabled = true;
+  try {
+    if (!pendingIdToken || isTokenExpired(pendingIdToken)) {
+      showUpgradeView();
+      showUpgradeError('セッションの有効期限が切れました。再ログインしてください。');
+      return;
+    }
+    const res = await fetch(`${API_BASE_URL}/billing/invite`, {
+      method : 'POST',
+      headers: { Authorization: `Bearer ${pendingIdToken}`, 'Content-Type': 'application/json' },
+      body   : JSON.stringify({ code }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      if (INVITE_ERRORS[data.error]) sessionStorage.removeItem(INVITE_KEY);
+      showUpgradeView();
+      showUpgradeError(INVITE_ERRORS[data.error] || '招待を確かめられませんでした。時間をおいてもう一度お試しください。');
+      return;
+    }
+    sessionStorage.removeItem(INVITE_KEY);
+    // premium グループはトークンに載るので、トークンを取り直してから開く
+    pendingCognitoUser.refreshSession(pendingRefreshToken, (err, session) => {
+      const idToken = session?.getIdToken().getJwtToken();
+      if (err || !idToken || !isPremium(idToken)) {
+        doLogout();
+        showBanner('success', '招待を受け付けました。もう一度ログインすると学術モードが開きます。');
+        return;
+      }
+      pendingIdToken = null;
+      enterPremium(idToken, session.getRefreshToken().getToken());
+    });
+  } catch (e) {
+    showUpgradeView();
+    showUpgradeError('通信エラーが発生しました。');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function doInviteFromInput() {
+  const code = document.getElementById('invite-code').value.trim();
+  if (!code) { showUpgradeError('招待コードを入力してください。'); return; }
+  redeemInvite(code);
 }
 
 function doLogout() {
