@@ -3017,7 +3017,7 @@ body.debug-on .jutsu-orb .jo-label::after { content: ' ⟳'; color: #9ef0c0; }
  * ============================================================ */
 .mg-marker-wrap { background: none; border: none; }
 .mg-marker { position: relative; width: 46px; height: 54px; filter: drop-shadow(0 0 6px rgba(140, 40, 190, .85)); animation: mg-throb 2.6s ease-in-out infinite; }
-.mg-marker img { width: 46px; height: 46px; display: block; }
+.mg-marker img { width: 46px; height: 46px; display: block; } .mg-marker.md { width: 32px; height: 40px; } .mg-marker.md img { width: 32px; height: 32px; } .mg-marker.sm { width: 20px; height: 20px; filter: drop-shadow(0 0 8px rgba(150, 40, 200, 1)) drop-shadow(0 0 3px rgba(60, 0, 90, 1)); } .mg-marker.sm img { width: 20px; height: 20px; }
 .mg-marker.defeated { filter: grayscale(1) brightness(.6); opacity: .55; animation: none; }
 .mg-hp { position: absolute; left: 6px; right: 6px; bottom: 0; height: 5px; background: rgba(0,0,0,.7); border: 1px solid #5a1f72; border-radius: 3px; overflow: hidden; }
 .mg-hp i { display: block; height: 100%; background: linear-gradient(90deg, #7a1fa0, #c23be0); }

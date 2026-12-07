@@ -51,7 +51,10 @@ function _mgEnsurePanes() {
   map.createPane('magakuMarker');
   map.getPane('magakuMarker').style.zIndex = 620;        // 妖怪の印（600）の上
   _mg.renderer = L.svg({ pane: 'magakuZone', padding: 0.3 });
-  map.on('zoomend', _mgApplyZoomStyle);
+  map.on('zoomend', () => {
+    _mgApplyZoomStyle();
+    for (const m of _mg.list) _mg.markers.get(m.pref)?.setIcon(_mgIcon(m));
+  });
   return true;
 }
 
@@ -87,12 +90,20 @@ function _mgApplyZoomStyle() {
   }
 }
 
+/** 印の大きさ。日本全体を見ているときは小さくして、穢れた県が点々と見えるようにする */
+function _mgSize() {
+  const z = map.getZoom();
+  return z <= 6 ? 'sm' : z <= 8 ? 'md' : 'lg';
+}
+
 function _mgIcon(m) {
   const pct = Math.max(0, Math.round((m.hp / m.max_hp) * 100));
-  const html = m.active
-    ? `<div class="mg-marker"><img src="${MAGAKU_IMG}/sigil.webp" alt=""><div class="mg-hp"><i style="width:${pct}%"></i></div></div>`
-    : `<div class="mg-marker defeated"><img src="${MAGAKU_IMG}/sigil.webp" alt=""></div>`;
-  return L.divIcon({ className: 'mg-marker-wrap', html, iconSize: [46, 54], iconAnchor: [23, 27] });
+  const size = _mgSize();
+  const px = { sm: 20, md: 32, lg: 46 }[size];
+  const bar = m.active && size !== 'sm' ? `<div class="mg-hp"><i style="width:${pct}%"></i></div>` : '';
+  const html = `<div class="mg-marker ${size}${m.active ? '' : ' defeated'}"><img src="${MAGAKU_IMG}/sigil.webp" alt="">${bar}</div>`;
+  const h = size === 'sm' ? px : px + 8;
+  return L.divIcon({ className: 'mg-marker-wrap', html, iconSize: [px, h], iconAnchor: [px / 2, h / 2] });
 }
 
 function _mgRender() {

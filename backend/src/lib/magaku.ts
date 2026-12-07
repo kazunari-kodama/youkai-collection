@@ -56,7 +56,7 @@ export function rollSpawn(pref: PrefDef, prevType: string | undefined, rand: () 
 export const isActive = (s: MagakuState) => !s.defeated_at && s.hp > 0;
 
 let cache: { at: number; states: MagakuState[] } | null = null;
-const CACHE_MS = 60_000;
+const CACHE_MS = 20_000;
 
 /** 全県の禍工を読む。まだ出ていない県・復活の時刻を過ぎた県は、ここで出現させる */
 export async function loadMagaku(opts: { fresh?: boolean } = {}): Promise<MagakuState[]> {
@@ -70,6 +70,7 @@ export async function loadMagaku(opts: { fresh?: boolean } = {}): Promise<Magaku
   } while (key);
 
   const byPref = new Map(items.map((s) => [s.pref, s]));
+  let raced = false;
   const now = new Date();
   const nowIso = now.toISOString();
   for (const pref of MAGAKU_PREFS) {
@@ -89,8 +90,13 @@ export async function loadMagaku(opts: { fresh?: boolean } = {}): Promise<Magaku
       byPref.set(pref.code, next);
     } catch (e) {
       if (!isCondFail(e)) throw e;
-      // ほかの呼び出しが先に出現させた。次の読み込みで拾う
+      raced = true; // ほかの呼び出しが先に出現させた
     }
+  }
+  if (raced) {
+    // 先に出現させた側の姿を読み直す（読み込み中の出現と重なったとき）
+    const r = await ddb.send(new ScanCommand({ TableName: MAGAKU_TABLE }));
+    for (const s of (r.Items ?? []) as MagakuState[]) byPref.set(s.pref, s);
   }
   const states = MAGAKU_PREFS.map((p) => byPref.get(p.code)).filter((s): s is MagakuState => !!s);
   cache = { at: Date.now(), states };
