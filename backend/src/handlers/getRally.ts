@@ -6,6 +6,7 @@ import { EVENT_BY_RALLY } from '../config/events';
 import { finaleUnlocked } from '../lib/events/logic';
 import { getPass, loadCollected } from '../lib/events/store';
 import { guarded } from '../lib/ownerGuard';
+import { memo } from '../lib/memo';
 
 const HEADERS = {
   'Content-Type': 'application/json',
@@ -29,13 +30,14 @@ const _handler: APIGatewayProxyHandler = async (event) => {
     return { statusCode: 402, headers: HEADERS, body: JSON.stringify({ error: 'PASS_REQUIRED', event_id: def.id }) };
   }
 
-  const scanned = await scanAll<YokaiDBItem>({
+  // ラリーの妖怪は全員同じなので1分だけ使い回す（端末ごとの絞り込みはこのあと）
+  const scanned = await memo(`rally:${key}`, 60_000, () => scanAll<YokaiDBItem>({
     TableName: YOUKAI_TABLE,
     FilterExpression: 'rally_key = :k',
     ExpressionAttributeValues: { ':k': key },
     ProjectionExpression: 'yokai_id, #n, latitude, longitude, images, image_types, rally_key, #rq',
     ExpressionAttributeNames: { '#n': 'name', '#rq': 'require_qr' },
-  });
+  }));
 
   if (!scanned.length) {
     return { statusCode: 404, headers: HEADERS, body: JSON.stringify({ error: 'Invalid rally key' }) };

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>催しの数字 ── 妖怪コレクション 管理</title>
+<style>
+  :root { --bg:#12100c; --fg:#e8dcc0; --sub:#a89a78; --line:#3a3020; --gold:#d4b96a; --red:#c8302a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font-family:'Noto Serif JP',serif; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 24px 18px 80px; }
+  h1 { font-size: 20px; letter-spacing:.08em; margin: 0 0 4px; } h1 span { color: var(--red); }
+  h2 { font-size: 15px; color: var(--gold); margin: 30px 0 10px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+  .meta { font-size: 12px; color: var(--sub); }
+  .login { display:flex; gap:8px; margin: 24px 0; flex-wrap: wrap; }
+  input, select, button { font: inherit; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--line); background:#1c1812; color:var(--fg); }
+  button { background: var(--red); border-color: var(--red); cursor: pointer; }
+  .tiles { display:grid; grid-template-columns: repeat(auto-fill, minmax(170px,1fr)); gap: 12px; }
+  .tile { border:1px solid var(--line); border-radius: 10px; padding: 14px; background: rgba(255,255,255,.03); }
+  .tile .k { font-size: 12px; color: var(--sub); }
+  .tile .v { font-size: 30px; font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .tile .v small { font-size: 13px; color: var(--sub); font-weight: 400; margin-left: 4px; }
+  table { width:100%; border-collapse: collapse; font-size: 13px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 7px 8px; text-align: left; }
+  th { color: var(--sub); font-weight: 400; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .bar { height: 10px; background: var(--gold); border-radius: 3px; min-width: 1px; }
+  .err { color: #ff8a7a; margin-top: 10px; }
+  .note { font-size: 12px; color: var(--sub); margin-top: 6px; line-height: 1.7; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1><span>催</span>しの数字</h1>
+  <div class="meta">妖怪コレクション 管理者専用。テスト端末は数字から除いています。</div>
+
+  <div class="login">
+    <input type="password" id="key" placeholder="管理キー" autocomplete="off">
+    <select id="event"><option value="yukionna2027">鏡ヶ池の雪女（松之山温泉）</option></select>
+    <button id="go" type="button">表示する</button>
+  </div>
+  <div id="err" class="err"></div>
+  <div id="out"></div>
+</div>
+
+<script src="config.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const h = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const fmt = (n) => Number(n || 0).toLocaleString('ja-JP');
+  const SOURCE = { stripe: '決済（500円）', tester: 'テスト端末', code: 'コード', 'code:restore': '復元コードで移した端末' };
+  const srcLabel = (k) => SOURCE[k] || (k.startsWith('code:') ? `コード：${k.slice(5)}` : k);
+
+  // 管理キーはこのタブを閉じるまでだけ覚える
+  $('key').value = sessionStorage.getItem('yk_admin_key') || '';
+
+  const tile = (k, v, unit) => { const t = h('div', 'tile'); t.append(h('div', 'k', k)); const vv = h('div', 'v', fmt(v)); if (unit) vv.append(h('small', null, unit)); t.append(vv); return t; };
+  const table = (heads, rows, numCols = []) => {
+    const t = h('table'); const tr = h('tr'); heads.forEach((x) => tr.append(h('th', null, x))); t.append(tr);
+    for (const r of rows) { const row = h('tr'); r.forEach((c, i) => { const td = h('td', numCols.includes(i) ? 'n' : null); if (c instanceof Node) td.append(c); else td.textContent = c; row.append(td); }); t.append(row); }
+    return t;
+  };
+  const bar = (n, max) => { const b = h('div', 'bar'); b.style.width = `${max ? Math.round((n / max) * 100) : 0}%`; return b; };
+
+  async function load() {
+    $('err').textContent = '';
+    const key = $('key').value.trim();
+    if (!key) { $('err').textContent = '管理キーを入れてください'; return; }
+    sessionStorage.setItem('yk_admin_key', key);
+    $('out').replaceChildren(h('div', 'meta', '集計中…'));
+    let d;
+    try {
+      const r = await fetch(`${API_BASE_URL}/admin/events/stats?event_id=${encodeURIComponent($('event').value)}`, { headers: { 'X-Admin-Key': key } });
+      if (r.status === 401) throw new Error('管理キーが違います');
+      if (!r.ok) throw new Error(`読み込めませんでした（${r.status}）`);
+      d = await r.json();
+    } catch (e) { $('out').replaceChildren(); $('err').textContent = e.message; return; }
+    render(d);
+  }
+
+  function render(d) {
+    const out = $('out'); out.replaceChildren();
+    const ev = d.event;
+    out.append(h('div', 'meta', `${ev.title}（${ev.place}）　会期 ${ev.startsAt.slice(0, 10)} 〜 ${ev.endsAt.slice(0, 10)}　集計 ${new Date(d.generated_at).toLocaleString('ja-JP')}`));
+
+    out.append(h('h2', null, 'あらまし'));
+    const tiles = h('div', 'tiles');
+    tiles.append(
+      tile('解放した端末', d.passes.total, '台'),
+      tile('決済の売上', d.revenue_yen, '円'),
+      tile('限定妖怪をすべて迎えた', d.collected_all, '人'),
+      tile('最終話まで達成', (d.quests.at(-1) || {}).done || 0, '人'),
+    );
+    out.append(tiles);
+    out.append(h('div', 'note', `会期外でも遊べる解放（試遊の共用コード）: ${fmt(d.passes.anytime)} 台 ／ 除いたテスト端末: ${fmt(d.passes.testers_excluded)} 台`));
+
+    out.append(h('h2', null, '解放の内訳'));
+    out.append(table(['解放のしかた', '台数'], Object.entries(d.passes.by_source).sort((a, b) => b[1] - a[1]).map(([k, n]) => [srcLabel(k), fmt(n)]), [1]));
+
+    out.append(h('h2', null, '日ごとの解放'));
+    const maxDay = Math.max(0, ...d.passes.by_day.map((x) => x.n));
+    out.append(d.passes.by_day.length ? table(['日付', '台数', ''], d.passes.by_day.map((x) => [x.day, fmt(x.n), bar(x.n, maxDay)]), [1]) : h('div', 'meta', 'まだありません'));
+
+    out.append(h('h2', null, '物語（話ごと）'));
+    out.append(table(['話', '受けた', '達成', '特典', '特典を使った'], d.quests.map((q) => [q.title, fmt(q.accepted), fmt(q.done), q.perk || '—', q.perk ? fmt(q.perk_used) : '—']), [1, 2, 4]));
+
+    out.append(h('h2', null, '限定妖怪を迎えた人数'));
+    const maxY = Math.max(0, ...d.yokai.map((y) => y.collectors));
+    out.append(table(['妖怪', '人数', ''], d.yokai.map((y) => [y.id.replace(`${ev.id}_`, ''), fmt(y.collectors), bar(y.collectors, maxY)]), [1]));
+
+    out.append(h('h2', null, '立ち寄り所'));
+    out.append(table(['場所', '立ち寄った人数'], d.spots.map((s) => [s.name, fmt(s.visitors)]), [1]));
+
+    out.append(h('h2', null, 'コード（配布先ごと）'));
+    out.append(table(['種類', '配布先', '発行', '使われた', '上限'], d.codes.map((c) => [
+      { sale: '販売コード', shared: '共用コード', purchase: '復元コード' }[c.kind] || c.kind, c.label, fmt(c.issued), fmt(c.used), c.max_uses ? fmt(c.max_uses) : '—',
+    ]), [2, 3, 4]));
+    out.append(h('div', 'note', '販売コードの「使われた」は、精算（國學院大學のチケット等）の根拠になります。共用コードの「使われた」は解放した端末の数です。'));
+  }
+
+  $('go').addEventListener('click', load);
+  $('key').addEventListener('keydown', (e) => { if (e.key === 'Enter') load(); });
+  if ($('key').value) load();
+})();
+</script>
+</body>
+</html>

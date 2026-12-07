@@ -66,7 +66,27 @@ Resources:
       # 計算配置の API はステージ全体の上限で守る（API Gateway REST のスロットリングは
       # クライアント単位ではなくメソッド単位の合計。1クライアントあたりの目安は
       # フロントの取得間隔（/spawns は50m移動 or 60秒ごと）で担保している）
+      # ほかのすべての API にも、メソッドごとの上限を付ける（報道などで人が殺到したとき・
+      # いたずらで連打されたときに、DynamoDB の読み書きと料金が青天井にならないように）。
+      # 上限を超えた分は 429 になり、フロントは通信エラーとして扱う
       MethodSettings:
+        - ResourcePath: '/*'
+          HttpMethod: '*'
+          ThrottlingRateLimit: 100
+          ThrottlingBurstLimit: 200
+        # 書き込み系で、人の手で連打されやすいもの・外から叩かれやすいものは低めに
+        - ResourcePath: '/~1contact'
+          HttpMethod: POST
+          ThrottlingRateLimit: 2
+          ThrottlingBurstLimit: 5
+        - ResourcePath: '/~1skill~1yamabushi~1stone'
+          HttpMethod: POST
+          ThrottlingRateLimit: 10
+          ThrottlingBurstLimit: 20
+        - ResourcePath: '/~1events~1redeem'
+          HttpMethod: POST
+          ThrottlingRateLimit: 10
+          ThrottlingBurstLimit: 20
         - ResourcePath: '/~1spawns'
           HttpMethod: GET
           ThrottlingRateLimit: 50
@@ -1832,6 +1852,46 @@ Resources:
           Properties:
             RestApiId: !Ref YokaiApi
             Path: /admin/youkai
+            Method: GET
+
+  # Lambda: GET /admin/events/stats（催しの数字。管理画面 frontend/admin-events.html）
+  AdminEventStatsFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        Sourcemap: false
+        EntryPoints:
+          - src/handlers/adminEventStats.ts
+    Properties:
+      CodeUri: ../backend/
+      Handler: src/handlers/adminEventStats.handler
+      Timeout: 29
+      MemorySize: 512
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:Scan]
+              Resource:
+                - !GetAtt EventPassesTable.Arn
+                - !GetAtt EventCodesTable.Arn
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/kodama_db'
+            - Effect: Allow
+              Action: [dynamodb:BatchGetItem]
+              Resource:
+                - !GetAtt CapturesTable.Arn
+                - !GetAtt QuestProgressTable.Arn
+            - Effect: Allow
+              Action: [ssm:GetParameter]
+              Resource: !Sub 'arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/youkai-collection/events/*'
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            RestApiId: !Ref YokaiApi
+            Path: /admin/events/stats
             Method: GET
 
   # Lambda: POST /admin/youkai

@@ -7,9 +7,10 @@ const HEADERS = {
   'Access-Control-Allow-Origin': '*',
 };
 
-// 5-minute in-memory cache (Lambda warm container)
+// 15分キャッシュ（Lambda のコンテナ内）。捕獲の全件 Scan なので、利用者が増えるほど重くなる。
+// 陣営の比率は急に変わらないので長めにしてよい
 let _cache: { exorcist: number; supernatural: number; total: number; at: number } | null = null;
-const CACHE_TTL_MS = 5 * 60 * 1000;
+const CACHE_TTL_MS = 15 * 60 * 1000;
 
 export const handler: APIGatewayProxyHandler = async () => {
   if (_cache && Date.now() - _cache.at < CACHE_TTL_MS) {

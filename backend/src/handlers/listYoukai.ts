@@ -1,13 +1,20 @@
 import type { APIGatewayProxyHandler } from 'aws-lambda';
 import { YOUKAI_TABLE, scanAll, toYokaiListItem } from '../lib/dynamodb';
 import type { YokaiDBItem, YokaiListItem } from '../types/youkai';
+import { memo } from '../lib/memo';
 
 const HEADERS = {
   'Content-Type': 'application/json',
   'Access-Control-Allow-Origin': '*',
 };
 
+// 起動のたびに全員が呼ぶので、1分だけ使い回す（CMS で直した妖怪は1分ほどで反映される）
 export const handler: APIGatewayProxyHandler = async () => {
+  const body = await memo('youkai-list', 60_000, load);
+  return { statusCode: 200, headers: { ...HEADERS, 'Cache-Control': 'public, max-age=60' }, body };
+};
+
+async function load(): Promise<string> {
   const scanned = await scanAll<YokaiDBItem>({
     TableName: YOUKAI_TABLE,
     // 座標の無い妖怪が1件でも混ざると地図の描画が止まるので、ここで除く。
@@ -24,5 +31,5 @@ export const handler: APIGatewayProxyHandler = async () => {
     return y.zatsuyo ? { ...item, lat: null, lon: null } as unknown as YokaiListItem : item;
   });
 
-  return { statusCode: 200, headers: HEADERS, body: JSON.stringify(items) };
-};
+  return JSON.stringify(items);
+}
