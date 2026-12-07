@@ -21,6 +21,8 @@
   .work img { max-width: 92%; max-height: 92%; object-fit: contain; filter: brightness(0) opacity(.72); pointer-events: none; user-select: none; -webkit-user-drag: none; }
   .work .nm { font-size: 13px; margin-top: 6px; line-height: 1.4; }
   .work .pf { font-size: 11px; opacity: .65; }
+  .total { text-align: center; margin: 22px 0 0; font-size: 15px; letter-spacing: .08em; color: #e8c37a; }
+  .total b { font-size: 30px; margin: 0 .15em; font-family: 'Shippori Mincho B1', serif; }
   .loading { text-align: center; opacity: .7; padding: 40px 0; }
 </style>
 </head>
@@ -41,6 +43,7 @@
     <div class="sec-kicker" style="color:#e8c37a;text-align:center">ILLUSTRATORS</div>
     <h2 class="sec-title" style="text-align:center">妖 怪 を 描 い た 絵 師 た ち</h2>
     <p class="sec-lead" style="text-align:center">妖怪コレクションの妖怪の多くは、全国の絵師のみなさんに描いていただきました。<br>それぞれの妖怪は、伝承の残る土地に行くと地図に現れます。<br>本当の姿は、出会ってからのお楽しみに。</p>
+    <p id="artists-total" class="total" hidden></p>
     <div id="artists" class="artists"><div class="loading">読み込み中…</div></div>
   </div>
 </section>
@@ -65,7 +68,14 @@
   try {
     const d = await (await fetch(`${API}/artists`)).json();
     root.replaceChildren();
-    for (const a of d.artists || []) {
+    const list = d.artists || [];
+    if (list.length) {
+      const total = document.getElementById('artists-total');
+      const works = list.reduce((n, a) => n + a.works.length, 0);
+      total.append('総勢', h('b', null, String(list.length)), '名の絵師さんが、', h('b', null, String(works)), '体の妖怪を描いています');
+      total.hidden = false;
+    }
+    for (const a of list) {
       const box = h('div', 'artist');
       box.oncontextmenu = (e) => e.preventDefault();
       box.append(h('h3', null, a.artist), h('div', 'count', `${a.works.length} 体`));
