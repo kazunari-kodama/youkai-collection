@@ -3011,3 +3011,60 @@ body.debug-on .jutsu-orb .jo-label::after { content: ' ⟳'; color: #9ef0c0; }
 .scrap-academic { display: block; text-align: center; font-size: 13px; color: var(--vermilion-deep); }
 .scrap-exp { margin-top: 6px; text-align: center; font-size: 12.5px; color: #2d6e3e; }
 .scrap-exp:empty { display: none; }
+
+/* ============================================================
+ * 禍工（まがく）── 第三勢力（magaku.js）
+ * ============================================================ */
+.mg-marker-wrap { background: none; border: none; }
+.mg-marker { position: relative; width: 46px; height: 54px; filter: drop-shadow(0 0 6px rgba(140, 40, 190, .85)); animation: mg-throb 2.6s ease-in-out infinite; }
+.mg-marker img { width: 46px; height: 46px; display: block; }
+.mg-marker.defeated { filter: grayscale(1) brightness(.6); opacity: .55; animation: none; }
+.mg-hp { position: absolute; left: 6px; right: 6px; bottom: 0; height: 5px; background: rgba(0,0,0,.7); border: 1px solid #5a1f72; border-radius: 3px; overflow: hidden; }
+.mg-hp i { display: block; height: 100%; background: linear-gradient(90deg, #7a1fa0, #c23be0); }
+@keyframes mg-throb { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+.mg-zone { animation: mg-breathe 7s ease-in-out infinite; }
+@keyframes mg-breathe { 0%, 100% { fill-opacity: 1; } 50% { fill-opacity: .78; } }
+
+.magaku-badge {
+  position: fixed; top: 80px; left: 50%; transform: translateX(-50%); z-index: 1150;
+  max-width: 92vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: rgba(22, 4, 32, .9); color: #e3b8ff; border: 1px solid #7b2fa3; border-radius: 14px;
+  padding: 5px 14px; font-size: 12px; font-family: inherit; letter-spacing: .04em; cursor: pointer;
+  box-shadow: 0 0 14px rgba(120, 30, 170, .55); backdrop-filter: blur(4px);
+}
+
+.magaku-overlay { z-index: 3000; align-items: center; justify-content: center; }
+.magaku-card {
+  position: relative; width: min(420px, 92vw); max-height: 90vh; overflow-y: auto;
+  background: radial-gradient(ellipse at 50% 0%, #2a0b3a 0%, #120618 55%, #0a040e 100%);
+  border: 1px solid #5f2280; border-radius: 14px; padding: 18px 20px 20px; color: #e8dcef;
+  box-shadow: 0 0 40px rgba(110, 20, 160, .55), inset 0 0 30px rgba(0,0,0,.6);
+}
+.magaku-card .modal-close { color: #c9a5dd; }
+.magaku-faction { text-align: center; font-size: 11px; letter-spacing: .3em; color: #b06fd6; margin-bottom: 4px; }
+.magaku-figure { position: relative; display: flex; justify-content: center; margin: 4px 0 8px; }
+.magaku-figure img { width: min(260px, 70vw); height: auto; filter: drop-shadow(0 0 18px rgba(130, 30, 180, .7)); animation: mg-float 4s ease-in-out infinite; }
+.magaku-figure.defeated img { filter: grayscale(1) brightness(.5); animation: none; opacity: .6; }
+.magaku-figure.hit img { animation: mg-shake .45s ease; }
+@keyframes mg-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes mg-shake { 0%, 100% { transform: translateX(0); filter: brightness(1); } 20% { transform: translateX(-10px); filter: brightness(2.2); } 45% { transform: translateX(9px); } 70% { transform: translateX(-5px); } }
+.magaku-dmg { position: absolute; top: 30%; left: 50%; transform: translateX(-50%); font-size: 40px; font-weight: 800; color: #f2f2ff; text-shadow: 0 0 12px #4aa3ff, 0 0 24px #4aa3ff; animation: mg-dmg 1.2s ease-out forwards; pointer-events: none; }
+.magaku-dmg.sup { text-shadow: 0 0 12px #ff8a3c, 0 0 24px #ff5a2a; }
+@keyframes mg-dmg { from { opacity: 1; transform: translate(-50%, 0) scale(1.3); } to { opacity: 0; transform: translate(-50%, -60px) scale(1); } }
+.magaku-head { text-align: center; }
+.magaku-name { font-size: 26px; font-weight: 800; letter-spacing: .2em; color: #f0d6ff; text-shadow: 0 0 10px rgba(170, 60, 220, .8); }
+.magaku-kana { margin-left: 8px; font-size: 12px; color: #a888ba; letter-spacing: .1em; }
+.magaku-where { text-align: center; font-size: 12px; color: #a888ba; margin-top: 2px; }
+.magaku-theme { text-align: center; font-size: 12px; color: #d9a3ff; margin: 8px 0 4px; }
+.magaku-lore { font-size: 13px; line-height: 1.85; color: #d8cbe0; margin: 6px 0 12px; }
+.magaku-hplabel { font-size: 12px; color: #c9a5dd; margin-bottom: 4px; }
+.magaku-hpbar { height: 10px; background: #1a0a22; border: 1px solid #5f2280; border-radius: 5px; overflow: hidden; }
+.magaku-hpbar i { display: block; height: 100%; background: linear-gradient(90deg, #5b1580, #b434dc); transition: width .6s ease; }
+.magaku-debuff { margin: 12px 0 8px; padding: 8px 10px; font-size: 12px; line-height: 1.6; color: #ffcfe9; background: rgba(120, 20, 80, .25); border: 1px solid rgba(200, 60, 140, .35); border-radius: 8px; }
+.magaku-dist { font-size: 12px; color: #c9a5dd; margin: 8px 0 10px; line-height: 1.6; }
+.magaku-dist.near { color: #ffe08a; }
+.magaku-go { width: 100%; background: linear-gradient(180deg, #2a5fa8, #173c78); border-color: #6fa4ff; }
+.magaku-go.sup { background: linear-gradient(180deg, #b0442a, #7a2414); border-color: #ff9a6a; }
+.magaku-go:disabled { opacity: .45; }
+.magaku-left { text-align: center; font-size: 11px; color: #a888ba; margin-top: 6px; }
+.magaku-defeated { white-space: pre-line; text-align: center; font-size: 13px; line-height: 1.8; color: #cfe8d4; margin-top: 12px; }

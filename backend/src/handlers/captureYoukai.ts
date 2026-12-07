@@ -17,6 +17,7 @@ import { recordQuestEvent } from '../lib/quests/store';
 import { EVENT_BY_RALLY } from '../config/events';
 import { finaleUnlocked, insideArea, isPlayable } from '../lib/events/logic';
 import { getPass, loadCollected, loadEventYokaiIds, playsAnytime } from '../lib/events/store';
+import { debuffOf, recordMagakuZone } from '../lib/magaku';
 import { guarded } from '../lib/ownerGuard';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
@@ -57,6 +58,8 @@ interface CaptureContext {
   debug?:     boolean;
   /** true なら補正に関係なく1回で封印・契約が成立する（計算配置） */
   singleAttempt?: boolean;
+  /** 催しの限定妖怪（禍工の穢れを効かせない） */
+  isEvent?: boolean;
 }
 
 const _handler: APIGatewayProxyHandler = async (event) => {
@@ -183,6 +186,7 @@ async function captureFixed(body: CaptureRequest): Promise<APIGatewayProxyResult
     debug:      body.debug,
     // 催しの限定妖怪は、会場で待たせないよう1回で封印・契約が成立する
     singleAttempt: !!ev,
+    isEvent: !!ev,
   });
 }
 
@@ -317,6 +321,10 @@ async function applyCapture(ctx: CaptureContext): Promise<APIGatewayProxyResult>
     return { statusCode: 200, headers: HEADERS, body: JSON.stringify({ success: true, actionType: 'release' }) };
   }
 
+  // 禍工の穢れ（trials）の中では、封印・契約に要る回数 +1。あわせて穢れの効果をプロフィールに書く
+  const zone = await recordMagakuZone(deviceId, userLat, userLon).catch((e) => { console.error('magaku zone failed', e); return null; });
+  const magakuPenalty = !ctx.isEvent && zone && debuffOf(zone.state) === 'trials' ? 1 : 0;
+
   // ---- 契約（bond） — 術力10必要、多段階あり ----
   if (actionType === 'bond') {
     if (existing?.actionType === 'bond') {
@@ -324,7 +332,7 @@ async function applyCapture(ctx: CaptureContext): Promise<APIGatewayProxyResult>
     }
     const youryoku  = (youkai.youryoku ?? 1) as number;
     const rankInfo  = YOURYOKU_RANKS[youryoku] ?? YOURYOKU_RANKS[1];
-    const required  = ctx.singleAttempt ? 1 : rankInfo.trials;
+    const required  = (ctx.singleAttempt ? 1 : rankInfo.trials) + magakuPenalty;
     const prevProg  = (existing?.seal_progress as number | undefined) ?? 0;
     const newProg   = prevProg + 1;
     const now       = new Date().toISOString();
@@ -433,7 +441,7 @@ async function applyCapture(ctx: CaptureContext): Promise<APIGatewayProxyResult>
 
   // 荒魂デバフ: 封印試行回数+1
   const aragamiPenalty = isAragami ? 1 : 0;
-  const required = ctx.singleAttempt ? 1 : Math.max(1,
+  const required = magakuPenalty + (ctx.singleAttempt ? 1 : Math.max(1,
     rankInfo.trials
     - (kekkaiBonus   ? 1 : 0)
     - (nigitamaBonus ? 1 : 0)
@@ -442,7 +450,7 @@ async function applyCapture(ctx: CaptureContext): Promise<APIGatewayProxyResult>
     - takusenBonus     // 託宣: 指定妖怪-2
     + prayerBonus      // 祈り: 払い手-1 / 招き手+1
     + aragamiPenalty
-  );
+  ));
 
   const newProg = prevProg + 1;
 

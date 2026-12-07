@@ -7,6 +7,7 @@ import { getSpawnPool } from '../lib/spawn/pool';
 import { getSpawnSecret } from '../lib/spawn/secret';
 import { checkAndRecordMovement } from '../lib/spawn/movement';
 import { isValidDeviceId } from '../lib/deviceId';
+import { recordMagakuZone } from '../lib/magaku';
 import { guarded } from '../lib/ownerGuard';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
@@ -53,6 +54,8 @@ const _handler: APIGatewayProxyHandler = async (event) => {
     const [caps] = await Promise.all([
       fetchCaptured(deviceId, computed.map((s) => s.spawn_id), fixed.map((y) => y.yokai_id)),
       checkAndRecordMovement(deviceId, lat, lng, nowMs).catch((e) => console.error('movement record failed', e)),
+      // 禍工の穢れの効果をプロフィールに書く（範囲を出たら消える）
+      recordMagakuZone(deviceId, lat, lng).catch((e) => console.error('magaku zone failed', e)),
     ]);
     ({ capturedSpawns, capturedYokai } = caps);
   }

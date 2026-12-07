@@ -7,6 +7,7 @@ import {
   JUTSU_RECOVERY_PER_50M,
   RANK_JUTSU_MAX,
 } from '../types/skill';
+import { activeDebuff } from './magaku';
 
 // 本番では debug を許可しない（術力消費スキップの不正利用を防止）。
 // ローカル開発時のみ ALLOW_DEBUG=true を設定する。
@@ -20,6 +21,9 @@ export interface JutsuProfile {
   distance_at_last_jutsu_update: number;
   rank: string;
   job?: string;
+  /** 禍工の穢れ（lib/magaku.ts が位置を受け取ったときに書く） */
+  magaku_debuff?: string;
+  magaku_until?: string;
 }
 
 /** ランクから術力最大値を返す */
@@ -36,7 +40,8 @@ export function calcCurrentJutsu(profile: Partial<JutsuProfile>): number {
   const distNow  = profile.distance_walked_m ?? 0;
   const distLast = profile.distance_at_last_jutsu_update ?? distNow;
 
-  const multiplier    = profile.job === 'yamabushi' ? 1.5 : 1;
+  // 禍工の穢れ（regen）の中では回復が半分
+  const multiplier    = (profile.job === 'yamabushi' ? 1.5 : 1) * (activeDebuff(profile) === 'regen' ? 0.5 : 1);
   const elapsedMin    = (Date.now() - lastAt) / 60_000;
   const distSince     = Math.max(0, distNow - distLast);
   const timeRecovery  = Math.floor(elapsedMin * JUTSU_RECOVERY_PER_MIN * multiplier);
@@ -61,6 +66,9 @@ export async function deductJutsu(
   const max     = maxJutsu(profile.rank ?? 'C');
 
   if (debug && ALLOW_DEBUG) return { ok: true, current, max };
+
+  // 禍工の穢れ（cost）の中では、術に使う術力が 1.5 倍
+  if (cost > 0 && activeDebuff(profile) === 'cost') cost = Math.ceil(cost * 1.5);
 
   if (current < cost) return { ok: false, current, max };
 

@@ -51,6 +51,8 @@ Globals:
         CONTACTS_TABLE:         !Ref ContactsTable
         ERRANDS_TABLE:          !Ref ErrandsTable
         SCRAPS_TABLE:           !Ref ScrapsTable
+        MAGAKU_TABLE:           !Ref MagakuTable
+        MAGAKU_HITS_TABLE:      !Ref MagakuHitsTable
 
 Resources:
   # API Gateway
@@ -496,6 +498,40 @@ Resources:
         - AttributeName: sk
           KeyType: RANGE
 
+  # 禍工（まがく）: 県ごとの禍工のいまの姿（lib/magaku.ts）
+  MagakuTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: youkai-magaku
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: pref
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pref
+          KeyType: HASH
+
+  # 禍工: 1体（pref#gen）ごとの端末の削った量
+  MagakuHitsTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: youkai-magaku-hits
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: boss
+          AttributeType: S
+        - AttributeName: deviceId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: boss
+          KeyType: HASH
+        - AttributeName: deviceId
+          KeyType: RANGE
+
   # Aragami Table (呪術師 魂振)
   AragamiTable:
     Type: AWS::DynamoDB::Table
@@ -736,6 +772,10 @@ Resources:
       Policies:
         - Statement:
             - Effect: Allow
+              Action: [dynamodb:Scan, dynamodb:PutItem]
+              Resource: !GetAtt MagakuTable.Arn  # 禍工の穢れの判定・出現（lib/magaku.ts）
+        - Statement:
+            - Effect: Allow
               Action: [dynamodb:GetItem]
               Resource: !GetAtt AccountLinksTable.Arn  # なりすまし対策（lib/ownerGuard.ts）
         - Statement:
@@ -819,6 +859,10 @@ Resources:
       Policies:
         - Statement:
             - Effect: Allow
+              Action: [dynamodb:Scan, dynamodb:PutItem]
+              Resource: !GetAtt MagakuTable.Arn  # 禍工の穢れの判定・出現（lib/magaku.ts）
+        - Statement:
+            - Effect: Allow
               Action: [dynamodb:GetItem]
               Resource: !GetAtt AccountLinksTable.Arn  # なりすまし対策（lib/ownerGuard.ts）
         - Statement:
@@ -845,6 +889,76 @@ Resources:
             RestApiId: !Ref YokaiApi
             Path: /spawns
             Method: GET
+
+  # Lambda: GET /magaku（禍工の一覧）
+  MagakuListFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        Sourcemap: false
+        EntryPoints:
+          - src/handlers/magakuList.ts
+    Properties:
+      CodeUri: ../backend/
+      Handler: src/handlers/magakuList.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
+              Resource: !GetAtt AccountLinksTable.Arn  # なりすまし対策（lib/ownerGuard.ts）
+            - Effect: Allow
+              Action: [dynamodb:Scan, dynamodb:PutItem]
+              Resource: !GetAtt MagakuTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:UpdateItem]
+              Resource: !GetAtt PlayerProfileTable.Arn
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            RestApiId: !Ref YokaiApi
+            Path: /magaku
+            Method: GET
+
+  # Lambda: POST /magaku/attack（禍工に退治の一撃）
+  MagakuAttackFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        Sourcemap: false
+        EntryPoints:
+          - src/handlers/magakuAttack.ts
+    Properties:
+      CodeUri: ../backend/
+      Handler: src/handlers/magakuAttack.handler
+      Timeout: 15
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
+              Resource: !GetAtt AccountLinksTable.Arn  # なりすまし対策（lib/ownerGuard.ts）
+            - Effect: Allow
+              Action: [dynamodb:Scan, dynamodb:PutItem, dynamodb:UpdateItem]
+              Resource: !GetAtt MagakuTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:Query, dynamodb:UpdateItem]
+              Resource: !GetAtt MagakuHitsTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:UpdateItem]
+              Resource: !GetAtt PlayerProfileTable.Arn
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            RestApiId: !Ref YokaiApi
+            Path: /magaku/attack
+            Method: POST
 
   # Lambda: GET /quests
   QuestsListFunction:
