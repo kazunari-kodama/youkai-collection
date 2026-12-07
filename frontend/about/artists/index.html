@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>妖怪を描いた絵師たち ── 妖怪コレクション</title>
+<!-- 絵師さんの掲載の同意が取れるまでは、検索に載せず、紹介ページからもリンクしない -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="妖怪コレクションに登場する妖怪を描いてくださった絵師のみなさんと、その作品の一覧です。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@500;700;800&family=Noto+Serif+JP:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/about/about.css">
+<style>
+  .artists { display: grid; gap: 22px; margin-top: 28px; }
+  .artist { background: rgba(255,255,255,.04); border: 1px solid rgba(232,195,122,.25); border-radius: 12px; padding: 18px 20px; }
+  .artist h3 { margin: 0 0 4px; font-size: 20px; letter-spacing: .08em; }
+  .artist .count { font-size: 12px; opacity: .7; margin-bottom: 12px; }
+  .works { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 12px; }
+  .work { text-align: center; }
+  .work .img { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle, rgba(232,195,122,.12), transparent 70%); border-radius: 10px; }
+  .work img { max-width: 92%; max-height: 92%; object-fit: contain; }
+  .work .nm { font-size: 13px; margin-top: 6px; line-height: 1.4; }
+  .work .pf { font-size: 11px; opacity: .65; }
+  .loading { text-align: center; opacity: .7; padding: 40px 0; }
+</style>
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="logo" href="/about/"><span class="red">妖</span>怪コレクション<span class="beta">β</span></a>
+    <nav class="site-nav">
+      <a href="/about/">紹介ページ</a>
+      <a class="btn btn-primary btn-small" href="/">遊んでみる</a>
+    </nav>
+  </div>
+</header>
+
+<section class="block dark">
+  <div class="wrap">
+    <div class="sec-kicker" style="color:#e8c37a;text-align:center">ILLUSTRATORS</div>
+    <h2 class="sec-title" style="text-align:center">妖 怪 を 描 い た 絵 師 た ち</h2>
+    <p class="sec-lead" style="text-align:center">妖怪コレクションの妖怪の多くは、全国の絵師のみなさんに描いていただきました。<br>それぞれの妖怪は、伝承の残る土地に行くと地図に現れます。</p>
+    <div id="artists" class="artists"><div class="loading">読み込み中…</div></div>
+  </div>
+</section>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div>運営：合同会社妖怪屋</div>
+    <div>
+      <a href="/">ゲームを開く</a>
+      <a href="/about/">紹介ページ</a>
+      <a href="/terms.html">利用規約</a>
+      <a href="/privacy.html">プライバシーポリシー</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+(async () => {
+  const API = 'https://5rmuhg7c8d.execute-api.ap-northeast-1.amazonaws.com/prod';
+  const root = document.getElementById('artists');
+  const h = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  try {
+    const d = await (await fetch(`${API}/artists`)).json();
+    root.replaceChildren();
+    for (const a of d.artists || []) {
+      const box = h('div', 'artist');
+      box.append(h('h3', null, a.artist), h('div', 'count', `${a.works.length} 体`));
+      const grid = h('div', 'works');
+      for (const w of a.works) {
+        const c = h('div', 'work');
+        const im = h('div', 'img');
+        if (w.thumb_url) { const i = h('img'); i.src = w.thumb_url; i.alt = w.name; i.loading = 'lazy'; im.appendChild(i); }
+        c.append(im, h('div', 'nm', w.name), h('div', 'pf', w.pref));
+        grid.appendChild(c);
+      }
+      box.appendChild(grid);
+      root.appendChild(box);
+    }
+    if (!root.children.length) root.appendChild(h('div', 'loading', 'まだ掲載していません'));
+  } catch {
+    root.replaceChildren(h('div', 'loading', '読み込めませんでした。時間をおいてもう一度お試しください。'));
+  }
+})();
+</script>
+</body>
+</html>

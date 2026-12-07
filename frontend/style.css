@@ -3068,3 +3068,26 @@ body.debug-on .jutsu-orb .jo-label::after { content: ' ⟳'; color: #9ef0c0; }
 .magaku-go:disabled { opacity: .45; }
 .magaku-left { text-align: center; font-size: 11px; color: #a888ba; margin-top: 6px; }
 .magaku-defeated { white-space: pre-line; text-align: center; font-size: 13px; line-height: 1.8; color: #cfe8d4; margin-top: 12px; }
+
+/* ============================================================
+ * 作者確認モード（preview.js）
+ * ============================================================ */
+.pv-panel {
+  position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 1900;
+  width: min(460px, 94vw); max-height: 58vh; display: flex; flex-direction: column;
+  background: rgba(18, 14, 10, .96); border: 1px solid #c9a14a; border-radius: 14px;
+  box-shadow: 0 6px 30px rgba(0,0,0,.6); color: #f1e6cf; overflow: hidden;
+}
+.pv-panel.closed { max-height: none; }
+.pv-head { display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 14px; background: none; border: none; color: inherit; font-family: inherit; cursor: pointer; text-align: left; }
+.pv-badge { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: #c9a14a; color: #1a120a; font-weight: 700; white-space: nowrap; }
+.pv-artist { flex: 1; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pv-toggle { font-size: 14px; opacity: .8; }
+.pv-note { font-size: 11px; line-height: 1.6; opacity: .75; padding: 0 14px 8px; }
+.pv-list { overflow-y: auto; padding: 0 10px 10px; display: grid; gap: 8px; }
+.pv-card { display: grid; grid-template-columns: 56px 1fr; gap: 4px 10px; align-items: center; padding: 8px; background: rgba(255,255,255,.05); border-radius: 10px; }
+.pv-thumb { width: 56px; height: 56px; object-fit: contain; grid-row: span 2; }
+.pv-name { font-size: 14px; font-weight: 700; }
+.pv-place { font-size: 11px; opacity: .7; }
+.pv-btns { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.pv-btn { flex: 1 1 auto; font-family: inherit; font-size: 12px; padding: 6px 8px; border-radius: 8px; border: 1px solid #8a6d32; background: #2a1f12; color: #f1e6cf; cursor: pointer; }

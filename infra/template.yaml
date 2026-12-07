@@ -532,6 +532,21 @@ Resources:
         - AttributeName: deviceId
           KeyType: RANGE
 
+  # イラストレーター専用の確認リンク（token → 作者名。scripts/create-artist-preview.mjs）
+  ArtistPreviewsTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: youkai-artist-previews
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: token
+          AttributeType: S
+      KeySchema:
+        - AttributeName: token
+          KeyType: HASH
+
   # Aragami Table (呪術師 魂振)
   AragamiTable:
     Type: AWS::DynamoDB::Table
@@ -959,6 +974,45 @@ Resources:
             RestApiId: !Ref YokaiApi
             Path: /magaku/attack
             Method: POST
+
+  # Lambda: GET /preview/artist（作者専用の確認リンク）・GET /artists（絵師さんの一覧）
+  ArtistsPublicFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        Sourcemap: false
+        EntryPoints:
+          - src/handlers/artistsPublic.ts
+    Properties:
+      CodeUri: ../backend/
+      Handler: src/handlers/artistsPublic.handler
+      Environment:
+        Variables:
+          ARTIST_PREVIEWS_TABLE: !Ref ArtistPreviewsTable
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:Scan]
+              Resource: !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/kodama_db'
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
+              Resource: !GetAtt ArtistPreviewsTable.Arn
+      Events:
+        Preview:
+          Type: Api
+          Properties:
+            RestApiId: !Ref YokaiApi
+            Path: /preview/artist
+            Method: GET
+        Artists:
+          Type: Api
+          Properties:
+            RestApiId: !Ref YokaiApi
+            Path: /artists
+            Method: GET
 
   # Lambda: GET /quests
   QuestsListFunction:
