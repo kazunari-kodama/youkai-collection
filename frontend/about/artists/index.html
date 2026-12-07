@@ -17,8 +17,8 @@
   .artist .count { font-size: 12px; opacity: .7; margin-bottom: 12px; }
   .works { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 12px; }
   .work { text-align: center; }
-  .work .img { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle, rgba(232,195,122,.12), transparent 70%); border-radius: 10px; }
-  .work img { max-width: 92%; max-height: 92%; object-fit: contain; }
+  .work .img { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle, #efe3c8 0%, #d9c7a2 75%); border-radius: 10px; }
+  .work img { max-width: 92%; max-height: 92%; object-fit: contain; filter: brightness(0) opacity(.72); pointer-events: none; user-select: none; -webkit-user-drag: none; }
   .work .nm { font-size: 13px; margin-top: 6px; line-height: 1.4; }
   .work .pf { font-size: 11px; opacity: .65; }
   .loading { text-align: center; opacity: .7; padding: 40px 0; }
@@ -40,7 +40,7 @@
   <div class="wrap">
     <div class="sec-kicker" style="color:#e8c37a;text-align:center">ILLUSTRATORS</div>
     <h2 class="sec-title" style="text-align:center">妖 怪 を 描 い た 絵 師 た ち</h2>
-    <p class="sec-lead" style="text-align:center">妖怪コレクションの妖怪の多くは、全国の絵師のみなさんに描いていただきました。<br>それぞれの妖怪は、伝承の残る土地に行くと地図に現れます。</p>
+    <p class="sec-lead" style="text-align:center">妖怪コレクションの妖怪の多くは、全国の絵師のみなさんに描いていただきました。<br>それぞれの妖怪は、伝承の残る土地に行くと地図に現れます。<br>本当の姿は、出会ってからのお楽しみに。</p>
     <div id="artists" class="artists"><div class="loading">読み込み中…</div></div>
   </div>
 </section>
@@ -67,12 +67,13 @@
     root.replaceChildren();
     for (const a of d.artists || []) {
       const box = h('div', 'artist');
+      box.oncontextmenu = (e) => e.preventDefault();
       box.append(h('h3', null, a.artist), h('div', 'count', `${a.works.length} 体`));
       const grid = h('div', 'works');
       for (const w of a.works) {
         const c = h('div', 'work');
         const im = h('div', 'img');
-        if (w.thumb_url) { const i = h('img'); i.src = w.thumb_url; i.alt = w.name; i.loading = 'lazy'; im.appendChild(i); }
+        if (w.thumb_url) { const i = h('img'); i.src = w.thumb_url; i.alt = w.name; i.loading = 'lazy'; i.draggable = false; im.appendChild(i); }
         c.append(im, h('div', 'nm', w.name), h('div', 'pf', w.pref));
         grid.appendChild(c);
       }
