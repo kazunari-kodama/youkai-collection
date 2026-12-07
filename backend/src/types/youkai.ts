@@ -26,6 +26,8 @@ export interface YokaiDBItem {
   /** 雑妖（翡翠の人魂からだけ出る小物の妖）。座標を持たず、地図の固定配置には出さない */
   zatsuyo?: boolean;
   category?: string;
+  /** 封印・契約が成ったときに妖怪が言う一言（払い手=seal・招き手=bond）。無ければフロントの汎用の台詞 */
+  lines?: { seal?: string; bond?: string };
 }
 
 /** GET /youkai レスポンスの1件 */
@@ -66,6 +68,8 @@ export interface YokaiDetail {
   require_qr?: boolean;
   illustrator?: string;
   zatsuyo?: boolean;
+  lines?: { seal?: string; bond?: string };
+  youryoku?: number;
 }
 
 /** youkai-captures テーブルの1レコード */

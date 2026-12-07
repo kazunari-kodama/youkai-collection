@@ -99,7 +99,13 @@ if (typeof confirmCapture === 'function') {
   const _pvOrigConfirm = confirmCapture;
   confirmCapture = async function () {
     if (_pv.token && state.pendingUnseal && _pvIsWork(state.pendingUnseal.id)) {
-      _playSealAnimation(currentFaction === 'supernatural');
+      const isSup = currentFaction === 'supernatural';
+      const detail = state.pendingUnseal;
+      _playSealAnimation(isSup);
+      if (typeof playCaptureFlash === 'function') playCaptureFlash(isSup);
+      await new Promise((r) => setTimeout(r, 1500));
+      closeUnseal();
+      if (typeof showCaptureReveal === 'function') await showCaptureReveal(detail, isSup, { label: '【作者確認】' });
       showToast('作者確認モードなので、図鑑には入りません', 3000);
       return;
     }

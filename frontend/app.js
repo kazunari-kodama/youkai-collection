@@ -764,11 +764,12 @@ async function confirmCapture() {
   if (detail.rally_key) captureBody.rallyKey = detail.rally_key;
   if (state.pendingQrCode) captureBody.qrCode = state.pendingQrCode;
 
-  // ボタン押下でアニメ再生し、アニメを見せてから結果を反映
+  // ボタン押下で全画面の演出と札のアニメを再生し、見せ終えてから結果を反映
   _playSealAnimation(isSupernatural);
+  if (typeof playCaptureFlash === 'function') playCaptureFlash(isSupernatural);
   const [result] = await Promise.all([
     apiPost('/capture', captureBody),
-    new Promise((r) => setTimeout(r, 1300)),
+    new Promise((r) => setTimeout(r, 1500)),
   ]);
 
   if (!result.ok) {
@@ -806,10 +807,12 @@ async function confirmCapture() {
 
   const isRally   = !!detail.rally_key;
   const resData   = result.data ?? {};
-  // 妖怪屋の依頼が進んだら、封印の結果を見せたあとで知らせる
-  if (resData.quests_advanced?.length && typeof onQuestsAdvanced === 'function') {
-    setTimeout(() => onQuestsAdvanced(resData.quests_advanced), 2400);
-  }
+  // 妖怪屋の依頼が進んだら、封印の結果を見せたあとで知らせる（登場の場面を出すときは、閉じたあと）
+  let notifyQuests = () => {
+    if (resData.quests_advanced?.length && typeof onQuestsAdvanced === 'function') onQuestsAdvanced(resData.quests_advanced);
+  };
+  const _questTimer = setTimeout(() => notifyQuests(), 2400);
+  const deferQuests = () => { clearTimeout(_questTimer); const n = notifyQuests; notifyQuests = () => {}; return n; };
 
   if (spawn) {
     _removeComputedSpawn(spawn.spawn_id);
@@ -853,15 +856,24 @@ async function confirmCapture() {
   closeUnseal();
   state.pendingUnseal = null;
 
+  // 成った妖怪が現れて一言しゃべる。閉じてから、ラリーの完集・依頼の進み・憑依を知らせる
+  const rankLabel = resData.rank_name ? `【${resData.rank_name}】` : '';
+  if (typeof showCaptureReveal === 'function') {
+    const afterReveal = deferQuests();
+    await showCaptureReveal(detail, isSupernatural, { label: rankLabel });
+    afterReveal();
+  }
+
   if (isRally && typeof eventsOnRallyCapture === 'function') eventsOnRallyCapture();
   if (isRally && !rallyState.finalePending && rallyState.capturedIds.size === rallyState.yokai.length) {
     showToast('スタンプコンプリート！受付に図鑑を提示してください');
     setTimeout(() => openRallyCollection(), 1200);
   } else {
-    const rankLabel = resData.rank_name ? `【${resData.rank_name}】` : '';
-    showToast(isSupernatural
-      ? `${rankLabel}「${detail.name}」と共存の契りを結んだ`
-      : `${rankLabel}「${detail.name}」を図鑑に封じた`);
+    if (typeof showCaptureReveal !== 'function') {
+      showToast(isSupernatural
+        ? `${rankLabel}「${detail.name}」と共存の契りを結んだ`
+        : `${rankLabel}「${detail.name}」を図鑑に封じた`);
+    }
 
     if (resData.curse_applied) {
       const until = new Date(Date.now() + 24 * 3600 * 1000).toISOString();
