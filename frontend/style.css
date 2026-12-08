@@ -307,8 +307,8 @@ html, body {
   filter: drop-shadow(0 0 10px rgba(200,48,42,0.9));
 }
 @keyframes aragami-pulse {
-  0%, 100% { transform: translateY(0) rotate(-4deg) scale(1); filter: drop-shadow(0 0 8px rgba(200,48,42,0.8)); }
-  50% { transform: translateY(-7px) rotate(4deg) scale(1.2); filter: drop-shadow(0 0 16px rgba(200,48,42,1)); }
+  0%, 100% { transform: translateY(0) rotate(-4deg) scale(1); }
+  50% { transform: translateY(-7px) rotate(4deg) scale(1.2); }
 }
 
 .captured-marker {
@@ -2919,7 +2919,8 @@ body.debug-on .jutsu-orb .jo-label::after { content: ' ⟳'; color: #9ef0c0; }
 .skill-cost.locked { border-color: #8a7a66; color: #d8c8a8; background: rgba(138,122,102,0.2); }
 /* 荒魂化した妖怪の印: 赤い枠をゆっくり明滅させる */
 .captured-marker.aragami, .captured-marker-fallback.aragami { animation: aragami-ring 1.8s ease-in-out infinite; }
-@keyframes aragami-ring { 0%, 100% { filter: none; } 50% { filter: brightness(1.25) saturate(1.3); } }
+/* filter を動かすと毎フレーム描き直しになるので、GPU で合成できる opacity で明滅させる */
+@keyframes aragami-ring { 0%, 100% { opacity: 1; } 50% { opacity: .72; } }
 @media (prefers-reduced-motion: reduce) { .captured-marker.aragami, .captured-marker-fallback.aragami { animation: none; } }
 
 /* ---------- 使い（妖怪屋の帳場）とうわさ帳（errands.js） ---------- */
@@ -2986,7 +2987,8 @@ body.debug-on .jutsu-orb .jo-label::after { content: ' ⟳'; color: #9ef0c0; }
 .er-detail-h { font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 13px; letter-spacing: 0.12em; color: var(--vermilion-deep); margin-bottom: 6px; }
 
 /* ---------- 紙切れ（scraps.js） ---------- */
-.scrap-marker { background: none; border: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.45)); cursor: pointer; }
+/* 数百個並ぶので影（drop-shadow）は付けない */
+.scrap-marker { background: none; border: none; cursor: pointer; }
 .scrap-marker.opened { opacity: 0.7; }
 .scrap-overlay { z-index: 3000; align-items: center; justify-content: center; }
 .scrap-paper {
@@ -3022,8 +3024,16 @@ body.debug-on .jutsu-orb .jo-label::after { content: ' ⟳'; color: #9ef0c0; }
 .mg-hp { position: absolute; left: 6px; right: 6px; bottom: 0; height: 5px; background: rgba(0,0,0,.7); border: 1px solid #5a1f72; border-radius: 3px; overflow: hidden; }
 .mg-hp i { display: block; height: 100%; background: linear-gradient(90deg, #7a1fa0, #c23be0); }
 @keyframes mg-throb { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
-.mg-zone { animation: mg-breathe 7s ease-in-out infinite; }
-@keyframes mg-breathe { 0%, 100% { fill-opacity: 1; } 50% { fill-opacity: .78; } }
+/* 瘴気の明滅は円の塗り（fill-opacity）ではなく pane 全体の opacity で行う。
+   円は寄ると画面の何十倍にもなるので、塗りを動かすと毎フレーム全画面を描き直してしまう */
+.mg-zone-pane { will-change: opacity; animation: mg-breathe 7s ease-in-out infinite; }
+.mg-zone-pane.mg-near { animation-name: mg-breathe-near; }
+@keyframes mg-breathe { 0%, 100% { opacity: 1; } 50% { opacity: .8; } }
+@keyframes mg-breathe-near { 0%, 100% { opacity: .75; } 50% { opacity: .6; } }
+@media (prefers-reduced-motion: reduce) { .mg-zone-pane { animation: none; } .mg-zone-pane.mg-near { opacity: .75; } }
+
+/* 地図を動かしている間は、地図の上のアニメーションを止めて描画を軽くする */
+#map.map-moving, #map.map-moving * { animation-play-state: paused !important; }
 
 .magaku-badge {
   position: fixed; top: 80px; left: 50%; transform: translateX(-50%); z-index: 1150;

@@ -372,6 +372,11 @@ function initMap() {
     if (state.debugMode) updatePlayerPosition(e.latlng.lat, e.latlng.lng);
   });
 
+  // 地図を動かしている間は印のアニメーションを止める（スマホで指に追従させるため）
+  const mapEl = map.getContainer();
+  map.on('movestart zoomstart', () => mapEl.classList.add('map-moving'));
+  map.on('moveend zoomend', () => mapEl.classList.remove('map-moving'));
+
   document.getElementById('stat-total').textContent = visibleYoukai.length;
   updateStats();
 }

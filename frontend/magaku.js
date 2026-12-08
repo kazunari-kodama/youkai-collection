@@ -45,7 +45,7 @@ function magakuZoneHere() {
 function _mgEnsurePanes() {
   if (_mg.renderer) return true;
   if (typeof map === 'undefined' || !map) return false;
-  map.createPane('magakuZone');
+  map.createPane('magakuZone').classList.add('mg-zone-pane');
   map.getPane('magakuZone').style.zIndex = 350;          // タイルの上、ほかの円や印の下
   map.getPane('magakuZone').style.pointerEvents = 'none';
   map.createPane('magakuMarker');
@@ -58,7 +58,8 @@ function _mgEnsurePanes() {
   return true;
 }
 
-/** 瘴気の濃淡（中心ほど濃い）と、縁を煙のように崩すフィルタを SVG に入れる */
+/** 瘴気の濃淡（中心ほど濃い）を SVG に入れる。
+ *  縁を煙のように崩すフィルタ（feTurbulence）はスマホでの描き直しが重いので使わない。 */
 function _mgEnsureDefs() {
   const svg = _mg.renderer?._container;
   if (!svg || svg.querySelector('#mg-grad')) return;
@@ -71,23 +72,15 @@ function _mgEnsureDefs() {
       <stop offset="70%"  stop-color="#3d1450" stop-opacity="0.32"/>
       <stop offset="92%"  stop-color="#4a1a5e" stop-opacity="0.14"/>
       <stop offset="100%" stop-color="#4a1a5e" stop-opacity="0"/>
-    </radialGradient>
-    <filter id="mg-smoke" x="-20%" y="-20%" width="140%" height="140%">
-      <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="3" seed="7" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="38" xChannelSelector="R" yChannelSelector="G"/>
-    </filter>`;
+    </radialGradient>`;
   svg.insertBefore(defs, svg.firstChild);
 }
 
-/** 寄ると円が画面より大きくなり、フィルタが重くなるので、広域のときだけ煙の縁にする */
+/** 広域では瘴気を濃く、寄ったら少し薄く。濃さは円ごとではなく pane 全体で持つ
+ *  （pane の opacity は GPU で合成できるので、揺らしても塗り直しが起きない） */
 function _mgApplyZoomStyle() {
-  const z = map.getZoom();
-  for (const c of _mg.zones.values()) {
-    const el = c.getElement();
-    if (!el) continue;
-    el.setAttribute('filter', z <= 10 ? 'url(#mg-smoke)' : '');
-    el.style.opacity = z <= 10 ? '1' : '0.75';
-  }
+  const pane = map.getPane('magakuZone');
+  if (pane) pane.classList.toggle('mg-near', map.getZoom() > 10);
 }
 
 /** 印の大きさ。日本全体を見ているときは小さくして、穢れた県が点々と見えるようにする */
@@ -117,7 +110,7 @@ function _mgRender() {
       c = L.circle([m.lat, m.lon], {
         radius: _mg.rules.radius_m, renderer: _mg.renderer, pane: 'magakuZone', interactive: false,
         stroke: true, color: '#6b2a86', weight: 1, opacity: 0.35, dashArray: '2 6',
-        fillColor: 'url(#mg-grad)', fillOpacity: 1, className: 'mg-zone',
+        fillColor: 'url(#mg-grad)', fillOpacity: 1,
       }).addTo(map);
       _mg.zones.set(m.pref, c);
       _mgEnsureDefs();

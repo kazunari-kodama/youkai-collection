@@ -54,8 +54,8 @@ async function scrapsRefresh() {
   let d;
   try { d = await apiGet(`/scraps?${q}`); } catch (e) { console.warn('[scraps] fetch failed', e); return; }
   _sc.cost = d.cost ?? _sc.cost;
-  // 印が増えすぎたら、見えている範囲のものだけ置き直す
-  if (_sc.markers.size > 800) { _sc.layer.clearLayers(); _sc.markers.clear(); }
+  // 印が増えすぎたら（スマホで重くなるので300個まで）、見えている範囲のものだけ置き直す
+  if (_sc.markers.size > 300) { _sc.layer.clearLayers(); _sc.markers.clear(); }
   for (const s of d.scraps || []) {
     const had = _sc.markers.get(s.id);
     if (had) {
