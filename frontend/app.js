@@ -1701,6 +1701,14 @@ async function refreshGlobalStats() {
     document.getElementById('fm-pct-ex').textContent = exPct + '%';
     document.getElementById('fm-pct-su').textContent = suPct + '%';
     meter.classList.add('loaded');
+    // 左下の枠付きゲージ（上の帯のメーターの代わりに出す）
+    const gauge = document.getElementById('faction-gauge');
+    if (gauge) {
+      gauge.style.setProperty('--ex', exPct);
+      document.getElementById('fg-pct-ex').textContent = exPct + '%';
+      document.getElementById('fg-pct-su').textContent = suPct + '%';
+      gauge.classList.add('loaded');
+    }
   } catch {
     // 失敗時はメーターを非表示のまま
   }

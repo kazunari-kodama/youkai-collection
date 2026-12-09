@@ -121,6 +121,18 @@
   -->
 </div>
 
+<!-- 全国の勢力（左下、霊玉の右どなり。境目にいつも火花が散る） -->
+<div class="faction-gauge" id="faction-gauge" aria-label="全国の勢力">
+  <div class="fg-labels">
+    <span class="fg-name-ex">祓い手 <b id="fg-pct-ex">--%</b></span>
+    <span class="fg-name-su"><b id="fg-pct-su">--%</b> 招き手</span>
+  </div>
+  <div class="fg-body">
+    <div class="fg-slot"><div class="fg-fill-su"></div><div class="fg-fill-ex" id="fg-fill-ex"></div></div>
+    <img class="fg-frame" src="assets/images/ui/faction_frame.webp" alt="">
+    <div class="fg-edge" id="fg-edge"><span class="fg-flash"></span><i style="--dx:-4px;--dy:-15px;--t:0.50s;--d:0.00s;--c:#ffe9a8"></i><i style="--dx:23px;--dy:14px;--t:0.90s;--d:0.21s;--c:#ffffff"></i><i style="--dx:-20px;--dy:-6px;--t:0.66s;--d:0.42s;--c:#ff8a4c"></i><i style="--dx:12px;--dy:-30px;--t:1.06s;--d:0.63s;--c:#c9a2ff"></i><i style="--dx:-20px;--dy:16px;--t:0.82s;--d:0.84s;--c:#ffe9a8"></i><i style="--dx:20px;--dy:-4px;--t:0.58s;--d:0.14s;--c:#ffffff"></i><i style="--dx:-15px;--dy:-27px;--t:0.98s;--d:0.35s;--c:#ff8a4c"></i><i style="--dx:17px;--dy:18px;--t:0.74s;--d:0.56s;--c:#c9a2ff"></i><i style="--dx:-19px;--dy:-1px;--t:0.50s;--d:0.77s;--c:#ffe9a8"></i><i style="--dx:18px;--dy:-24px;--t:0.90s;--d:0.07s;--c:#ffffff"></i><i style="--dx:-14px;--dy:19px;--t:0.66s;--d:0.28s;--c:#ff8a4c"></i><i style="--dx:18px;--dy:1px;--t:1.06s;--d:0.49s;--c:#c9a2ff"></i><i style="--dx:-20px;--dy:-21px;--t:0.82s;--d:0.70s;--c:#ffe9a8"></i><i style="--dx:11px;--dy:20px;--t:0.58s;--d:0.00s;--c:#ffffff"></i><i style="--dx:-17px;--dy:3px;--t:0.98s;--d:0.21s;--c:#ff8a4c"></i><i style="--dx:22px;--dy:-18px;--t:0.74s;--d:0.42s;--c:#c9a2ff"></i><i style="--dx:-8px;--dy:20px;--t:0.50s;--d:0.63s;--c:#ffe9a8"></i><i style="--dx:15px;--dy:5px;--t:0.90s;--d:0.84s;--c:#ffffff"></i><i style="--dx:-23px;--dy:-14px;--t:0.66s;--d:0.14s;--c:#ff8a4c"></i><i style="--dx:5px;--dy:20px;--t:1.06s;--d:0.35s;--c:#c9a2ff"></i><i style="--dx:-29px;--dy:14px;--t:0.82s;--d:0.56s;--c:#ffe9a8"></i><i style="--dx:24px;--dy:-11px;--t:0.58s;--d:0.77s;--c:#ffffff"></i></div>
+  </div>
+</div>
 <!-- 術力の霊玉（左下。液体の量が術力） -->
 <div class="jutsu-orb" id="jutsu-orb" style="display:none" aria-label="術力" onclick="onJutsuOrbClick()">
   <div class="jo-globe">

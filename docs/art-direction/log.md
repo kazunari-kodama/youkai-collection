@@ -69,3 +69,5 @@ GPT Image はネガティブプロンプト欄がないので、除外指定を�
 ```
 A narrow old curio shop in a quiet modern Japanese back alley at dusk (magic hour). Wooden facade, a dark plain cloth noren curtain with no text, paper lanterns glowing warm, a cluttered display window with old masks, mirrors and wooden boxes. Power lines overhead and a vending machine glowing nearby. Faint ghostly yokai silhouettes reflected in the shop window. Style: Japanese folklore dark-pop illustration, sumi ink brush linework with varied stroke weight, cel shading with washi paper texture, ink-bleed shadows, moonlight highlights, limited palette of ink black, washi cream, vermilion, antique gold and pale moonlight yellow. Eerie yet charming, modern-day Japan, high detail, clean silhouettes. Important: absolutely no text, letters, kanji, signs, logos, signatures or watermarks anywhere. Not photorealistic, not 3D render, no gore.
 ```
+
+| 2026-12-09 | drafts/faction_frame.png | 自作MCP（GPT Image） | 1536x512, high, 背景透過（2案のうち細身の1案目を採用し、余白を切り落として 1518x267） | **全国の勢力ゲージの枠 採用**（霊玉の枠にそろえた青銅と朱漆・雲と巴。中の溝は透過＝横7.5%〜92.56%、縦41.2%〜65.5%。frontend/assets/images/ui/faction_frame.webp） |

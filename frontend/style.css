@@ -3245,3 +3245,77 @@ body.debug-on .jutsu-orb .jo-label::after { content: ' ⟳'; color: #9ef0c0; }
   color: rgba(240,230,210,0.6); font-size: 16px; cursor: pointer;
 }
 body.has-nt-banner .leaflet-top.leaflet-left { margin-top: var(--nt-banner-h, 0px); transition: margin-top 0.3s; }
+
+/* ============================================================
+ * 全国の勢力ゲージ（左下、霊玉の右どなり）
+ *   枠 faction_frame.webp（1518x267 を縮小）の溝: 横 7.5%〜92.56%、縦 41.2%〜65.5%
+ *   --ex = 祓い手の割合（0〜100）。境目に火花を散らす
+ * ============================================================ */
+.faction-meter { display: none !important; }   /* 上の帯のメーターは左下のゲージに置き換え */
+.faction-gauge {
+  --ex: 50;
+  position: fixed; left: 106px; bottom: 44px; z-index: 997;
+  width: min(236px, calc(100vw - 106px - 74px));
+  opacity: 0; transition: opacity 0.6s; pointer-events: none;
+  filter: drop-shadow(0 3px 6px rgba(0,0,0,0.7));
+}
+.faction-gauge.loaded { opacity: 1; }
+.fg-labels {
+  display: flex; justify-content: space-between; padding: 0 9% 1px;
+  font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 10px; letter-spacing: 0.08em;
+  color: #f3dfb0; text-shadow: 0 1px 2px #000, 0 0 4px #000; white-space: nowrap;
+}
+.fg-labels b { font-family: 'Noto Serif JP', serif; font-size: 11px; }
+.fg-name-ex b { color: #ff9a8a; }
+.fg-name-su b { color: #d4b2ff; }
+.fg-body { position: relative; aspect-ratio: 1518 / 267; }
+.fg-slot {
+  position: absolute; left: 7.5%; right: 7.44%; top: 41.2%; bottom: 34.5%;
+  overflow: hidden; background: #07050c; box-shadow: inset 0 0 6px #000;
+}
+.fg-fill-su, .fg-fill-ex { position: absolute; top: 0; bottom: 0; }
+.fg-fill-su { left: 0; right: 0; background: linear-gradient(180deg, #b48cff 0%, #6b2fa0 45%, #3a136a 100%); }
+.fg-fill-ex {
+  left: 0; width: calc(var(--ex) * 1%);
+  background: linear-gradient(180deg, #ff8a6a 0%, #c8302a 45%, #6e1410 100%);
+  transition: width 1s cubic-bezier(.3,.9,.3,1);
+}
+/* 液面のゆらめき */
+.fg-slot::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(100deg, transparent 0%, rgba(255,255,255,0.28) 12%, transparent 24%);
+  background-size: 260% 100%; animation: fg-sheen 4.5s linear infinite;
+}
+@keyframes fg-sheen { from { background-position: 130% 0; } to { background-position: -130% 0; } }
+.fg-frame { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* 境目：溝の中の割合の位置。枠より手前に出して火花を散らす */
+.fg-edge {
+  position: absolute; top: 41.2%; bottom: 34.5%; width: 0;
+  left: calc(7.5% + 85.06% * var(--ex) / 100);
+  transition: left 1s cubic-bezier(.3,.9,.3,1);
+}
+.fg-edge::before {   /* ぶつかり合う光の筋 */
+  content: ''; position: absolute; left: -1.5px; top: -35%; bottom: -35%; width: 3px; border-radius: 2px;
+  background: linear-gradient(180deg, transparent, #fff 25%, #ffe9a8 50%, #fff 75%, transparent);
+  box-shadow: 0 0 6px 2px rgba(255,220,150,0.9), 0 0 12px 4px rgba(200,120,255,0.5);
+  animation: fg-flicker 0.18s steps(2) infinite alternate;
+}
+@keyframes fg-flicker { from { opacity: 1; transform: scaleY(1); } to { opacity: 0.65; transform: scaleY(0.82); } }
+.fg-flash {          /* ときどき大きく光る */
+  position: absolute; left: -9px; top: 50%; width: 18px; height: 18px; margin-top: -9px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,250,220,0.95) 0%, rgba(255,170,90,0.55) 35%, rgba(170,90,255,0.25) 60%, transparent 72%);
+  animation: fg-flash 1.7s ease-out infinite;
+}
+@keyframes fg-flash { 0%, 55% { transform: scale(0.6); opacity: 0.55; } 62% { transform: scale(1.5); opacity: 1; } 100% { transform: scale(0.6); opacity: 0.55; } }
+.fg-edge i {
+  position: absolute; left: -2px; top: 50%; width: 4px; height: 4px; margin-top: -2px; border-radius: 50%;
+  background: var(--c); box-shadow: 0 0 5px 2px var(--c); opacity: 0;
+  animation: fg-spark var(--t) ease-out var(--d) infinite;
+}
+@keyframes fg-spark {
+  0% { transform: translate(0, 0) scale(1.2); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fg-slot::after, .fg-edge::before, .fg-flash, .fg-edge i { animation: none; }
+}
