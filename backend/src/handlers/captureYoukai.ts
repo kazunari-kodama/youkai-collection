@@ -19,6 +19,8 @@ import { finaleUnlocked, insideArea, isPlayable } from '../lib/events/logic';
 import { getPass, loadCollected, loadEventYokaiIds, playsAnytime } from '../lib/events/store';
 import { debuffOf, recordMagakuZone } from '../lib/magaku';
 import { guarded } from '../lib/ownerGuard';
+import { applyGogyoExp, gogyoBonus, type GogyoBonus } from '../config/gogyo';
+import { YOKAI_GOGYO } from '../config/gogyoYokai';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
 
@@ -285,10 +287,11 @@ async function captureComputed(body: CaptureRequest): Promise<APIGatewayProxyRes
   // 図鑑に既に在る妖怪（封印済み・契約済み）: 計算配置は経験値稼ぎの場なので、
   // 図鑑は変えずに経験値だけ与える（術力は消費しない）
   if (result.statusCode === 409) {
-    const exp = SPAWN_CONFIG.REENCOUNTER_EXP;
+    const gb = await gogyoBonusFor(deviceId, spawn.yokai_id, false);
+    const exp = applyGogyoExp(SPAWN_CONFIG.REENCOUNTER_EXP, gb);
     await updatePlayerProfile(deviceId, body.faction ?? 'exorcist', exp, body.job);
     return { statusCode: 200, headers: HEADERS, body: JSON.stringify({
-      success: true, already_in_zukan: true, exp_gained: exp,
+      success: true, already_in_zukan: true, exp_gained: exp, gogyo_bonus: gb ?? undefined,
       spawn_id: spawn.spawn_id, youkaiId: spawn.yokai_id,
     })};
   }
@@ -368,10 +371,12 @@ async function applyCapture(ctx: CaptureContext): Promise<APIGatewayProxyResult>
     };
     if (body.rallyKey) bondItem.rally_key = body.rallyKey;
     await ddb.send(new PutCommand({ TableName: CAPTURES_TABLE, Item: bondItem }));
-    updatePlayerProfile(deviceId, faction, rankInfo.exp, body.job).catch(e => console.error('profile update failed', e));
+    const gb = await gogyoBonusFor(deviceId, youkaiId, !!ctx.isEvent);
+    const exp = applyGogyoExp(rankInfo.exp, gb);
+    updatePlayerProfile(deviceId, faction, exp, body.job).catch(e => console.error('profile update failed', e));
     return { statusCode: 200, headers: HEADERS, body: JSON.stringify({
       success: true, sealed: true, actionType: 'bond', youryoku,
-      rank_name: rankInfo.name, exp_gained: rankInfo.exp,
+      rank_name: rankInfo.name, exp_gained: exp, gogyo_bonus: gb ?? undefined,
       jutsuriyoku: jutsu.current, jutsuriyoku_max: jutsu.max,
     })};
   }
@@ -397,7 +402,7 @@ async function applyCapture(ctx: CaptureContext): Promise<APIGatewayProxyResult>
     ddb.send(new GetCommand({
       TableName: PLAYER_PROFILE_TABLE,
       Key: { deviceId },
-      ProjectionExpression: '#r, omikuji_chukichi_until, #j, yamabushi_traversal_bonus, prayer_mod, prayer_mod_until, takusen_youkai_id, takusen_expires_at, takusen_lat, takusen_lon',
+      ProjectionExpression: '#r, omikuji_chukichi_until, #j, gogyo, yamabushi_traversal_bonus, prayer_mod, prayer_mod_until, takusen_youkai_id, takusen_expires_at, takusen_lat, takusen_lon',
       ExpressionAttributeNames: { '#r': 'rank', '#j': 'job' },
     })),
     ddb.send(new GetCommand({
@@ -485,7 +490,10 @@ async function applyCapture(ctx: CaptureContext): Promise<APIGatewayProxyResult>
   if (body.rallyKey) sealItem.rally_key = body.rallyKey;
 
   await ddb.send(new PutCommand({ TableName: CAPTURES_TABLE, Item: sealItem }));
-  updatePlayerProfile(deviceId, faction, rankInfo.exp, body.job).catch(e => console.error('profile update failed', e));
+  // 魂の気の相性で経験値を上乗せ（催しの限定妖怪には効かせない）
+  const gb = ctx.isEvent ? null : gogyoBonus(playerRes.Item?.gogyo, YOKAI_GOGYO[youkaiId], playerJob || body.job);
+  const sealExp = applyGogyoExp(rankInfo.exp, gb);
+  updatePlayerProfile(deviceId, faction, sealExp, body.job).catch(e => console.error('profile update failed', e));
 
   // 呪い判定: 払い手が呪われた妖怪を封印した場合
   let curseApplied = false;
@@ -509,13 +517,24 @@ async function applyCapture(ctx: CaptureContext): Promise<APIGatewayProxyResult>
 
   return { statusCode: 200, headers: HEADERS, body: JSON.stringify({
     success: true, sealed: true, progress: required, required, youryoku,
-    rank_name: rankInfo.name, exp_gained: rankInfo.exp,
+    rank_name: rankInfo.name, exp_gained: sealExp, gogyo_bonus: gb ?? undefined,
     kekkai_bonus: kekkaiBonus, nigitama_bonus: nigitamaBonus,
     chukichi_bonus: chukichiBonus, aragami_debuff: isAragami,
     yamabushi_bonus: yamabushiBonus > 0 ? yamabushiBonus : undefined,
     curse_applied: curseApplied || undefined,
   })};
 };
+
+/** 魂の気の相性による経験値の上乗せ。プロフィールの気と職業を読む。催しの限定妖怪には効かせない */
+async function gogyoBonusFor(deviceId: string, youkaiId: string, isEvent: boolean): Promise<GogyoBonus | null> {
+  const yg = YOKAI_GOGYO[youkaiId];
+  if (isEvent || !yg) return null;
+  const r = await ddb.send(new GetCommand({
+    TableName: PLAYER_PROFILE_TABLE, Key: { deviceId },
+    ProjectionExpression: 'gogyo, #j', ExpressionAttributeNames: { '#j': 'job' },
+  })).catch((e) => { console.error('gogyo read failed', e); return null; });
+  return gogyoBonus(r?.Item?.gogyo, yg, r?.Item?.job as string | undefined);
+}
 
 async function updatePlayerProfile(deviceId: string, faction: Faction, expGain: number, jobOverride?: string) {
   const job = jobOverride ?? (faction === 'supernatural' ? 'jujutsushi' : 'onmyoji');

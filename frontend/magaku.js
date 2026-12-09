@@ -302,7 +302,7 @@ async function _mgAttack(pref) {
     if (d.top) lines.push('称号「穢れ払いの要」を得た');
     setTimeout(() => showNotice({ title: '禍 工 退 治', body: lines.join('\n') }), 900);
   } else {
-    showToast(`穢れ値を ${d.damage} 削った（経験 +${d.exp_gained}）`, 2500);
+    showToast(`${typeof gogyoBonusNote === 'function' ? gogyoBonusNote(d) : ''}穢れ値を ${d.damage} 削った（経験 +${d.exp_gained}）`, 2500);
   }
   if (d.rank_up) showToast(`ランク${d.rank}に上がった！`, 3500);
 }

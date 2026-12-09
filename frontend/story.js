@@ -882,6 +882,10 @@ function _showRewardCard(q, r) {
   ov.className = 'reward-overlay';
   const ctx = _storyCtx();
   const lines = [`経験 +${r.exp_gained}`];
+  if (r.charms) {
+    lines.push(`還り札を${r.charms}枚 手に入れた（魂の気を問い直せる）`);
+    if (typeof _gq !== 'undefined') _gq.charms += r.charms;
+  }
   if (r.rank_up) {
     lines.push(`ランク${r.rank}に上がった ──「${ROLE_RANK_NAMES[ctx.role]?.[r.rank] ?? ''}」`);
     // 新しく覚えたスキル

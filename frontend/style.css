@@ -3320,3 +3320,62 @@ body.has-nt-banner .magaku-badge { top: calc(var(--nt-banner-bottom, 80px) + 8px
 @media (prefers-reduced-motion: reduce) {
   .fg-slot::after, .fg-edge::before, .fg-flash, .fg-edge i { animation: none; }
 }
+
+/* ============================================================
+ * 魂の気（五行）・道を選ぶ画面（gogyo.js）
+ * ============================================================ */
+.gq-kanji {
+  font-family: 'Shippori Mincho B1', serif; font-size: 64px; font-weight: 800;
+  width: 104px; height: 104px; display: flex; align-items: center; justify-content: center;
+  border: 2px solid currentColor; border-radius: 50%; margin-bottom: 18px;
+  box-shadow: 0 0 24px currentColor inset; animation: rq-emblem 0.6s ease 0.15s both;
+}
+.gq-kanji.small { font-size: 40px; width: 68px; height: 68px; margin: 6px auto 10px; }
+.gq-name { font-size: 28px; }
+.gq-line {
+  font-family: 'Shippori Mincho B1', serif; font-size: 14px; line-height: 1.9; color: var(--paper);
+  text-align: center; margin: 4px 0 18px; padding: 10px 14px; border-left: 2px solid var(--vermilion);
+  background: rgba(255,255,255,0.03);
+}
+#gq-effect { white-space: pre-line; margin-bottom: 26px; }
+.gq-roles-lead {
+  font-size: 12px; line-height: 1.9; color: var(--paper-aged); opacity: 0.8; text-align: center;
+  white-space: pre-line; margin: 10px 0 18px;
+}
+.gq-roles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+.gq-role {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 14px 8px 12px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1);
+  color: var(--paper-aged); font-family: 'Shippori Mincho B1', serif; cursor: pointer;
+}
+.gq-role.exorcist { border-top: 2px solid #c8302a; }
+.gq-role.supernatural { border-top: 2px solid #9b59f0; }
+.gq-role:hover { background: rgba(184,134,11,0.1); }
+.gq-role-emblem { width: 52px; height: 52px; object-fit: contain; }
+.gq-role-name { font-size: 17px; font-weight: 700; color: var(--paper); letter-spacing: 0.15em; }
+.gq-role-faction { font-size: 10px; opacity: 0.6; letter-spacing: 0.1em; }
+.gq-role-tag { font-size: 10px; line-height: 1.5; opacity: 0.75; text-align: center; }
+.gq-role-rec {
+  position: absolute; top: 6px; right: 6px; font-size: 9px; padding: 1px 6px;
+  color: var(--gold); border: 1px solid rgba(184,134,11,0.6); border-radius: 8px;
+}
+.gq-detail { width: 100%; margin-bottom: 22px; }
+.gq-sec { margin-bottom: 14px; }
+.gq-sec-h { font-size: 10px; letter-spacing: 0.25em; color: var(--vermilion); margin-bottom: 4px; }
+.gq-sec p { margin: 0; font-size: 12px; line-height: 1.85; color: var(--paper-aged); }
+.gq-skills { list-style: none; margin: 0; padding: 0; }
+.gq-skills li { padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 12px; color: var(--paper-aged); }
+.gq-skills b { color: var(--paper); font-weight: 700; margin-right: 8px; }
+.gq-skill-rank { font-size: 10px; color: var(--gold); }
+.gq-skill-desc { font-size: 11px; line-height: 1.6; opacity: 0.75; margin-top: 2px; }
+.gq-panel .reward-card { text-align: center; }
+.gq-panel-name { font-family: 'Shippori Mincho B1', serif; font-size: 20px; font-weight: 700; color: #2a1a10; margin-bottom: 4px; }
+.gq-panel-trait, .gq-panel-rel, .gq-panel-charm { font-size: 12px; line-height: 1.8; color: #4a3424; margin-bottom: 8px; white-space: pre-line; }
+.gq-panel-rel { color: #6a4a30; }
+.gq-panel-charm { color: #8a5a10; font-weight: 700; }
+.gq-panel .quest-btn { display: block; width: 100%; margin-top: 8px; }
+.gq-panel .quest-btn:disabled { opacity: 0.4; cursor: default; }
+.gq-panel-close { background: none !important; color: #6a4a30 !important; }
+.mm-sub { margin-left: 8px; font-size: 11px; opacity: 0.6; }
+/* 陰陽師にだけ見える、妖の気の縁取り */
+.hitodama-marker.gogyo-ring img { border-radius: 50%; box-shadow: 0 0 0 2px var(--gogyo), 0 0 8px 2px var(--gogyo); }

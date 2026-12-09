@@ -95,44 +95,7 @@ let currentFaction = localStorage.getItem(FACTION_KEY) || null;
 const ROLE_KEY = 'yokai_role';
 let currentRole = localStorage.getItem(ROLE_KEY) || null;
 
-const QUIZ_QUESTIONS = [
-  { id:1, phase:'F',
-    situation:'山深き村の祭りに、そなたは招かれた。\n村人らは皆、何かに怯えておるように見える。\nされど、祭りは行われる。',
-    question:'そなたは、いかにする。',
-    options:[
-      {text:'村の長に話を聞き、何に怯えておるのかを、まず知る', v:'E'},
-      {text:'怯える老人の傍らに座し、ただ静かに寄り添う', v:'E'},
-      {text:'祭りの中心に立ち、神楽の音に耳を澄ます', v:'S'},
-      {text:'怯えの源を確かめんと、一人、夜の山へ分け入る', v:'S'},
-    ]},
-  { id:2, phase:'F',
-    situation:'廃れた神社の前を、そなたは通りかかった。\n鳥居は朽ち、扉は半ば開いておる。\n内より、微かな気配が漂う。',
-    question:'そなたは、いかにする。',
-    options:[
-      {text:'鳥居の前に一礼し、扉を静かに閉じて立ち去る', v:'E'},
-      {text:'塩を撒き、結界を張り直して、その場を後にする', v:'E'},
-      {text:'扉を開け放ち、しばし、内なる気配と向き合う', v:'S'},
-      {text:'内へと足を踏み入れ、そこに在る者を確かめる', v:'S'},
-    ]},
-  { id:3, phase:'S',
-    situation:'目の前に、人ならぬ者が現れた。\n害をなす気配はない。されど、人ではない。',
-    question:'そなたは、いかにする。',
-    options:[
-      {text:'その性質を観察し、何者であるかを見極める', v:'C'},
-      {text:'距離を保ち、向こうから語りかけてくるのを待つ', v:'X'},
-      {text:'名を問い、何を求めて在るのかを聴く', v:'T'},
-      {text:'同じ目線まで近づき、その存在を感じ取らんとする', v:'X'},
-    ]},
-  { id:4, phase:'S',
-    situation:'',
-    question:'力を得るとは、そなたにとって、いかなることか。',
-    options:[
-      {text:'法則を理解し、この世の理を読み解けるようになること', v:'C'},
-      {text:'目の前の誰かを、確かに支えられるようになること', v:'X'},
-      {text:'力に頼らずに済む生き方を、見出すこと', v:'T'},
-      {text:'己自身が、これまでとは違う何ものかへと変じてゆくこと', v:'T'},
-    ]},
-];
+// 魂問（魂の気＝五行を決める問い）と道の選び方は gogyo.js
 
 const ROLE_INFO = {
   onmyoji:    {kanji:'陰陽師', reading:'おんみょうじ', faction:'exorcist',    factionName:'祓い手', emblem:'陰', emblemImg:'assets/images/emblems/onmyoji.webp', color:'#1e5fa8', tagline:'暦と式で秩序を読む者',         desc:'世界には法則がある。星の運行、五行の巡り、暦の節目——すべては読み解ける。妖怪もまた、その法則の中にある現象に過ぎない。理解できれば、制御できる。感情より論理、式神は道具——それが陰陽師の道。'},
@@ -157,7 +120,6 @@ function _renderEmblem(el, info) {
   }
 }
 
-let _quiz = null;
 
 let map, playerMarker, rangeCircle;
 let youkaiMarkers = {};  // id -> { marker, data }
@@ -453,7 +415,9 @@ function addYoukaiMarker(youkai) {
   } else if (aragamiSet.has(youkai.id)) {
     markerHtml = `<div class="hitodama-marker aragami-marker" data-id="${youkai.id}"><img src="assets/images/aratama.webp" alt=""></div>`;
   } else {
-    markerHtml = `<div class="hitodama-marker" data-id="${youkai.id}"><img src="assets/images/hitodama.webp" alt=""></div>`;
+    // 陰陽師には、妖の気の色の縁取りが見える（gogyo.js）
+    const gStyle = typeof gogyoMarkerStyle === 'function' ? gogyoMarkerStyle(youkai.id) : '';
+    markerHtml = `<div class="hitodama-marker${gStyle ? ' gogyo-ring' : ''}" data-id="${youkai.id}" style="${gStyle}"><img src="assets/images/hitodama.webp" alt=""></div>`;
   }
 
   const icon = L.divIcon({
@@ -823,7 +787,8 @@ async function confirmCapture() {
     _removeComputedSpawn(spawn.spawn_id);
     if (resData.already_in_zukan) {
       closeUnseal();
-      showToast(`「${detail.name}」と再び相見え、修練を積んだ（経験 +${resData.exp_gained ?? 0}）`);
+      const gNote = typeof gogyoBonusNote === 'function' ? gogyoBonusNote(resData) : '';
+      showToast(`${gNote}「${detail.name}」と再び相見え、修練を積んだ（経験 +${resData.exp_gained ?? 0}）`);
       return;
     }
   }
@@ -867,6 +832,11 @@ async function confirmCapture() {
     const afterReveal = deferQuests();
     await showCaptureReveal(detail, isSupernatural, { label: rankLabel });
     afterReveal();
+  }
+
+  // 魂の気の相性で経験が増えたら知らせる
+  if (resData.gogyo_bonus && typeof gogyoBonusNote === 'function') {
+    showToast(`${gogyoBonusNote(resData)} 経験 +${resData.exp_gained ?? 0}`, 2500);
   }
 
   if (isRally && typeof eventsOnRallyCapture === 'function') eventsOnRallyCapture();
@@ -990,9 +960,10 @@ async function fetchSpawns(lat, lon) {
 
 function _addComputedSpawnMarker(spawn) {
   if (!map) return;
+  const gStyle = typeof gogyoMarkerStyle === 'function' ? gogyoMarkerStyle(spawn.yokai_id) : '';
   const icon = L.divIcon({
     className: 'youkai-icon-wrapper',
-    html: `<div class="hitodama-marker computed-spawn" data-spawn="${_attr(spawn.spawn_id)}">` +
+    html: `<div class="hitodama-marker computed-spawn${gStyle ? ' gogyo-ring' : ''}" data-spawn="${_attr(spawn.spawn_id)}" style="${gStyle}">` +
       `<img src="assets/images/hitodama.webp" alt=""></div>`,
     iconSize: [26, 26],
     iconAnchor: [13, 13],
@@ -1000,6 +971,12 @@ function _addComputedSpawnMarker(spawn) {
   const marker = L.marker([spawn.lat, spawn.lng], { icon, zIndexOffset: -100 }).addTo(map);
   marker.on('click', () => handleSpawnTap(spawn));
   computedSpawns.set(spawn.spawn_id, { marker, data: spawn });
+}
+
+/** 魂の気やロールが変わったとき、地図の妖の縁取りを描き直す */
+function refreshMarkersForGogyo() {
+  Object.keys(youkaiMarkers).forEach((id) => { if (!capturedIds.has(id)) refreshMarker(id); });
+  for (const [id, { data }] of [...computedSpawns]) { _removeComputedSpawn(id); _addComputedSpawnMarker(data); }
 }
 
 function _removeComputedSpawn(spawnId) {
@@ -1514,98 +1491,6 @@ function waitForLeaflet(callback, attempt = 0) {
   setTimeout(() => waitForLeaflet(callback, attempt + 1), 100);
 }
 
-// --- 魂問診断 (Role Quiz) --------------------------------------
-function showRoleQuiz() {
-  _quiz = { idx:0, fV:{E:0,S:0}, sV:{C:0,X:0,T:0}, tbF:null, tbS:null, result:null };
-  document.getElementById('role-quiz-modal').classList.add('show');
-  _rqShow('rq-intro');
-}
-
-function _rqShow(id) {
-  ['rq-intro','rq-question','rq-transition','rq-result'].forEach(s => {
-    document.getElementById(s).style.display = s === id ? 'flex' : 'none';
-  });
-}
-
-function startQuiz() {
-  _rqShow('rq-question');
-  _rqRender();
-}
-
-function _rqRender() {
-  const q = QUIZ_QUESTIONS[_quiz.idx];
-  const isFact = _quiz.idx < 2;
-  document.getElementById('rq-num').textContent = q.id;
-  document.getElementById('rq-phase-label').textContent = isFact ? '陣営の問い' : '心の問い';
-  const situEl = document.getElementById('rq-situation');
-  situEl.textContent = q.situation;
-  situEl.style.display = q.situation ? '' : 'none';
-  document.getElementById('rq-question-text').textContent = q.question;
-
-  const opts = document.getElementById('rq-options');
-  opts.innerHTML = '';
-  q.options.forEach(opt => {
-    const btn = document.createElement('button');
-    btn.className = 'rq-option';
-    btn.textContent = opt.text;
-    btn.onclick = () => _rqSelect(opt.v);
-    opts.appendChild(btn);
-  });
-}
-
-function _rqSelect(v) {
-  if (_quiz.idx < 2) {
-    _quiz.fV[v]++;
-    if (_quiz.idx === 1) _quiz.tbF = v;
-  } else {
-    _quiz.sV[v]++;
-    if (_quiz.idx === 3) _quiz.tbS = v;
-  }
-  _quiz.idx++;
-
-  if (_quiz.idx === 2) {
-    _rqShow('rq-transition');
-    setTimeout(() => { _rqShow('rq-question'); _rqRender(); }, 2400);
-  } else if (_quiz.idx === 4) {
-    _rqCalcResult();
-  } else {
-    _rqRender();
-  }
-}
-
-function _rqCalcResult() {
-  const { fV, sV, tbF, tbS } = _quiz;
-
-  let faction;
-  if (fV.E !== fV.S)       faction = fV.E > fV.S ? 'exorcist' : 'supernatural';
-  else                      faction = tbF === 'E' ? 'exorcist' : 'supernatural';
-
-  const maxS = Math.max(sV.C, sV.X, sV.T);
-  const nTied = Object.values(sV).filter(v => v === maxS).length;
-  let style;
-  if (nTied === 1)          style = sV.C === maxS ? 'control' : sV.X === maxS ? 'coexist' : 'transform';
-  else                      style = tbS === 'C' ? 'control' : tbS === 'X' ? 'coexist' : 'transform';
-
-  const ROLE_MAP = {
-    'exorcist-control':'onmyoji', 'exorcist-coexist':'kitoshi', 'exorcist-transform':'miko',
-    'supernatural-control':'yojutsushi', 'supernatural-coexist':'yamabushi', 'supernatural-transform':'jujutsushi',
-  };
-  const role = ROLE_MAP[`${faction}-${style}`];
-  _quiz.result = { role, faction };
-
-  const info = ROLE_INFO[role];
-  _renderEmblem(document.getElementById('rq-emblem'), info);
-  document.getElementById('rq-role-name').textContent = info.kanji;
-  document.getElementById('rq-role-reading').textContent = `（${info.reading}）`;
-  const factionEl = document.getElementById('rq-role-faction');
-  factionEl.textContent = info.factionName + '陣営';
-  factionEl.style.color = faction === 'exorcist' ? '#c8302a' : '#9b59f0';
-  document.getElementById('rq-role-tagline').textContent = info.tagline;
-  document.getElementById('rq-role-desc').textContent = info.desc;
-
-  _rqShow('rq-result');
-}
-
 /**
  * 職業を記録（サーバーのプロフィール）と端末で揃える。記録のほうを正とする。
  * アカウント連携で別の端末の記録に切り替わったときも、職業がついてくる。
@@ -1619,6 +1504,7 @@ async function _reconcileRoleWithRecord() {
     const p = await apiGet(`/player/profile?deviceId=${encodeURIComponent(DEVICE_ID)}`);
     serverJob = p.job && ROLE_INFO[p.job] ? p.job : null;
     serverFaction = p.faction || (serverJob ? ROLE_INFO[serverJob].faction : null);
+    if (typeof gogyoOnProfile === 'function') gogyoOnProfile(p);
   } catch { /* 読めなければ端末の職業のまま */ }
 
   if (serverJob && serverJob !== currentRole) {
@@ -1635,7 +1521,11 @@ async function _reconcileRoleWithRecord() {
   }
 
   if (!currentRole) showRoleQuiz();
-  else if (typeof storyOnRoleReady === 'function') storyOnRoleReady();
+  else {
+    if (typeof storyOnRoleReady === 'function') storyOnRoleReady();
+    // 魂の気がまだない人（五行を入れる前から遊んでいる人）には、落ち着いたら問いを勧める
+    if (typeof gogyoPromptIfMissing === 'function') gogyoPromptIfMissing();
+  }
 }
 
 function _syncJobToBackend(role, faction) {
@@ -1648,8 +1538,9 @@ function _syncJobToBackend(role, faction) {
   apiPut('/player/job', { deviceId: DEVICE_ID, job, faction }).catch(() => {});
 }
 
-function confirmRole() {
-  const { role, faction } = _quiz.result;
+/** 道（ロール）を決める。魂問のあと、道を選ぶ画面から呼ばれる（gogyo.js） */
+function confirmRole(role) {
+  const faction = ROLE_INFO[role].faction;
   currentRole    = role;
   currentFaction = faction;
   localStorage.setItem(ROLE_KEY,    role);
@@ -1658,31 +1549,10 @@ function confirmRole() {
   document.getElementById('role-quiz-modal').classList.remove('show');
   updateFactionHUD();
   _initSkillUI();
+  if (typeof refreshMarkersForGogyo === 'function') refreshMarkersForGogyo();
   showToast(`${ROLE_INFO[role].kanji}の道を歩む`);
   // 初めてなら、妖怪屋の店主との出会いの場面へ
   if (typeof storyOnRoleReady === 'function') storyOnRoleReady();
-}
-
-function retakeQuiz() {
-  _quiz = { idx:0, fV:{E:0,S:0}, sV:{C:0,X:0,T:0}, tbF:null, tbS:null, result:null };
-  _rqShow('rq-intro');
-}
-
-function browseOtherRole() {
-  if (!_quiz?.result) return;
-  const roles = Object.keys(ROLE_INFO);
-  const idx = roles.indexOf(_quiz.result.role);
-  const next = roles[(idx + 1) % roles.length];
-  const info = ROLE_INFO[next];
-  _quiz.result = { role: next, faction: info.faction };
-  _renderEmblem(document.getElementById('rq-emblem'), info);
-  document.getElementById('rq-role-name').textContent = info.kanji;
-  document.getElementById('rq-role-reading').textContent = `（${info.reading}）`;
-  const factionEl = document.getElementById('rq-role-faction');
-  factionEl.textContent = info.factionName + '陣営';
-  factionEl.style.color = info.faction === 'exorcist' ? '#c8302a' : '#9b59f0';
-  document.getElementById('rq-role-tagline').textContent = info.tagline;
-  document.getElementById('rq-role-desc').textContent = info.desc;
 }
 
 // --- 全国勢力メーター ------------------------------------------
@@ -1789,6 +1659,7 @@ function setRoleDebug(role) {
     Object.values(youkaiMarkers).forEach(({ data }) => {
       if (capturedIds.has(data.id)) refreshMarker(data.id);
     });
+  if (typeof refreshMarkersForGogyo === 'function') refreshMarkersForGogyo();
   showToast(`[DEV] ${info.kanji}（${info.factionName}）に切替`);
 }
 

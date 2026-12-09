@@ -309,39 +309,50 @@
 <div class="modal-overlay rq-overlay" id="role-quiz-modal">
   <div class="rq-wrap">
 
+    <!-- 魂問（魂の気＝五行を決める）→ 店主が気を読む → 道（ロール）を選ぶ。gogyo.js -->
     <div id="rq-intro" class="rq-screen">
-      <div class="rq-intro-deco">魂 問 診 断</div>
-      <div class="rq-intro-text">——問う。<br><br>そなたの内に潜む、いまだ目覚めぬ何かを。<br>これより四つの問いを授ける。<br>正しき答えは、ない。<br><br>ただ、そなたが何者であるかが、<br>静かに浮かび上がるであろう。</div>
-      <button class="rq-start-btn" onclick="startQuiz()">問 い を 受 け る</button>
+      <div class="rq-intro-deco">魂 問</div>
+      <div class="rq-intro-text" id="rq-intro-text"></div>
+      <button class="rq-start-btn" type="button" onclick="gogyoStartQuiz()">問 い を 受 け る</button>
+      <button class="rq-retake-btn" type="button" id="rq-later" onclick="gogyoLater()" hidden>あ と で</button>
     </div>
 
     <div id="rq-question" class="rq-screen" style="display:none">
       <div class="rq-header">
-        <span class="rq-progress">問 い <span id="rq-num">1</span> / 4</span>
-        <span class="rq-phase-label" id="rq-phase-label">陣営の問い</span>
+        <span class="rq-progress">問 い <span id="rq-num">1</span> / 5</span>
+        <span class="rq-phase-label">魂の問い</span>
       </div>
       <div class="rq-situation" id="rq-situation"></div>
       <div class="rq-question-text" id="rq-question-text"></div>
       <div class="rq-options" id="rq-options"></div>
     </div>
 
-    <div id="rq-transition" class="rq-screen" style="display:none">
-      <div class="rq-tr-line">陣営の問いが、終わった。</div>
-      <div class="rq-tr-line rq-tr-sub">続いて——そなたの心を問う。</div>
+    <div id="rq-reading" class="rq-screen" style="display:none">
+      <div class="rq-res-head">——問いは、終わった。</div>
+      <div class="rq-res-sub">店主が、あなたの気を読む</div>
+      <div class="gq-kanji" id="gq-kanji"></div>
+      <div class="rq-res-name gq-name" id="gq-name"></div>
+      <div class="rq-res-tagline" id="gq-trait"></div>
+      <div class="gq-line" id="gq-line"></div>
+      <div class="rq-res-desc" id="gq-effect"></div>
+      <button class="rq-confirm-btn" type="button" id="gq-next" onclick="gogyoAfterReading()"></button>
+    </div>
+
+    <div id="rq-roles" class="rq-screen" style="display:none">
+      <div class="rq-res-head">道 を 選 ぶ</div>
+      <div class="gq-roles-lead" id="gq-roles-lead"></div>
+      <div class="gq-roles" id="gq-roles"></div>
     </div>
 
     <div id="rq-result" class="rq-screen" style="display:none">
-      <div class="rq-res-head">——問いは、終わった。</div>
-      <div class="rq-res-sub">そなたの内に視えるのは——</div>
       <div class="rq-res-emblem" id="rq-emblem"></div>
       <div class="rq-res-name" id="rq-role-name"></div>
       <div class="rq-res-reading" id="rq-role-reading"></div>
       <div class="rq-res-faction" id="rq-role-faction"></div>
       <div class="rq-res-tagline" id="rq-role-tagline"></div>
-      <div class="rq-res-desc" id="rq-role-desc"></div>
-      <button class="rq-confirm-btn" onclick="confirmRole()">こ の 道 を 歩 む</button>
-      <button class="rq-browse-btn" onclick="browseOtherRole()">他 の 星 を 見 る</button>
-      <button class="rq-retake-btn" onclick="retakeQuiz()">初 め か ら 問 い 直 す</button>
+      <div class="gq-detail" id="gq-detail"></div>
+      <button class="rq-confirm-btn" type="button" onclick="gogyoConfirmRole()">こ の 道 を 歩 む</button>
+      <button class="rq-browse-btn" type="button" onclick="gogyoShowRoles()">ほ か の 道 を 見 る</button>
     </div>
 
   </div>
@@ -418,6 +429,8 @@
 <script src="story.js"></script>
 <script src="events.js"></script>
 <script src="notices.js"></script>
+<script src="gogyo-data.js"></script>
+<script src="gogyo.js"></script>
 <script src="zukan.js"></script>
 <script src="errands.js"></script>
 <script src="scraps.js"></script>

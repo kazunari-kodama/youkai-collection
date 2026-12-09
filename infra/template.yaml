@@ -1521,6 +1521,38 @@ Resources:
             Path: /player/job
             Method: PUT
 
+  # Lambda: PUT /player/gogyo (魂の気を決める。決め直しは還り札を使う。docs/gogyo.md)
+  PlayerSetGogyoFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        Sourcemap: false
+        EntryPoints:
+          - src/handlers/playerSetGogyo.ts
+    Properties:
+      CodeUri: ../backend/
+      Handler: src/handlers/playerSetGogyo.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
+              Resource: !GetAtt AccountLinksTable.Arn  # なりすまし対策（lib/ownerGuard.ts）
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:UpdateItem
+              Resource: !GetAtt PlayerProfileTable.Arn
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            RestApiId: !Ref YokaiApi
+            Path: /player/gogyo
+            Method: PUT
+
   # Lambda: PUT /player/title (名乗る称号を選ぶ)
   PlayerSetTitleFunction:
     Type: AWS::Serverless::Function

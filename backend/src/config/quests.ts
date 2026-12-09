@@ -68,6 +68,8 @@ export interface QuestDef {
     item?:  QuestItem;
     /** 現地で使える特典。報告後に「特典の券」として出て、店で見せて使用済みにする（1回限り） */
     perk?:  QuestPerk;
+    /** 還り札（魂の気を問い直す消費品）の枚数。docs/gogyo.md */
+    charms?: number;
   };
   /** 受注・報告のときにフロントで再生する場面の ID */
   scenes?: {
@@ -145,6 +147,7 @@ export const QUESTS: QuestDef[] = [
     rewards: {
       exp: 120,
       title: '綻びを見た者',
+      charms: 1,
       item: { id: 'hokorobi_ito', name: '綻びの糸', desc: '世の縫い目から抜け落ちた糸。見るたびに色が変わり、端はほどけて光になっている。' },
     },
   },

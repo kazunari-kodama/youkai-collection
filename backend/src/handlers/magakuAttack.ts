@@ -6,7 +6,7 @@
  *  - 穢れ値が 0 になった一撃がとどめ。関わった全員に経験値、とどめと一番多く削った人に称号
  */
 import type { APIGatewayProxyHandler } from 'aws-lambda';
-import { QueryCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
+import { GetCommand, QueryCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import { ddb, PLAYER_PROFILE_TABLE } from '../lib/dynamodb';
 import { isValidDeviceId } from '../lib/deviceId';
 import { distanceMeters } from '../lib/distance';
@@ -20,6 +20,8 @@ import {
   reserveDailyHit, type MagakuState,
 } from '../lib/magaku';
 import { toView } from './magakuList';
+import { applyGogyoExp, gogyoBonus } from '../config/gogyo';
+import { MAGAKU_GOGYO } from '../config/gogyoYokai';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
 const res = (status: number, body: unknown) => ({ statusCode: status, headers: HEADERS, body: JSON.stringify(body) });
@@ -150,7 +152,14 @@ const _handler: APIGatewayProxyHandler = async (event) => {
   }
   patchCache(after);
 
-  const mine = await grant(deviceId, damage * MAGAKU.EXP_PER_DAMAGE);
+  // 魂の気が禍工の気に勝つ（または禍工の気に生まれる）なら、一撃の経験値を上乗せ
+  const prof = await ddb.send(new GetCommand({
+    TableName: PLAYER_PROFILE_TABLE, Key: { deviceId },
+    ProjectionExpression: 'gogyo, #j', ExpressionAttributeNames: { '#j': 'job' },
+  })).catch(() => null);
+  const gb = gogyoBonus(prof?.Item?.gogyo, MAGAKU_GOGYO[s.type_id], prof?.Item?.job as string | undefined);
+  const hitExp = applyGogyoExp(damage * MAGAKU.EXP_PER_DAMAGE, gb);
+  const mine = await grant(deviceId, hitExp);
   if (defeated) settled = await settle(after, deviceId);
 
   return res(200, {
@@ -160,7 +169,7 @@ const _handler: APIGatewayProxyHandler = async (event) => {
     ...(settled ? { contributors: settled.contributors, top: settled.top === deviceId, last_hit: true } : {}),
     jutsu: { current: j.current, max: j.max }, ...(j.curse_triggered ? { curse_triggered: true } : {}),
     hits_today: slot.used, daily_hits: MAGAKU.DAILY_HITS,
-    exp_gained: damage * MAGAKU.EXP_PER_DAMAGE + (defeated ? MAGAKU.DEFEAT_EXP : 0),
+    exp_gained: hitExp + (defeated ? MAGAKU.DEFEAT_EXP : 0), gogyo_bonus: gb ?? undefined,
     rank: mine.rank, rank_up: mine.rankUp,
   });
 };

@@ -11,6 +11,7 @@ import { isComplete } from '../lib/quests/logic';
 import { loadPlayerSnapshot, loadQuestRecords, QUEST_PROGRESS_TABLE } from '../lib/quests/store';
 import { computeRank } from '../lib/rank';
 import { guarded } from '../lib/ownerGuard';
+import { REBIRTH_CHARM_ATTR } from '../config/gogyo';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
 const res = (status: number, body: unknown) => ({ statusCode: status, headers: HEADERS, body: JSON.stringify(body) });
@@ -56,10 +57,16 @@ const _handler: APIGatewayProxyHandler = async (event) => {
     values[':ts'] = new Set([title]);
     setExpr += ', #t = :t';
   }
+  // 還り札（魂の気を問い直す品）
+  const charms = def.rewards.charms ?? 0;
+  if (charms > 0) {
+    names['#c'] = REBIRTH_CHARM_ATTR;
+    values[':c'] = charms;
+  }
   const upd = await ddb.send(new UpdateCommand({
     TableName: PLAYER_PROFILE_TABLE,
     Key: { deviceId },
-    UpdateExpression: `SET ${setExpr} ADD exp :gain${title ? ', titles :ts' : ''}`,
+    UpdateExpression: `SET ${setExpr} ADD exp :gain${title ? ', titles :ts' : ''}${charms > 0 ? ', #c :c' : ''}`,
     ...(Object.keys(names).length ? { ExpressionAttributeNames: names } : {}),
     ExpressionAttributeValues: values,
     ReturnValues: 'ALL_NEW',
@@ -88,6 +95,7 @@ const _handler: APIGatewayProxyHandler = async (event) => {
     title: title ?? null,
     item: def.rewards.item ?? null,
     perk: def.rewards.perk ?? null,
+    charms: charms || undefined,
     scene: def.scenes?.report ?? null,
   });
 };
