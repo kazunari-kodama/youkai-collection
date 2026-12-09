@@ -235,11 +235,6 @@ function openNotice(id, { fromList = false } = {}) {
   const el = _ntEnsureDom();
   const body = el.querySelector('#notices-body');
   body.innerHTML = '';
-  const head = _ntEl('div', 'nt-detail-head');
-  head.append(_ntKindTag(n));
-  body.append(head, _ntEl('div', 'nt-title', n.title));
-  const p = _ntPeriod(n);
-  if (p) body.appendChild(_ntEl('div', 'nt-period', p));
   if (n.image) {
     const src = _ntSafeUrl(n.image);
     if (src) {
@@ -247,13 +242,23 @@ function openNotice(id, { fromList = false } = {}) {
       img.src = src;
       img.alt = '';
       img.loading = 'lazy';
-      body.appendChild(img);
+      body.appendChild(img); // 宣伝画像は見出しより上に大きく出す
     }
   }
+  const head = _ntEl('div', 'nt-detail-head');
+  head.append(_ntKindTag(n));
+  body.append(head, _ntEl('div', 'nt-title', n.title));
+  const p = _ntPeriod(n);
+  if (p) body.appendChild(_ntEl('div', 'nt-period', p));
   if (n.body) body.appendChild(_ntEl('p', 'nt-body', n.body));
 
   const act = _ntActionButton(n);
-  if (act) body.appendChild(act);
+  if (act) {
+    body.appendChild(act);
+    // 画像を押しても、ボタンと同じこと（購入画面を開くなど）をする
+    const img = body.querySelector('.nt-image');
+    if (img) { img.classList.add('nt-image-link'); img.addEventListener('click', () => act.click()); }
+  }
 
   const back = _ntEl('button', 'nt-back', fromList ? '‹ 一覧にもどる' : 'あとで見る（メニューの「お知らせ」から見られます）');
   back.type = 'button';
