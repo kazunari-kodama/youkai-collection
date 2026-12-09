@@ -3,12 +3,15 @@
  *  - 中身は notices.json。書き換えて main に push すると出る（書き方は docs/notices.md）
  *  - 起動時：メンテナンスで止めている間（closed）は、先へ進めない案内を出す
  *  - 地図が出たあと：まだ見ていない popup のお知らせを1つ開く
+ *  - 地図の上：banner: true のお知らせを細い帯で出す。押すと開く。× で1日隠せる
  *  - いつでも：右上のメニュー「お知らせ」から一覧を見られる。未読があるとメニューに印
  *  - ボタンで催しの画面（解放＝購入）を直接開ける（action.type = "event"）
  * app.js の showNotice / showToast、events.js の openEventModal / _eventById / eventsFetch を使う。
  * ============================================================ */
 
 const NOTICE_SEEN_KEY = 'yk_notices_seen';
+const NOTICE_BANNER_HIDE_KEY = 'yk_notice_banner_hidden'; // { id: 隠す期限(ms) }
+const NOTICE_BANNER_HIDE_MS = 24 * 3600_000;
 const NOTICE_KIND = {
   event:       { label: '催し',           cls: 'nt-event' },
   campaign:    { label: 'キャンペーン',   cls: 'nt-campaign' },
@@ -17,7 +20,7 @@ const NOTICE_KIND = {
 };
 const NOTICE_KIND_ORDER = ['maintenance', 'event', 'campaign', 'info'];
 
-const _nt = { all: [], el: null, timer: null };
+const _nt = { all: [], el: null, timer: null, started: false };
 
 /** いまの時刻。URL に ?now=2027-02-01（または ISO の日時）を付けると、その時点として見られる（確認用） */
 function _ntNow() {
@@ -75,6 +78,7 @@ function noticesUnreadCount() {
 }
 function _ntUpdateBadge() {
   document.getElementById('btn-menu')?.classList.toggle('has-unread', noticesUnreadCount() > 0);
+  if (_nt.started) _ntRenderBanner();
 }
 
 const _NT_WEEK = '日月火水木金土';
@@ -120,6 +124,10 @@ async function noticesInit() {
     _ntUpdateBadge();
     if (_ntClosed()) _ntShowClosed();
   }, 10 * 60 * 1000);
+  // 上の帯の高さが変わったら（称号の欄が出たときなど）、バナーの位置を合わせる
+  const hud = document.querySelector('.hud-top');
+  if (hud && 'ResizeObserver' in window) new ResizeObserver(_ntPlaceBanner).observe(hud);
+  window.addEventListener('resize', _ntPlaceBanner);
 
   if (_ntClosed()) { _ntShowClosed(); return true; }
   return false;
@@ -144,6 +152,8 @@ function _ntShowClosed() {
 
 /** 地図と催しの一覧ができたあとに呼ぶ。まだ見ていない popup のお知らせを1つ開く */
 function noticesAfterStart() {
+  _nt.started = true;
+  _ntRenderBanner();
   const seen = _ntLoadSeen();
   const n = noticesActive().find((x) => x.popup && !seen.has(x.id));
   if (!n) return;
@@ -155,6 +165,75 @@ function noticesAfterStart() {
     if (++tries < 20) setTimeout(tryOpen, 3000);
   };
   setTimeout(tryOpen, 1500);
+}
+
+/* ------------------------------------------------------------
+ * 地図の上のバナー
+ * ------------------------------------------------------------ */
+
+function _ntBannerHidden() {
+  try { return JSON.parse(localStorage.getItem(NOTICE_BANNER_HIDE_KEY)) || {}; } catch { return {}; }
+}
+
+function _ntRenderBanner() {
+  const hidden = _ntBannerHidden();
+  const now = Date.now();
+  const n = noticesActive().find((x) => x.banner && !(hidden[x.id] > now));
+  let el = document.getElementById('notice-banner');
+  if (!n) { el?.remove(); document.body.classList.remove('has-nt-banner'); return; }
+  if (!el) {
+    el = _ntEl('div', 'nt-banner');
+    el.id = 'notice-banner';
+    document.body.appendChild(el);
+  }
+  if (el.dataset.id === n.id && el.dataset.seen === String(_ntLoadSeen().has(n.id))) return;
+  el.dataset.id = n.id;
+  el.dataset.seen = String(_ntLoadSeen().has(n.id));
+  el.innerHTML = '';
+
+  const main = _ntEl('button', 'nt-banner-main');
+  main.type = 'button';
+  const src = n.image && _ntSafeUrl(n.image);
+  if (src) {
+    const img = _ntEl('img', 'nt-banner-img');
+    img.src = src;
+    img.alt = '';
+    main.appendChild(img);
+  }
+  const txt = _ntEl('span', 'nt-banner-text');
+  const head = _ntEl('span', 'nt-banner-head');
+  head.append(_ntKindTag(n));
+  if (el.dataset.seen !== 'true') head.append(_ntEl('span', 'nt-new', 'NEW'));
+  txt.append(head, _ntEl('span', 'nt-banner-title', n.bannerText || n.title));
+  main.append(txt, _ntEl('span', 'nt-banner-go', '›'));
+  main.addEventListener('click', () => { _ntTrack('notice_banner', n); openNotice(n.id); });
+
+  const close = _ntEl('button', 'nt-banner-close', '×');
+  close.type = 'button';
+  close.setAttribute('aria-label', 'きょうは隠す');
+  close.addEventListener('click', () => {
+    const h = _ntBannerHidden();
+    for (const k of Object.keys(h)) if (h[k] <= Date.now()) delete h[k];
+    h[n.id] = Date.now() + NOTICE_BANNER_HIDE_MS;
+    localStorage.setItem(NOTICE_BANNER_HIDE_KEY, JSON.stringify(h));
+    el.remove();
+    document.body.classList.remove('has-nt-banner');
+    showToast('お知らせは、右上のメニューからいつでも見られます');
+  });
+
+  el.append(main, close);
+  _ntPlaceBanner();
+}
+
+/** 上の帯（タイトル・陣営・称号）のすぐ下に置く */
+function _ntPlaceBanner() {
+  const el = document.getElementById('notice-banner');
+  const hud = document.querySelector('.hud-top');
+  if (!el || !hud) return;
+  el.style.top = `${Math.round(hud.getBoundingClientRect().bottom) + 8}px`;
+  // 地図の拡大・縮小ボタンを、バナーの下へずらす
+  document.body.style.setProperty('--nt-banner-h', `${el.offsetHeight + 8}px`);
+  document.body.classList.add('has-nt-banner');
 }
 
 /* ------------------------------------------------------------
