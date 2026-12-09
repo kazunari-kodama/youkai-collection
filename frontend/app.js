@@ -1817,13 +1817,16 @@ async function dismissIntro({ instant = false } = {}) {
   document.getElementById('intro').classList.add('hide');
   setTimeout(async () => {
     document.getElementById('intro').style.display = 'none';
+    // メンテナンスで止めている間は、ここで止める（notices.js）
+    if (typeof noticesInit === 'function' && await noticesInit()) return;
     await _loadDataWithRetry();
     waitForLeaflet(async () => {
       initMap();
       _initSkillUI();
       startGeolocation();
       await restoreRallyFromStorage();
-      if (typeof eventsInit === 'function') eventsInit();
+      if (typeof eventsInit === 'function') await eventsInit();
+      if (typeof noticesAfterStart === 'function') noticesAfterStart();
     });
     await _reconcileRoleWithRecord();
     refreshGlobalStats();

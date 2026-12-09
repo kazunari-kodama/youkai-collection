@@ -173,6 +173,7 @@ async function toggleMainMenu(force) {
   const member = token && _acIsMember(token);
   menu.innerHTML = `
     <div class="mm-status">${token ? `ログイン中<br><b></b>${member ? '<span class="mm-premium">プレミアム</span>' : ''}` : 'ログインしていません'}</div>
+    <button type="button" class="mm-item" data-act="notices">お知らせ${typeof noticesUnreadCount === 'function' && noticesUnreadCount() ? `<span class="mm-badge">${noticesUnreadCount()}</span>` : ''}</button>
     <button type="button" class="mm-item" data-act="account">${member ? 'アカウント引継ぎ（記録の確認）' : token ? 'アカウント引継ぎ（プレミアム）' : 'ログイン／アカウント引継ぎ'}</button>
     ${member ? '<a class="mm-item" href="academic.html">学術モード</a>' : ''}
     <button type="button" class="mm-item" data-act="feedback">不具合・感想を送る <span class="beta-mark">β</span></button>
@@ -184,6 +185,7 @@ async function toggleMainMenu(force) {
     <a class="mm-item small" href="tokushoho.html">特定商取引法に基づく表記</a>`;
   if (email) menu.querySelector('.mm-status b').textContent = email;
   menu.querySelector('[data-act="account"]').addEventListener('click', () => { toggleMainMenu(false); openAccountModal(); });
+  menu.querySelector('[data-act="notices"]').addEventListener('click', () => { toggleMainMenu(false); openNotices(); });
   menu.querySelector('[data-act="feedback"]').addEventListener('click', () => { toggleMainMenu(false); openFeedback(); });
   menu.hidden = false;
   btn.setAttribute('aria-expanded', 'true');

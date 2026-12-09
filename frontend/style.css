@@ -3178,3 +3178,41 @@ body.debug-on .jutsu-orb .jo-label::after { content: ' ⟳'; color: #9ef0c0; }
 @media (prefers-reduced-motion: reduce) {
   .cr-rays, .cr-img { animation: none !important; }
 }
+
+/* ============================================================
+ * お知らせ（notices.js）
+ * ============================================================ */
+.menu-btn { position: relative; }
+.menu-btn.has-unread::after {
+  content: ''; position: absolute; top: -4px; right: -4px; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--vermilion); border: 1.5px solid var(--paper);
+}
+.mm-badge {
+  display: inline-block; min-width: 18px; margin-left: 8px; padding: 0 5px; border-radius: 9px;
+  background: var(--vermilion); color: #fff; font-size: 11px; line-height: 18px; text-align: center; font-family: 'Noto Serif JP', serif;
+}
+.notices-modal { text-align: left; }
+.nt-empty { font-size: 13px; color: var(--ink-soft); text-align: center; margin: 24px 0 8px; }
+.nt-list { list-style: none; margin: 14px 0 0; }
+.nt-list li + li { margin-top: 8px; }
+.nt-row {
+  display: block; width: 100%; text-align: left; padding: 12px 12px 11px; cursor: pointer;
+  background: rgba(255,255,255,0.45); border: 1px solid rgba(138,31,26,0.25); color: var(--ink); font: inherit;
+}
+.nt-row:hover, .nt-row:active { background: rgba(200,48,42,0.07); }
+.nt-row-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.nt-row-date { font-size: 11px; color: var(--ink-soft); margin-left: auto; }
+.nt-row-title { font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 15px; margin-top: 6px; letter-spacing: 0.04em; }
+.nt-row-sum { font-size: 12px; color: var(--ink-soft); margin-top: 3px; line-height: 1.6; }
+.nt-kind { display: inline-block; padding: 1px 8px; font-size: 10.5px; letter-spacing: 0.1em; color: #fff; background: #5a4a38; }
+.nt-kind.nt-event { background: #2f5d86; }
+.nt-kind.nt-campaign { background: var(--vermilion); }
+.nt-kind.nt-maint { background: #6b5d2a; }
+.nt-new { font-size: 10px; font-weight: 700; color: var(--vermilion); letter-spacing: 0.08em; }
+.nt-detail-head { margin-top: 2px; }
+.nt-title { font-family: 'Shippori Mincho B1', serif; font-weight: 800; font-size: 21px; line-height: 1.45; margin: 8px 0 2px; letter-spacing: 0.04em; }
+.nt-period { font-size: 12px; color: var(--ink-soft); margin-bottom: 10px; }
+.nt-image { display: block; width: 100%; height: auto; margin: 10px 0 4px; border: 1px solid rgba(26,20,16,0.2); }
+.nt-body { font-size: 13.5px; line-height: 1.9; white-space: pre-line; margin: 12px 0 18px; color: var(--ink-soft); }
+.nt-action { margin-bottom: 4px; }
+.nt-back { display: block; margin: 12px auto 0; background: none; border: none; color: var(--ink-soft); font-size: 12px; text-decoration: underline; cursor: pointer; font-family: inherit; }
