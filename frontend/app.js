@@ -2313,7 +2313,7 @@ const SKILL_DEFS = {
   ],
   miko: [
     { id: 'reveal',   name: '神降',   desc: '神の力を借りて妖怪の真名・伝承・出没地を顕現させる。封印・契約済みの妖怪からコレクション画面で発動。', locationBased: false },
-    { id: 'chinkon',  name: '鎮魂術', desc: '荒魂化した妖怪の魂を鎮め、和魂へと変容させる。荒魂妖怪の13m圏内で発動。神子のランクが妖怪の妖力と同等以上でなければ使えない。', locationBased: true },
+    { id: 'chinkon',  name: '鎮魂術', desc: '荒魂化した妖怪の魂を鎮め、和魂へと変容させる。荒魂妖怪の20m圏内で発動。神子のランクが妖怪の妖力と同等以上でなければ使えない。', locationBased: true },
     { id: 'omikuji',  name: 'おみくじ', desc: '神意を問い、運命を引く。1日1回のみ。大吉〜大凶まで5種。', locationBased: false },
   ],
   yojutsushi: [
