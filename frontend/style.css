@@ -3245,6 +3245,7 @@ body.debug-on .jutsu-orb .jo-label::after { content: ' ⟳'; color: #9ef0c0; }
   color: rgba(240,230,210,0.6); font-size: 16px; cursor: pointer;
 }
 body.has-nt-banner .leaflet-top.leaflet-left { margin-top: var(--nt-banner-h, 0px); transition: margin-top 0.3s; }
+body.has-nt-banner .magaku-badge { top: calc(var(--nt-banner-bottom, 80px) + 8px); }
 
 /* ============================================================
  * 全国の勢力ゲージ（左下、霊玉の右どなり）

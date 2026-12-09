@@ -233,6 +233,8 @@ function _ntPlaceBanner() {
   el.style.top = `${Math.round(hud.getBoundingClientRect().bottom) + 8}px`;
   // 地図の拡大・縮小ボタンを、バナーの下へずらす
   document.body.style.setProperty('--nt-banner-h', `${el.offsetHeight + 8}px`);
+  // 穢れの表示（magaku.js）など、上部中央の表示はバナーの下へずらす
+  document.body.style.setProperty('--nt-banner-bottom', `${Math.round(hud.getBoundingClientRect().bottom) + 8 + el.offsetHeight}px`);
   document.body.classList.add('has-nt-banner');
 }
 
