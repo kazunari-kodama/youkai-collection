@@ -15,7 +15,7 @@ function getDeviceId() {
 }
 
 const DEVICE_ID = getDeviceId();
-const CAPTURE_RADIUS_M = 13;
+const CAPTURE_RADIUS_M = 20;
 const IS_QR_TEST = new URLSearchParams(location.search).get('qr') === '1';
 
 // デバッグボタン（地図を押した場所へ移動）は dev 環境と、Cognito の admin グループの人だけに出す。

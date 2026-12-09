@@ -1,7 +1,7 @@
 import type { APIGatewayProxyHandler } from 'aws-lambda';
 import { GetCommand, DeleteCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import { ddb, YOUKAI_TABLE, CAPTURES_TABLE, PLAYER_PROFILE_TABLE, ARAGAMI_TABLE } from '../lib/dynamodb';
-import { distanceMeters } from '../lib/distance';
+import { CAPTURE_RADIUS_M, distanceMeters } from '../lib/distance';
 import { deductJutsu } from '../lib/jutsuriyoku';
 import { JUTSU_COST, YOURYOKU_RANKS, rankMeetsYouryoku } from '../types/skill';
 import type { YokaiDBItem } from '../types/youkai';
@@ -9,7 +9,6 @@ import { isValidDeviceId } from '../lib/deviceId';
 import { guarded } from '../lib/ownerGuard';
 import { withSkillRank } from '../lib/skillRank';
 
-const CAPTURE_RADIUS_M = 13;
 const CHINKON_EXP      = 20;
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
 
