@@ -7,6 +7,8 @@ const COGNITO_REGION      = 'ap-northeast-1';
 // 妖怪屋のアカウント（event.youkaiya.jp と共有）。docs/account.md
 const COGNITO_USER_POOL_ID = 'ap-northeast-1_CAug8JqiF';
 const COGNITO_CLIENT       = '69d8l7kr2s2bv6js49jkjfuir9';
+// 共有プールの CustomMessage トリガーが、メールの名義を妖怪コレクション用にするための目印
+const COGNITO_CLIENT_METADATA = { app: 'collection' };
 const TOKEN_KEY            = 'ac_id_token';
 const REFRESH_KEY          = 'ac_refresh_token';
 /** 招待 URL（?invite=）のコード。新規登録・確認コードの入力をはさんでも消えないよう sessionStorage に置く */
@@ -194,8 +196,16 @@ function doLogin() {
         enterPremium(idToken, refreshToken);
       },
       onFailure(err) {
-        showError(translateCognitoError(err.code || err.message || 'ログインに失敗しました'));
         resetBtn();
+        // 登録したがメール確認が済んでいない：コードを送り直して確認コードの画面へ
+        if (String(err.code || err.name || err.message).includes('UserNotConfirmed')) {
+          pendingSignupEmail    = email;
+          pendingSignupPassword = password;
+          switchAuthMode('confirm');
+          doResendCode();
+          return;
+        }
+        showError(translateCognitoError(err.code || err.message || 'ログインに失敗しました'));
       },
       newPasswordRequired() {
         showError('パスワードの変更が必要です。管理者にお問い合わせください。');
@@ -300,6 +310,7 @@ function doSignup() {
   try {
     const userPool = getUserPool();
     const attrs = [ new AmazonCognitoIdentity.CognitoUserAttribute({ Name: 'email', Value: email }) ];
+    // ClientMetadata はメール文面（共有プールの CustomMessage）で「妖怪屋」名義にするための目印
     userPool.signUp(email, password, attrs, null, (err, result) => {
       reset();
       if (err) { showError(translateCognitoError(err.code || err.message || '登録に失敗しました')); return; }
@@ -309,7 +320,7 @@ function doSignup() {
       // 共有プールは登録時に自動で確認されることがある（メール確認を入れるまで）。そのときはそのままログイン
       if (result?.userConfirmed) { autoLoginAfterConfirm(email, password); return; }
       switchAuthMode('confirm');
-    });
+    }, COGNITO_CLIENT_METADATA);
   } catch (e) {
     reset();
     showError('通信エラーが発生しました。');
@@ -342,6 +353,22 @@ function doConfirm() {
     reset();
     showError('通信エラーが発生しました。');
   }
+}
+
+/** 確認コードを送り直す */
+function doResendCode() {
+  clearError();
+  if (!pendingSignupEmail) { showError('登録情報が不明です。最初からやり直してください。'); switchAuthMode('signup'); return; }
+  const cognitoUser = new AmazonCognitoIdentity.CognitoUser({ Username: pendingSignupEmail, Pool: getUserPool() });
+  cognitoUser.resendConfirmationCode((err) => {
+    if (err) {
+      // 既に確認済みならそのままログインへ
+      if (String(err.code || err.message).includes('NotAuthorized')) { autoLoginAfterConfirm(pendingSignupEmail, pendingSignupPassword); return; }
+      showError(translateCognitoError(err.code || err.message || '確認コードを送れませんでした'));
+      return;
+    }
+    showBanner('success', `${pendingSignupEmail} 宛に確認コードを送りました。メールに記載のコードを入力してください。`);
+  }, COGNITO_CLIENT_METADATA);
 }
 
 function autoLoginAfterConfirm(email, password) {
