@@ -1,5 +1,5 @@
 /**
- * POST /account/link { deviceId, choose?: 'account' | 'device' }   （Cognito 認証。premium か admin）
+ * POST /account/link { deviceId, choose?: 'account' | 'device' }   （Cognito 認証。ログインしていれば誰でも。2026-12-10 に無料の登録者へ開いた）
  *
  * アカウント連携: アカウントに「代表の端末ID（player_id）」を1つ持たせ、どの端末でもログインすれば
  * 同じ記録で遊べるようにする。ゲームの記録はすべて端末IDに結びついているので、テーブルは作り替えず、
@@ -74,8 +74,6 @@ export const handler: APIGatewayProxyHandler = async (event) => {
   const claims = event.requestContext.authorizer?.claims ?? {};
   const sub = claims.sub as string | undefined;
   if (!sub) return res(401, { error: 'UNAUTHORIZED' });
-  const groups = String(claims['cognito:groups'] ?? '');
-  if (!/(^|[,\s\[])(premium|admin)([,\s\]]|$)/.test(groups)) return res(403, { error: 'PREMIUM_REQUIRED' });
 
   let body: { deviceId?: string; choose?: string };
   try { body = JSON.parse(event.body ?? '{}'); } catch { return res(400, { error: 'Invalid JSON' }); }

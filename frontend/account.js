@@ -1,5 +1,5 @@
 /* ============================================================
- * アカウント連携（プレミアム：1,500円・買い切り。学術モードとセット）
+ * アカウント連携（無料のアカウント登録で使える。2026-12-10〜）
  *   ログインすると、どの端末でも同じ記録で遊べる。
  *   ゲームの記録は端末IDに結びついているので、アカウントの「代表の端末ID」に
  *   クッキーを切り替えて開き直す（POST /account/link）。
@@ -18,6 +18,8 @@ function _acGroups(token) {
   return Array.isArray(g) ? g : String(g ?? '').split(',').filter(Boolean);
 }
 const _acIsMember = (token) => { const g = _acGroups(token); return g.includes('premium') || g.includes('admin'); };
+/** 連携できるか（ログインしていれば誰でも） */
+const _acCanLink = (token) => !!_acParse(token)?.sub;
 
 /** 端末IDを切り替えて開き直す（getDeviceId と同じクッキー） */
 function _acSwitchPlayer(playerId) {
@@ -47,7 +49,7 @@ const _acSummary = (s) => `妖怪 ${s.captured} 体・ランク${s.rank}・経�
 /** 連携の結果に応じて、切り替え・選択・完了を案内する */
 function _acHandle(r, { quiet = false } = {}) {
   if (!r.ok) {
-    if (!quiet) showToast(r.data?.error === 'PREMIUM_REQUIRED' ? 'プレミアムに入るとアカウント連携できる' : 'アカウント連携に失敗した。電波の良い場所で、もう一度');
+    if (!quiet) showToast(r.status === 401 ? 'ログインの期限が切れた。もう一度ログインしてほしい' : 'アカウント連携に失敗した。電波の良い場所で、もう一度');
     return;
   }
   const d = r.data;
@@ -97,13 +99,13 @@ function _acChoose(account, device) {
   document.body.appendChild(el);
 }
 
-/** 起動時: プレミアムでログイン済みなら、黙って連携を確かめる（同じ端末IDなら何もしない） */
+/** 起動時: ログイン済みなら、黙って連携を確かめる（同じ端末IDなら何もしない） */
 async function accountAutoLink() {
   let done = null;
   try { done = sessionStorage.getItem('ac_linked'); } catch { /* 無視 */ }
   if (done === DEVICE_ID) return;
   const token = await _adminIdToken();
-  if (!token || !_acIsMember(token)) return;
+  if (!token || !_acCanLink(token)) return;
   _acHandle(await _acLink(token), { quiet: true });
 }
 
@@ -113,12 +115,8 @@ async function openAccountModal() {
   const email = token ? _acParse(token)?.email : null;
   let body, actionLabel, onAction;
   if (!token) {
-    body = 'プレミアム（1,500円・買い切り）に入ると、記録をクラウドに保存して、機種変更しても・どの端末でも同じ記録で遊べます。学術モードも使えます。\n\nすでにアカウントをお持ちなら、ログインしてください。';
-    actionLabel = 'ロ グ イ ン';
-    onAction = () => { location.href = ACCOUNT_LOGIN_URL; };
-  } else if (!_acIsMember(token)) {
-    body = `${email ?? ''} でログイン中です。\n\nアカウント連携はプレミアム（1,500円・買い切り）の機能です。`;
-    actionLabel = 'プ レ ミ ア ム へ';
+    body = 'アカウントを作ると（無料）、記録をクラウドに保存して、機種変更しても・どの端末でも同じ記録で遊べます。\n\nはじめての方は新規登録、すでにアカウントをお持ちならログインしてください。';
+    actionLabel = 'ログイン／登録';
     onAction = () => { location.href = ACCOUNT_LOGIN_URL; };
   } else {
     body = `${email ?? ''} でログイン中です。\n\nこの端末の記録がアカウントに保存されているかを確かめます。`;
@@ -175,7 +173,7 @@ async function toggleMainMenu(force) {
     <div class="mm-status">${token ? `ログイン中<br><b></b>${member ? '<span class="mm-premium">プレミアム</span>' : ''}` : 'ログインしていません'}</div>
     <button type="button" class="mm-item" data-act="notices">お知らせ${typeof noticesUnreadCount === 'function' && noticesUnreadCount() ? `<span class="mm-badge">${noticesUnreadCount()}</span>` : ''}</button>
     <button type="button" class="mm-item" data-act="gogyo">魂の気${typeof _gq !== 'undefined' && _gq.current ? `<span class="mm-sub">${GOGYO_INFO[_gq.current].name}</span>` : ''}</button>
-    <button type="button" class="mm-item" data-act="account">${member ? 'アカウント引継ぎ（記録の確認）' : token ? 'アカウント引継ぎ（プレミアム）' : 'ログイン／アカウント引継ぎ'}</button>
+    <button type="button" class="mm-item" data-act="account">${token ? 'アカウント引継ぎ（記録の確認）' : 'ログイン／アカウント引継ぎ'}</button>
     ${member ? '<a class="mm-item" href="academic.html">学術モード</a>' : ''}
     <button type="button" class="mm-item" data-act="feedback">不具合・感想を送る <span class="beta-mark">β</span></button>
     <a class="mm-item" href="about/beta/">ベータテストのご案内</a>

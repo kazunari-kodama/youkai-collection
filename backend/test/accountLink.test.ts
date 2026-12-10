@@ -66,9 +66,11 @@ const played = (d: string) => {
   tbl('profile').set(d, { deviceId: d, exp: 50, rank: 'C' });
 };
 
-test('premium でなければ使えない', async () => {
-  const r = await call('sub-x', { deviceId: D1 }, '');
-  assert.equal(r.status, 403);
+test('ログインしていなければ使えない。無料の登録者（グループなし）でも使える', async () => {
+  const anon = await (link as any)({ body: JSON.stringify({ deviceId: D1 }), requestContext: { authorizer: { claims: {} } } }, {} as any, () => {});
+  assert.equal(anon.statusCode, 401);
+  const r = await call('sub-free', { deviceId: '99999999-9999-4999-8999-999999999999' }, '');
+  assert.equal(r.status, 200);
 });
 
 test('はじめての連携は、いまの端末の記録がアカウントの記録になる。新しい端末では聞かずに切り替わる', async () => {

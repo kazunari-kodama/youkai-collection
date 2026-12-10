@@ -93,6 +93,8 @@ window.addEventListener('DOMContentLoaded', () => {
     showBanner('success', '決済ありがとうございます。反映まで少し時間がかかる場合があります。少し待ってから再ログインすると学術モードが解放されます。');
   } else if (checkout === 'cancel') {
     showBanner('cancel', '決済がキャンセルされました。いつでもアップグレードできます。');
+  } else if (qs.get('from') === 'game') {
+    showBanner('success', 'ゲームの記録を引き継ぐアカウントです（登録は無料）。はじめての方は新規登録、お持ちの方はログインしてください。');
   } else {
     const token = localStorage.getItem(TOKEN_KEY);
     if (token && !isTokenExpired(token) && isPremium(token)) {
@@ -170,13 +172,20 @@ function doLogin() {
         }
 
         // 非プレミアムでもログインは通し、アップグレード画面へ誘導する。
-        // 非プレミアムトークンは localStorage に保存せず、決済呼び出し用にメモリ保持のみ。
+        // 非プレミアムトークンは原則 localStorage に保存せず、決済呼び出し用にメモリ保持のみ（ゲームから来たときは別）。
         if (!isPremium(idToken)) {
           pendingIdToken = idToken;
           pendingCognitoUser = cognitoUser;
           pendingRefreshToken = result.getRefreshToken();
           const invite = sessionStorage.getItem(INVITE_KEY);
           if (invite) { redeemInvite(invite); return; }
+          // ゲームの「引継」から来たときは、無料の登録者でもトークンを渡してゲームへ戻る（そこでアカウント連携する）
+          if (new URLSearchParams(location.search).get('from') === 'game') {
+            localStorage.setItem(TOKEN_KEY,   idToken);
+            localStorage.setItem(REFRESH_KEY, refreshToken);
+            location.href = './';
+            return;
+          }
           showUpgradeView();
           return;
         }
