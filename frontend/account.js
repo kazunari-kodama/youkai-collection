@@ -1,13 +1,20 @@
 /* ============================================================
- * アカウント連携（無料のアカウント登録で使える。2026-12-10〜）
+ * アカウント（妖怪屋のアカウント。無料で登録でき、逢魔ヶ関と共通）
  *   ログインすると、どの端末でも同じ記録で遊べる。
  *   ゲームの記録は端末IDに結びついているので、アカウントの「代表の端末ID」に
  *   クッキーを切り替えて開き直す（POST /account/link）。
- *   ログインは学術モードの画面（academic.html）で行い、トークンを共有する。
+ *   ログイン・新規登録・確認コードはこの画面のダイアログで行う（2026-12-10〜。以前は学術モードの画面へ移っていた）。
+ *   トークンは学術モードと同じキー（ac_id_token / ac_refresh_token）に置くので、学術モードもそのまま開ける。
+ *   パスワード再設定の画面は逢魔ヶ関（event.youkaiya.jp）にあるのでリンクする（共有アカウント: docs/account.md）。
  * app.js の後に読み込む。
  * ============================================================ */
 
-const ACCOUNT_LOGIN_URL = 'academic.html?from=game';
+const AC_POOL_ID = 'ap-northeast-1_CAug8JqiF';
+const AC_CLIENT_ID = '69d8l7kr2s2bv6js49jkjfuir9';
+// 確認コードのメールを「妖怪コレクション」名義にする目印（共有プールの CustomMessage が見る）
+const AC_CLIENT_METADATA = { app: 'collection' };
+const AC_PASSWORD_RESET_URL = 'https://event.youkaiya.jp/#/password-reset';
+const AC_COGNITO_SDK = 'https://cdn.jsdelivr.net/npm/amazon-cognito-identity-js@6/dist/amazon-cognito-identity.min.js';
 
 function _acParse(token) {
   try { return JSON.parse(decodeURIComponent(escape(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))))); }
@@ -109,54 +116,253 @@ async function accountAutoLink() {
   _acHandle(await _acLink(token), { quiet: true });
 }
 
-/** 「引継」ボタン */
+/** アカウントの画面（ログイン中なら記録の確認・ログアウト、未ログインならログインのダイアログ） */
 async function openAccountModal() {
   const token = await _adminIdToken();
-  const email = token ? _acParse(token)?.email : null;
-  let body, actionLabel, onAction;
-  if (!token) {
-    body = 'アカウントを作ると（無料）、記録をクラウドに保存して、機種変更しても・どの端末でも同じ記録で遊べます。\n\nはじめての方は新規登録、すでにアカウントをお持ちならログインしてください。';
-    actionLabel = 'ログイン／登録';
-    onAction = () => { location.href = ACCOUNT_LOGIN_URL; };
-  } else {
-    body = `${email ?? ''} でログイン中です。\n\nこの端末の記録がアカウントに保存されているかを確かめます。`;
-    actionLabel = '記 録 を 確 か め る';
-    onAction = async () => _acHandle(await _acLink(token));
-  }
-  showNotice({ title: 'ア カ ウ ン ト 連 携', body, actionLabel, onAction });
-  if (token) {
+  if (!token) { openLoginModal(); return; }
+  const email = _acParse(token)?.email ?? '';
+  const member = _acIsMember(token);
+  const body = `${email} でログイン中です。${member ? '（プレミアム）' : ''}
+
+この端末の記録がアカウントに保存されているかを確かめます。`;
+  const actionLabel = '記 録 を 確 か め る';
+  const onAction = async () => _acHandle(await _acLink(token));
+  showNotice({ title: 'ア カ ウ ン ト', body, actionLabel, onAction });
+  {
     // ログアウトの小さなリンクを添える
     const box = document.getElementById('notice-modal');
     const out = document.createElement('button');
     out.type = 'button';
     out.className = 'ac-logout';
     out.textContent = 'ログアウト';
-    out.addEventListener('click', () => {
-      let linked = false;
-      try {
-        linked = localStorage.getItem('ac_player') === DEVICE_ID;
-        localStorage.removeItem('ac_id_token'); localStorage.removeItem('ac_refresh_token');
-        localStorage.removeItem('ac_player'); sessionStorage.removeItem('ac_linked');
-      } catch { /* 無視 */ }
-      closeNotice();
-      if (linked) {
-        // アカウントの記録はログインが無いと開けないので、この端末は新しい記録に切り替える
-        showNotice({
-          title: 'ロ グ ア ウ ト',
-          body: 'ログアウトしました。\nこの端末は新しい記録で始まります。アカウントの記録は、ログインすればいつでも戻せます。',
-          actionLabel: 'わ か っ た',
-          onAction: () => _acSwitchPlayer(crypto.randomUUID()),
-          dismissible: false,
-        });
-      } else {
-        showToast('ログアウトした（この端末の記録はそのまま）');
-      }
-    });
+    out.addEventListener('click', () => { closeNotice(); accountLogout(); });
     box.querySelector('.modal')?.appendChild(out);
     // 次に開いたときに残らないよう、閉じたら外す
     const obs = new MutationObserver(() => { if (!box.classList.contains('show')) { out.remove(); obs.disconnect(); } });
     obs.observe(box, { attributes: true, attributeFilter: ['class'] });
   }
+}
+
+/** ログアウト。アカウントの記録で遊んでいた端末は、新しい記録に切り替える */
+function accountLogout() {
+  let linked = false;
+  try {
+    linked = localStorage.getItem('ac_player') === DEVICE_ID;
+    localStorage.removeItem('ac_id_token'); localStorage.removeItem('ac_refresh_token');
+    localStorage.removeItem('ac_player'); sessionStorage.removeItem('ac_linked');
+  } catch { /* 無視 */ }
+  accountRenderChip();
+  if (linked) {
+    // アカウントの記録はログインが無いと開けないので、この端末は新しい記録に切り替える
+    showNotice({
+      title: 'ロ グ ア ウ ト',
+      body: 'ログアウトしました。\nこの端末は新しい記録で始まります。アカウントの記録は、ログインすればいつでも戻せます。',
+      actionLabel: 'わ か っ た',
+      onAction: () => _acSwitchPlayer(crypto.randomUUID()),
+      dismissible: false,
+    });
+  } else {
+    showToast('ログアウトした（この端末の記録はそのまま）');
+  }
+}
+
+/* ---------- ログイン・新規登録・確認コード（この画面のダイアログ） ---------- */
+
+let _acSdkPromise = null;
+/** Cognito の SDK は、ログインするときだけ読み込む（ゲームの起動を重くしない） */
+function _acLoadSdk() {
+  if (window.AmazonCognitoIdentity) return Promise.resolve();
+  _acSdkPromise ??= new Promise((resolve, reject) => {
+    const sc = document.createElement('script');
+    sc.src = AC_COGNITO_SDK;
+    sc.onload = () => resolve();
+    sc.onerror = () => { _acSdkPromise = null; reject(new Error('sdk')); };
+    document.head.appendChild(sc);
+  });
+  return _acSdkPromise;
+}
+const _acPool = () => new AmazonCognitoIdentity.CognitoUserPool({ UserPoolId: AC_POOL_ID, ClientId: AC_CLIENT_ID });
+const _acUser = (email) => new AmazonCognitoIdentity.CognitoUser({ Username: email, Pool: _acPool() });
+
+function _acErrorText(err) {
+  const s = String(err?.code || err?.name || err?.message || err || '');
+  if (s.includes('NotAuthorized') || s.includes('Incorrect')) return 'メールアドレスかパスワードが違います。';
+  if (s.includes('UserNotFound')) return 'アカウントが見つかりません。';
+  if (s.includes('LimitExceeded') || s.includes('TooManyRequests')) return '試した回数が多すぎます。しばらく待ってからお試しください。';
+  if (s.includes('UsernameExists')) return 'このメールアドレスは登録済みです。ログインしてください（逢魔ヶ関のアカウントも使えます）。';
+  if (s.includes('InvalidPassword')) return 'パスワードは8文字以上で、小文字の英字と数字を含めてください。';
+  if (s.includes('CodeMismatch')) return '確認コードが違います。';
+  if (s.includes('ExpiredCode')) return '確認コードの期限が切れています。もう一度送ってください。';
+  if (s.includes('InvalidParameter')) return '入力内容を確かめてください。';
+  if (s.includes('PasswordResetRequired')) return 'パスワードの再設定が必要です。「パスワードを忘れた方」から再設定してください。';
+  return 'うまくいかなかった。電波の良い場所で、もう一度お試しください。';
+}
+
+/**
+ * ログインのダイアログ。mode: 'login' | 'signup'
+ * ログインできたらトークンを保存し、そのままアカウント連携（記録の引継ぎ）を確かめる。
+ */
+function openLoginModal({ mode = 'login', lead = '' } = {}) {
+  toggleMainMenu(false);
+  document.querySelector('.ac-login')?.remove();
+  const el = document.createElement('div');
+  el.className = 'reward-overlay show fb-overlay ac-login';
+  el.innerHTML = `
+    <form class="reward-card fb-card" novalidate autocomplete="on">
+      <div class="reward-head">ア カ ウ ン ト</div>
+      <div class="fb-lead ac-lead"></div>
+      <div class="ac-tabs" role="tablist">
+        <button type="button" class="ac-tab" data-mode="login">ログイン</button>
+        <button type="button" class="ac-tab" data-mode="signup">新規登録（無料）</button>
+      </div>
+      <div class="ac-pane" data-pane="cred">
+        <label>メールアドレス<input name="email" type="email" maxlength="200" autocomplete="username" inputmode="email" required></label>
+        <label>パスワード<input name="password" type="password" maxlength="200" autocomplete="current-password" required></label>
+        <div class="fb-note ac-pw-hint" hidden>8文字以上・小文字の英字と数字を含めてください。</div>
+      </div>
+      <div class="ac-pane" data-pane="confirm" hidden>
+        <div class="fb-lead ac-confirm-lead"></div>
+        <label>確認コード<input name="code" type="text" maxlength="10" autocomplete="one-time-code" inputmode="numeric"></label>
+        <button type="button" class="ac-link ac-resend">コードをもう一度送る</button>
+      </div>
+      <div class="fb-err" role="alert"></div>
+      <button type="submit" class="quest-btn ac-submit"></button>
+      <a class="ac-link ac-forgot" href="${AC_PASSWORD_RESET_URL}" target="_blank" rel="noopener">パスワードを忘れた方（逢魔ヶ関の画面で再設定します）</a>
+      <div class="fb-note">妖怪屋のアカウントは、催事予約サイト「逢魔ヶ関」と共通です。登録すると<a href="terms.html" target="_blank">利用規約</a>と<a href="privacy.html" target="_blank">プライバシーポリシー</a>に同意したものとします。</div>
+      <button type="button" class="btn-secondary fb-cancel">閉じる</button>
+    </form>`;
+  const form = el.querySelector('form');
+  const $ = (sel) => el.querySelector(sel);
+  const err = $('.fb-err');
+  const submit = $('.ac-submit');
+  let step = mode; // 'login' | 'signup' | 'confirm'
+  let pendingEmail = '', pendingPassword = '';
+
+  const LABEL = { login: 'ロ グ イ ン', signup: '登 録 す る', confirm: '確 認 す る' };
+  const render = () => {
+    err.textContent = '';
+    $('.ac-lead').textContent = lead || (step === 'signup'
+      ? 'アカウントを作ると（無料）、記録をクラウドに保存して、機種変更しても・どの端末でも同じ記録で遊べます。'
+      : step === 'confirm' ? '' : 'ログインすると、アカウントに保存した記録で遊べます。');
+    el.querySelectorAll('.ac-tab').forEach((b) => b.classList.toggle('active', b.dataset.mode === (step === 'confirm' ? 'signup' : step)));
+    $('.ac-tabs').hidden = step === 'confirm';
+    $('[data-pane="cred"]').hidden = step === 'confirm';
+    $('[data-pane="confirm"]').hidden = step !== 'confirm';
+    $('.ac-pw-hint').hidden = step !== 'signup';
+    $('.ac-forgot').hidden = step !== 'login';
+    form.password.autocomplete = step === 'signup' ? 'new-password' : 'current-password';
+    submit.textContent = LABEL[step];
+    if (step === 'confirm') {
+      $('.ac-confirm-lead').textContent = `${pendingEmail} 宛に確認コードを送りました。メールに書かれた6桁のコードを入れてください（届かないときは迷惑メールのフォルダもご確認ください）。`;
+      form.code.focus();
+    }
+  };
+  const busy = (on, text) => { submit.disabled = on; submit.textContent = on ? text : LABEL[step]; };
+  const toConfirm = (email, password) => { pendingEmail = email; pendingPassword = password; step = 'confirm'; render(); };
+
+  const login = (email, password) => new Promise((resolve) => {
+    const details = new AmazonCognitoIdentity.AuthenticationDetails({ Username: email, Password: password });
+    _acUser(email).authenticateUser(details, {
+      onSuccess: (r) => resolve({ ok: true, id: r.getIdToken().getJwtToken(), refresh: r.getRefreshToken().getToken() }),
+      onFailure: (e) => resolve({ ok: false, err: e }),
+      newPasswordRequired: () => resolve({ ok: false, err: 'PasswordResetRequired' }),
+    });
+  });
+
+  const finishLogin = async (email, password) => {
+    busy(true, 'ログイン中…');
+    const r = await login(email, password);
+    if (!r.ok) {
+      busy(false);
+      if (String(r.err?.code || r.err?.name || '').includes('UserNotConfirmed')) {
+        // 登録したがメール確認がまだ：コードを送り直して確認へ
+        toConfirm(email, password);
+        resend(true);
+        return;
+      }
+      err.textContent = _acErrorText(r.err);
+      return;
+    }
+    try { localStorage.setItem('ac_id_token', r.id); localStorage.setItem('ac_refresh_token', r.refresh); sessionStorage.removeItem('ac_linked'); } catch { /* 無視 */ }
+    el.remove();
+    accountRenderChip();
+    if (!IS_DEV) _adminDebugInit();
+    showToast('ログインした', 2000);
+    // この端末の記録とアカウントの記録をつなぐ（切り替え・選択が要るときは案内が出る）
+    _acHandle(await _acLink(r.id));
+  };
+
+  const resend = (silent) => {
+    _acUser(pendingEmail).resendConfirmationCode((e) => {
+      if (e) {
+        // もう確認済みならそのままログイン
+        if (String(e.code || e.message).includes('NotAuthorized') && pendingPassword) { finishLogin(pendingEmail, pendingPassword); return; }
+        err.textContent = _acErrorText(e);
+        return;
+      }
+      if (!silent) showToast('確認コードを送り直した', 2000);
+    }, AC_CLIENT_METADATA);
+  };
+
+  el.querySelectorAll('.ac-tab').forEach((b) => b.addEventListener('click', () => { step = b.dataset.mode; render(); }));
+  $('.ac-resend').addEventListener('click', () => resend(false));
+  $('.fb-cancel').addEventListener('click', () => el.remove());
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    err.textContent = '';
+    try { await _acLoadSdk(); } catch { err.textContent = '読み込めなかった。電波の良い場所で、もう一度お試しください。'; return; }
+
+    if (step === 'confirm') {
+      const code = form.code.value.trim();
+      if (!code) { err.textContent = '確認コードを入れてください。'; return; }
+      busy(true, '確認中…');
+      _acUser(pendingEmail).confirmRegistration(code, true, (e2) => {
+        busy(false);
+        if (e2) { err.textContent = _acErrorText(e2); return; }
+        if (pendingPassword) { finishLogin(pendingEmail, pendingPassword); return; }
+        step = 'login'; render(); form.email.value = pendingEmail;
+        err.textContent = '登録が完了しました。パスワードを入れてログインしてください。';
+      });
+      return;
+    }
+
+    const email = form.email.value.trim();
+    const password = form.password.value;
+    if (!email || !password) { err.textContent = 'メールアドレスとパスワードを入れてください。'; return; }
+
+    if (step === 'login') { finishLogin(email, password); return; }
+
+    busy(true, '登録中…');
+    const attrs = [new AmazonCognitoIdentity.CognitoUserAttribute({ Name: 'email', Value: email })];
+    _acPool().signUp(email, password, attrs, null, (e2, result) => {
+      busy(false);
+      if (e2) { err.textContent = _acErrorText(e2); return; }
+      if (result?.userConfirmed) { finishLogin(email, password); return; }
+      toConfirm(email, password);
+    }, AC_CLIENT_METADATA);
+  });
+
+  document.body.appendChild(el);
+  render();
+  _acLoadSdk().catch(() => { /* 送信のときにもう一度試す */ });
+  form.email.focus();
+}
+
+/** 右上のログイン状態の表示（押すとログイン、またはアカウントの画面） */
+async function accountRenderChip() {
+  const chip = document.getElementById('btn-account');
+  if (!chip) return;
+  let has = false;
+  try { has = !!localStorage.getItem('ac_refresh_token'); } catch { /* 無視 */ }
+  const token = has ? await _adminIdToken() : null;
+  const email = token ? _acParse(token)?.email : '';
+  chip.classList.toggle('in', !!token);
+  // 幅の狭い画面では人の印だけにする（緑の点＝ログイン中）。文字は CSS で隠す
+  chip.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="5" r="3" fill="currentColor"/><path d="M2 15c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5z" fill="currentColor"/></svg><span class="ac-chip-label"></span>';
+  chip.querySelector('.ac-chip-label').textContent = token ? 'ログイン中' : 'ログイン';
+  chip.title = token ? `${email} でログイン中` : 'ログイン・新規登録（無料）';
+  chip.setAttribute('aria-label', chip.title);
 }
 
 /* ---------- 右上のメニュー（アカウント・ログイン・規約など） ---------- */
@@ -173,7 +379,9 @@ async function toggleMainMenu(force) {
     <div class="mm-status">${token ? `ログイン中<br><b></b>${member ? '<span class="mm-premium">プレミアム</span>' : ''}` : 'ログインしていません'}</div>
     <button type="button" class="mm-item" data-act="notices">お知らせ${typeof noticesUnreadCount === 'function' && noticesUnreadCount() ? `<span class="mm-badge">${noticesUnreadCount()}</span>` : ''}</button>
     <button type="button" class="mm-item" data-act="gogyo">魂の気${typeof _gq !== 'undefined' && _gq.current ? `<span class="mm-sub">${GOGYO_INFO[_gq.current].name}</span>` : ''}</button>
-    <button type="button" class="mm-item" data-act="account">${token ? 'アカウント引継ぎ（記録の確認）' : 'ログイン／アカウント引継ぎ'}</button>
+    ${token
+      ? '<button type="button" class="mm-item" data-act="account">アカウント（記録の引継ぎ）</button><button type="button" class="mm-item" data-act="logout">ログアウト</button>'
+      : '<button type="button" class="mm-item" data-act="login">ログイン</button><button type="button" class="mm-item" data-act="signup">新規登録（無料）</button>'}
     ${member ? '<a class="mm-item" href="academic.html">学術モード</a>' : ''}
     <button type="button" class="mm-item" data-act="feedback">不具合・感想を送る <span class="beta-mark">β</span></button>
     <a class="mm-item" href="about/beta/">ベータテストのご案内</a>
@@ -183,7 +391,10 @@ async function toggleMainMenu(force) {
     <a class="mm-item small" href="privacy.html">プライバシーポリシー</a>
     <a class="mm-item small" href="tokushoho.html">特定商取引法に基づく表記</a>`;
   if (email) menu.querySelector('.mm-status b').textContent = email;
-  menu.querySelector('[data-act="account"]').addEventListener('click', () => { toggleMainMenu(false); openAccountModal(); });
+  menu.querySelector('[data-act="account"]')?.addEventListener('click', () => { toggleMainMenu(false); openAccountModal(); });
+  menu.querySelector('[data-act="logout"]')?.addEventListener('click', () => { toggleMainMenu(false); accountLogout(); });
+  menu.querySelector('[data-act="login"]')?.addEventListener('click', () => openLoginModal());
+  menu.querySelector('[data-act="signup"]')?.addEventListener('click', () => openLoginModal({ mode: 'signup' }));
   menu.querySelector('[data-act="notices"]').addEventListener('click', () => { toggleMainMenu(false); openNotices(); });
   menu.querySelector('[data-act="gogyo"]').addEventListener('click', () => { toggleMainMenu(false); openGogyoPanel(); });
   menu.querySelector('[data-act="feedback"]').addEventListener('click', () => { toggleMainMenu(false); openFeedback(); });
@@ -258,4 +469,5 @@ document.addEventListener('click', (e) => {
   toggleMainMenu(false);
 });
 
+accountRenderChip();
 accountAutoLink();

@@ -127,7 +127,7 @@ function _scShow(d) {
       <div class="scrap-place"></div>
       <div class="scrap-teaser"></div>
       <div class="scrap-torn">── ここから先は、紙が破れて読めない ──</div>
-      <a class="scrap-academic" href="academic.html?from=game">続きと出典は学術モードで読める</a>
+      <a class="scrap-academic" href="academic.html">続きと出典は学術モードで読める</a>
       <div class="scrap-exp"></div>
       <button type="button" class="quest-btn">閉 じ る</button>
     </div>`;

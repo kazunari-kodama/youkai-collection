@@ -3379,3 +3379,34 @@ body.has-nt-banner .magaku-badge { top: calc(var(--nt-banner-bottom, 80px) + 8px
 .mm-sub { margin-left: 8px; font-size: 11px; opacity: 0.6; }
 /* 陰陽師にだけ見える、妖の気の縁取り */
 .hitodama-marker.gogyo-ring img { border-radius: 50%; box-shadow: 0 0 0 2px var(--gogyo), 0 0 8px 2px var(--gogyo); }
+
+/* ============================================================
+ * ログインのダイアログ・右上のログイン状態（account.js）
+ * ============================================================ */
+.account-chip {
+  position: relative; height: 28px; padding: 0 7px; display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11px; font-family: 'Noto Serif JP', serif; letter-spacing: 0.04em; white-space: nowrap;
+  color: var(--paper-aged); background: rgba(26,20,16,0.75); border: 1px dashed rgba(184,134,11,0.6); border-radius: 2px; cursor: pointer;
+}
+.account-chip svg { opacity: 0.75; flex: none; }
+.account-chip.in { border-style: solid; border-color: var(--gold); color: #f3dc9a; }
+.account-chip.in svg { opacity: 1; }
+.account-chip.in::after {
+  content: ''; position: absolute; top: -3px; right: -3px; width: 8px; height: 8px; border-radius: 50%;
+  background: #6fbf73; border: 1.5px solid #1a1410;
+}
+/* スマホ幅では印だけ（タイトルが折り返さないように） */
+@media (max-width: 480px) {
+  .account-chip { width: 30px; padding: 0; justify-content: center; }
+  .account-chip .ac-chip-label { display: none; }
+}
+.ac-login .ac-tabs { display: flex; gap: 0; margin: 4px 0 2px; border-bottom: 1px solid rgba(138,31,26,0.3); }
+.ac-login .ac-tabs[hidden] { display: none; }
+.ac-login .ac-tab {
+  flex: 1; padding: 8px 4px; font: inherit; font-size: 13px; font-weight: 700; font-family: 'Shippori Mincho B1', serif;
+  background: none; border: none; border-bottom: 2px solid transparent; color: #7a6650; cursor: pointer;
+}
+.ac-login .ac-tab.active { color: var(--vermilion-deep); border-bottom-color: var(--vermilion-deep); }
+.ac-login .ac-pane[hidden], .ac-login [hidden] { display: none !important; }
+.ac-login .ac-link { display: block; margin: 8px auto 0; background: none; border: none; padding: 0; font-size: 12px; color: var(--vermilion-deep); text-decoration: underline; cursor: pointer; text-align: center; }
+.ac-login .fb-note a { color: var(--vermilion-deep); }

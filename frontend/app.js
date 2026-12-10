@@ -19,7 +19,7 @@ const CAPTURE_RADIUS_M = 20;
 const IS_QR_TEST = new URLSearchParams(location.search).get('qr') === '1';
 
 // デバッグボタン（地図を押した場所へ移動）は dev 環境と、Cognito の yc_admin グループの人だけに出す。
-// 管理者は学術モード（academic.html）でログインしておくと、そのトークンをここで読む
+// 管理者はゲームのメニュー（または学術モード）からログインしておくと、そのトークンをここで読む
 document.getElementById('btn-debug').style.display = IS_DEV ? '' : 'none';
 if (!IS_DEV) _adminDebugInit();
 
@@ -38,7 +38,7 @@ function _isSharedPoolToken(t) {
   catch { return false; }
 }
 
-/** 学術モードで保存したトークン。期限切れならリフレッシュトークンで取り直す */
+/** ログインで保存したトークン（ゲーム・学術モード共通）。期限切れならリフレッシュトークンで取り直す */
 async function _adminIdToken() {
   let token = null, refresh = null;
   try { token = localStorage.getItem('ac_id_token'); refresh = localStorage.getItem('ac_refresh_token'); } catch { return null; }
@@ -155,7 +155,7 @@ function _showOwnerLockedNotice() {
     title: 'ロ グ イ ン が 必 要',
     body: 'この端末は、アカウントに保存された記録で遊んでいました。\n続きを遊ぶには、もう一度ログインしてください。\n\n（アカウントの記録は消えていません）',
     actionLabel: 'ロ グ イ ン',
-    onAction: () => { location.href = 'academic.html?from=game'; },
+    onAction: () => { closeNotice(); openLoginModal(); },
     dismissible: false,
   });
   const box = document.querySelector('#notice-modal .modal');
@@ -181,7 +181,7 @@ function _onOwnerAuthRequired() {
     title: 'ロ グ イ ン が 必 要',
     body: 'この記録はアカウントに保存されています。\n続けて遊ぶには、もう一度ログインしてください。',
     actionLabel: 'ロ グ イ ン',
-    onAction: () => { location.href = 'academic.html?from=game'; },
+    onAction: () => { closeNotice(); openLoginModal(); },
   });
 }
 

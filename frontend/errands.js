@@ -306,7 +306,7 @@ function rumorCard(r, open = false) {
   }
   const a = document.createElement('a');
   a.className = 'er-academic';
-  a.href = 'academic.html?from=game';
+  a.href = 'academic.html';
   a.textContent = '原文と出典は学術モードで';
   a.addEventListener('click', (ev) => ev.stopPropagation());
   foot.appendChild(a);
