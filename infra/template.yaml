@@ -16,6 +16,17 @@ Parameters:
     Default: 'false'
     AllowedValues: ['true', 'false']
     Description: Allow debug:true to skip jutsuriyoku cost. Keep 'false' in production; set 'true' only for local dev.
+  # 妖怪屋のアカウント（event.youkaiya.jp と共有するユーザープール。yokai-event の youkai-event-prod-auth が持ち主）
+  # 2026-12-10 にこのスタック自前のプール（YokaiUserPool）から乗せ換えた。設計: docs/account.md
+  SharedUserPoolId:
+    Type: String
+    Default: ap-northeast-1_CAug8JqiF
+  SharedUserPoolArn:
+    Type: String
+    Default: arn:aws:cognito-idp:ap-northeast-1:653334182577:userpool/ap-northeast-1_CAug8JqiF
+  SharedUserPoolClientId:
+    Type: String
+    Default: 69d8l7kr2s2bv6js49jkjfuir9
 
 Globals:
   Function:
@@ -53,6 +64,8 @@ Globals:
         SCRAPS_TABLE:           !Ref ScrapsTable
         MAGAKU_TABLE:           !Ref MagakuTable
         MAGAKU_HITS_TABLE:      !Ref MagakuHitsTable
+        COGNITO_USER_POOL_ID:   !Ref SharedUserPoolId
+        COGNITO_CLIENT_ID:      !Ref SharedUserPoolClientId
 
 Resources:
   # API Gateway
@@ -114,13 +127,16 @@ Resources:
       Auth:
         Authorizers:
           CognitoAuthorizer:
-            UserPoolArn: !GetAtt YokaiUserPool.Arn
+            UserPoolArn: !Ref SharedUserPoolArn
             Identity:
               Header: Authorization
 
-  # Cognito User Pool
+  # Cognito User Pool（旧・妖怪コレクション専用。2026-12-10 に共有プールへ乗せ換えたので使っていない。
+  # 中身を確かめてから消すまで残す）
   YokaiUserPool:
     Type: AWS::Cognito::UserPool
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
       UserPoolName: !Sub '${AWS::StackName}-users'
       UsernameAttributes:
@@ -1587,7 +1603,7 @@ Resources:
             Path: /player/title
             Method: PUT
 
-  # Lambda: POST /account/link (アカウント連携。Cognito 認証・premium か admin)
+  # Lambda: POST /account/link (アカウント連携。Cognito 認証・ログインしていれば誰でも)
   AccountLinkFunction:
     Type: AWS::Serverless::Function
     Metadata:
@@ -1655,7 +1671,7 @@ Resources:
             Path: /contact
             Method: POST
 
-  # Lambda: POST /debug/jutsu-refill (管理者のデバッグ: 術力を最大まで回復。Cognito 認証・admin のみ)
+  # Lambda: POST /debug/jutsu-refill (管理者のデバッグ: 術力を最大まで回復。Cognito 認証・yc_admin のみ)
   DebugJutsuRefillFunction:
     Type: AWS::Serverless::Function
     Metadata:
@@ -2304,7 +2320,7 @@ Resources:
       Handler: src/handlers/billingInvite.handler
       Environment:
         Variables:
-          USER_POOL_ID: !Ref YokaiUserPool
+          USER_POOL_ID: !Ref SharedUserPoolId
           PREMIUM_INVITES_TABLE: !Ref PremiumInvitesTable
       Policies:
         - Statement:
@@ -2313,7 +2329,7 @@ Resources:
               Resource: !GetAtt PremiumInvitesTable.Arn
             - Effect: Allow
               Action: [cognito-idp:AdminAddUserToGroup]
-              Resource: !GetAtt YokaiUserPool.Arn
+              Resource: !Ref SharedUserPoolArn
       Events:
         Api:
           Type: Api
@@ -2489,7 +2505,7 @@ Resources:
         Variables:
           STRIPE_SECRET_PARAM:         /youkai-collection/stripe/secret-key
           STRIPE_WEBHOOK_SECRET_PARAM: /youkai-collection/stripe/webhook-secret
-          USER_POOL_ID: !Ref YokaiUserPool
+          USER_POOL_ID: !Ref SharedUserPoolId
       Policies:
         - Statement:
             - Effect: Allow
@@ -2501,7 +2517,7 @@ Resources:
               Resource: !Sub 'arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/youkai-collection/stripe/*'
             - Effect: Allow
               Action: [cognito-idp:AdminAddUserToGroup]
-              Resource: !GetAtt YokaiUserPool.Arn
+              Resource: !Ref SharedUserPoolArn
             - Effect: Allow
               Action: [dynamodb:GetItem, dynamodb:PutItem]
               Resource: !GetAtt EventPassesTable.Arn
@@ -3858,14 +3874,14 @@ Outputs:
   OpsAlertsTopicArn:
     Value: !Ref OpsAlertsTopic
   UserPoolId:
-    Description: Cognito User Pool ID
-    Value: !Ref YokaiUserPool
+    Description: Cognito User Pool ID (shared with event.youkaiya.jp)
+    Value: !Ref SharedUserPoolId
     Export:
       Name: !Sub '${AWS::StackName}-UserPoolId'
 
   UserPoolClientId:
-    Description: Cognito User Pool Client ID
-    Value: !Ref YokaiUserPoolClient
+    Description: Cognito User Pool Client ID (youkai-collection client on the shared pool)
+    Value: !Ref SharedUserPoolClientId
     Export:
       Name: !Sub '${AWS::StackName}-UserPoolClientId'
 

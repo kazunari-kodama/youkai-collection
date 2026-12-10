@@ -17,7 +17,7 @@ function _acGroups(token) {
   const g = _acParse(token)?.['cognito:groups'];
   return Array.isArray(g) ? g : String(g ?? '').split(',').filter(Boolean);
 }
-const _acIsMember = (token) => { const g = _acGroups(token); return g.includes('premium') || g.includes('admin'); };
+const _acIsMember = (token) => { const g = _acGroups(token); return g.includes('premium') || g.includes('yc_admin'); };
 /** 連携できるか（ログインしていれば誰でも） */
 const _acCanLink = (token) => !!_acParse(token)?.sub;
 

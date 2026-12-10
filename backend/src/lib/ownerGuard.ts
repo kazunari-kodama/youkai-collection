@@ -15,8 +15,8 @@ import { CognitoJwtVerifier } from 'aws-jwt-verify';
 import { ddb } from './dynamodb';
 
 const LINKS_TABLE = process.env.ACCOUNT_LINKS_TABLE;
-const USER_POOL_ID = process.env.COGNITO_USER_POOL_ID ?? 'ap-northeast-1_jD05QlqAD';
-const CLIENT_ID = process.env.COGNITO_CLIENT_ID ?? '219csst82vd6cc0pdm2cvgmh9t';
+const USER_POOL_ID = process.env.COGNITO_USER_POOL_ID ?? 'ap-northeast-1_CAug8JqiF';
+const CLIENT_ID = process.env.COGNITO_CLIENT_ID ?? '69d8l7kr2s2bv6js49jkjfuir9';
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
 
 let verifier: ReturnType<typeof CognitoJwtVerifier.create> | null = null;

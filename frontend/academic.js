@@ -4,8 +4,9 @@
 // ============================================================
 
 const COGNITO_REGION      = 'ap-northeast-1';
-const COGNITO_USER_POOL_ID = 'ap-northeast-1_jD05QlqAD';
-const COGNITO_CLIENT       = '219csst82vd6cc0pdm2cvgmh9t';
+// 妖怪屋のアカウント（event.youkaiya.jp と共有）。docs/account.md
+const COGNITO_USER_POOL_ID = 'ap-northeast-1_CAug8JqiF';
+const COGNITO_CLIENT       = '69d8l7kr2s2bv6js49jkjfuir9';
 const TOKEN_KEY            = 'ac_id_token';
 const REFRESH_KEY          = 'ac_refresh_token';
 /** 招待 URL（?invite=）のコード。新規登録・確認コードの入力をはさんでも消えないよう sessionStorage に置く */
@@ -165,8 +166,8 @@ function doLogin() {
         const refreshToken = result.getRefreshToken().getToken();
         resetBtn();
 
-        // 管理者（admin グループ）は、ゲーム画面がデバッグモードを出せるようトークンを保存する
-        if (hasGroup(idToken, 'admin')) {
+        // 運営者（yc_admin グループ）は、ゲーム画面がデバッグモードを出せるようトークンを保存する
+        if (hasGroup(idToken, 'yc_admin')) {
           localStorage.setItem(TOKEN_KEY,   idToken);
           localStorage.setItem(REFRESH_KEY, refreshToken);
         }
@@ -299,12 +300,14 @@ function doSignup() {
   try {
     const userPool = getUserPool();
     const attrs = [ new AmazonCognitoIdentity.CognitoUserAttribute({ Name: 'email', Value: email }) ];
-    userPool.signUp(email, password, attrs, null, (err) => {
+    userPool.signUp(email, password, attrs, null, (err, result) => {
       reset();
       if (err) { showError(translateCognitoError(err.code || err.message || '登録に失敗しました')); return; }
-      // 確認コード入力へ。自動ログイン用に控える
+      // 自動ログイン用に控える
       pendingSignupEmail    = email;
       pendingSignupPassword = password;
+      // 共有プールは登録時に自動で確認されることがある（メール確認を入れるまで）。そのときはそのままログイン
+      if (result?.userConfirmed) { autoLoginAfterConfirm(email, password); return; }
       switchAuthMode('confirm');
     });
   } catch (e) {
@@ -745,7 +748,7 @@ function translateCognitoError(codeOrMsg) {
   if (s.includes('UsernameExistsException'))
     return 'このメールアドレスは既に登録されています。ログインしてください。';
   if (s.includes('InvalidPasswordException'))
-    return 'パスワードは8文字以上で、大文字・小文字の英字と数字を含めてください。';
+    return 'パスワードは8文字以上で、小文字の英字と数字を含めてください。';
   if (s.includes('InvalidParameterException'))
     return '入力内容を確認してください。';
   if (s.includes('CodeMismatchException'))

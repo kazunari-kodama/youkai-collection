@@ -1,7 +1,7 @@
 /**
  * POST /debug/jutsu-refill { deviceId }   術力を最大まで回復する（管理者のデバッグ用）
  *
- * Cognito 認証が必須で、admin グループの人だけが使える。画面のデバッグモード（admin だけに出る）で
+ * Cognito 認証が必須で、yc_admin グループの人だけが使える。画面のデバッグモード（yc_admin だけに出る）で
  * 術力の霊玉を押したときに呼ばれる。連携した記録なら持ち主のログインも必要（ownerGuard）。
  */
 import type { APIGatewayProxyHandler } from 'aws-lambda';
@@ -16,7 +16,7 @@ const res = (status: number, body: unknown) => ({ statusCode: status, headers: H
 
 const _handler: APIGatewayProxyHandler = async (event) => {
   const groups = String(event.requestContext.authorizer?.claims?.['cognito:groups'] ?? '');
-  if (!/(^|[,\s\[])admin([,\s\]]|$)/.test(groups)) return res(403, { error: 'ADMIN_ONLY' });
+  if (!/(^|[,\s\[])yc_admin([,\s\]]|$)/.test(groups)) return res(403, { error: 'ADMIN_ONLY' });
 
   let body: { deviceId?: string };
   try { body = JSON.parse(event.body ?? '{}'); } catch { return res(400, { error: 'Invalid JSON' }); }
