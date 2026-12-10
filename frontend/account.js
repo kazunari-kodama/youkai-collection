@@ -5,7 +5,8 @@
  *   クッキーを切り替えて開き直す（POST /account/link）。
  *   ログイン・新規登録・確認コードはこの画面のダイアログで行う（2026-12-10〜。以前は学術モードの画面へ移っていた）。
  *   トークンは学術モードと同じキー（ac_id_token / ac_refresh_token）に置くので、学術モードもそのまま開ける。
- *   パスワード再設定の画面は逢魔ヶ関（event.youkaiya.jp）にあるのでリンクする（共有アカウント: docs/account.md）。
+ *   パスワード再設定もこのダイアログで行う。アカウントは逢魔ヶ関（event.youkaiya.jp）と共通だが、画面は共有しない
+ *   （確認コードのメールも ClientMetadata app=collection で妖怪コレクション名義になる。docs/account.md）。
  * app.js の後に読み込む。
  * ============================================================ */
 
@@ -13,7 +14,6 @@ const AC_POOL_ID = 'ap-northeast-1_CAug8JqiF';
 const AC_CLIENT_ID = '69d8l7kr2s2bv6js49jkjfuir9';
 // 確認コードのメールを「妖怪コレクション」名義にする目印（共有プールの CustomMessage が見る）
 const AC_CLIENT_METADATA = { app: 'collection' };
-const AC_PASSWORD_RESET_URL = 'https://event.youkaiya.jp/#/password-reset';
 const AC_COGNITO_SDK = 'https://cdn.jsdelivr.net/npm/amazon-cognito-identity-js@6/dist/amazon-cognito-identity.min.js';
 
 function _acParse(token) {
@@ -220,6 +220,13 @@ function openLoginModal({ mode = 'login', lead = '' } = {}) {
         <label>パスワード<input name="password" type="password" maxlength="200" autocomplete="current-password" required></label>
         <div class="fb-note ac-pw-hint" hidden>8文字以上・小文字の英字と数字を含めてください。</div>
       </div>
+      <div class="ac-pane" data-pane="reset" hidden>
+        <div class="fb-lead ac-reset-lead"></div>
+        <label>確認コード<input name="rcode" type="text" maxlength="10" autocomplete="one-time-code" inputmode="numeric"></label>
+        <label>新しいパスワード<input name="newpw" type="password" maxlength="200" autocomplete="new-password"></label>
+        <div class="fb-note">8文字以上・小文字の英字と数字を含めてください。</div>
+        <button type="button" class="ac-link ac-reset-resend">コードをもう一度送る</button>
+      </div>
       <div class="ac-pane" data-pane="confirm" hidden>
         <div class="fb-lead ac-confirm-lead"></div>
         <label>確認コード<input name="code" type="text" maxlength="10" autocomplete="one-time-code" inputmode="numeric"></label>
@@ -227,7 +234,8 @@ function openLoginModal({ mode = 'login', lead = '' } = {}) {
       </div>
       <div class="fb-err" role="alert"></div>
       <button type="submit" class="quest-btn ac-submit"></button>
-      <a class="ac-link ac-forgot" href="${AC_PASSWORD_RESET_URL}" target="_blank" rel="noopener">パスワードを忘れた方（逢魔ヶ関の画面で再設定します）</a>
+      <button type="button" class="ac-link ac-forgot">パスワードを忘れた方</button>
+      <button type="button" class="ac-link ac-back" hidden>ログインに戻る</button>
       <div class="fb-note">妖怪屋のアカウントは、催事予約サイト「逢魔ヶ関」と共通です。登録すると<a href="terms.html" target="_blank">利用規約</a>と<a href="privacy.html" target="_blank">プライバシーポリシー</a>に同意したものとします。</div>
       <button type="button" class="btn-secondary fb-cancel">閉じる</button>
     </form>`;
@@ -235,26 +243,38 @@ function openLoginModal({ mode = 'login', lead = '' } = {}) {
   const $ = (sel) => el.querySelector(sel);
   const err = $('.fb-err');
   const submit = $('.ac-submit');
-  let step = mode; // 'login' | 'signup' | 'confirm'
+  let step = mode; // 'login' | 'signup' | 'confirm' | 'forgot'（メールを入れる）| 'reset'（コードと新しいパスワード）
   let pendingEmail = '', pendingPassword = '';
 
-  const LABEL = { login: 'ロ グ イ ン', signup: '登 録 す る', confirm: '確 認 す る' };
+  const LABEL = { login: 'ロ グ イ ン', signup: '登 録 す る', confirm: '確 認 す る', forgot: 'コ ー ド を 送 る', reset: '再 設 定 す る' };
+  const LEAD = {
+    login: 'ログインすると、アカウントに保存した記録で遊べます。',
+    signup: 'アカウントを作ると（無料）、記録をクラウドに保存して、機種変更しても・どの端末でも同じ記録で遊べます。',
+    forgot: '登録したメールアドレスを入れてください。パスワード再設定の確認コードをお送りします。',
+  };
   const render = () => {
     err.textContent = '';
-    $('.ac-lead').textContent = lead || (step === 'signup'
-      ? 'アカウントを作ると（無料）、記録をクラウドに保存して、機種変更しても・どの端末でも同じ記録で遊べます。'
-      : step === 'confirm' ? '' : 'ログインすると、アカウントに保存した記録で遊べます。');
-    el.querySelectorAll('.ac-tab').forEach((b) => b.classList.toggle('active', b.dataset.mode === (step === 'confirm' ? 'signup' : step)));
-    $('.ac-tabs').hidden = step === 'confirm';
-    $('[data-pane="cred"]').hidden = step === 'confirm';
+    const tabStep = step === 'login' || step === 'signup';
+    $('.ac-lead').textContent = (step === 'login' || step === 'signup') && lead ? lead : LEAD[step] ?? '';
+    $('.reward-head').textContent = step === 'forgot' || step === 'reset' ? 'パ ス ワ ー ド 再 設 定' : 'ア カ ウ ン ト';
+    el.querySelectorAll('.ac-tab').forEach((b) => b.classList.toggle('active', b.dataset.mode === step));
+    $('.ac-tabs').hidden = !tabStep;
+    $('[data-pane="cred"]').hidden = !(tabStep || step === 'forgot');
+    form.password.closest('label').hidden = step === 'forgot';
     $('[data-pane="confirm"]').hidden = step !== 'confirm';
+    $('[data-pane="reset"]').hidden = step !== 'reset';
     $('.ac-pw-hint').hidden = step !== 'signup';
     $('.ac-forgot').hidden = step !== 'login';
+    $('.ac-back').hidden = !(step === 'forgot' || step === 'reset');
     form.password.autocomplete = step === 'signup' ? 'new-password' : 'current-password';
     submit.textContent = LABEL[step];
     if (step === 'confirm') {
       $('.ac-confirm-lead').textContent = `${pendingEmail} 宛に確認コードを送りました。メールに書かれた6桁のコードを入れてください（届かないときは迷惑メールのフォルダもご確認ください）。`;
       form.code.focus();
+    }
+    if (step === 'reset') {
+      $('.ac-reset-lead').textContent = `${pendingEmail} 宛にパスワード再設定の確認コードを送りました。コードと新しいパスワードを入れてください（届かないときは迷惑メールのフォルダもご確認ください）。`;
+      form.rcode.focus();
     }
   };
   const busy = (on, text) => { submit.disabled = on; submit.textContent = on ? text : LABEL[step]; };
@@ -304,7 +324,19 @@ function openLoginModal({ mode = 'login', lead = '' } = {}) {
     }, AC_CLIENT_METADATA);
   };
 
+  /** パスワード再設定の確認コードを送る（未登録のアドレスでも Cognito は同じ応答を返す） */
+  const sendReset = (email, again) => new Promise((resolve) => {
+    _acUser(email).forgotPassword({
+      onSuccess: () => resolve(true),
+      inputVerificationCode: () => resolve(true),
+      onFailure: (e2) => { err.textContent = _acErrorText(e2); resolve(false); },
+    }, AC_CLIENT_METADATA);
+  }).then((ok) => { if (ok && again) showToast('確認コードを送り直した', 2000); return ok; });
+
   el.querySelectorAll('.ac-tab').forEach((b) => b.addEventListener('click', () => { step = b.dataset.mode; render(); }));
+  $('.ac-forgot').addEventListener('click', () => { step = 'forgot'; render(); form.email.focus(); });
+  $('.ac-back').addEventListener('click', () => { step = 'login'; render(); });
+  $('.ac-reset-resend').addEventListener('click', async () => { try { await _acLoadSdk(); } catch { return; } sendReset(pendingEmail, true); });
   $('.ac-resend').addEventListener('click', () => resend(false));
   $('.fb-cancel').addEventListener('click', () => el.remove());
 
@@ -327,7 +359,27 @@ function openLoginModal({ mode = 'login', lead = '' } = {}) {
       return;
     }
 
+    if (step === 'reset') {
+      const code = form.rcode.value.trim();
+      const newpw = form.newpw.value;
+      if (!code || !newpw) { err.textContent = '確認コードと新しいパスワードを入れてください。'; return; }
+      busy(true, '再設定中…');
+      _acUser(pendingEmail).confirmPassword(code, newpw, {
+        onSuccess: () => { busy(false); showToast('パスワードを再設定した', 2000); finishLogin(pendingEmail, newpw); },
+        onFailure: (e2) => { busy(false); err.textContent = _acErrorText(e2); },
+      }, AC_CLIENT_METADATA);
+      return;
+    }
+
     const email = form.email.value.trim();
+    if (step === 'forgot') {
+      if (!email) { err.textContent = 'メールアドレスを入れてください。'; return; }
+      busy(true, '送信中…');
+      const ok = await sendReset(email);
+      busy(false);
+      if (ok) { pendingEmail = email; step = 'reset'; render(); }
+      return;
+    }
     const password = form.password.value;
     if (!email || !password) { err.textContent = 'メールアドレスとパスワードを入れてください。'; return; }
 
@@ -471,3 +523,8 @@ document.addEventListener('click', (e) => {
 
 accountRenderChip();
 accountAutoLink();
+// 学術モードの画面の「パスワードを忘れた方」（./?account=reset）から来たとき
+if (new URLSearchParams(location.search).get('account') === 'reset') {
+  history.replaceState(null, '', location.pathname);
+  openLoginModal({ mode: 'forgot' });
+}
