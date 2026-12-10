@@ -1,8 +1,8 @@
 import type { APIGatewayProxyHandler } from 'aws-lambda';
-import { UpdateCommand } from '@aws-sdk/lib-dynamodb';
+import { GetCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import { ddb, PLAYER_PROFILE_TABLE } from '../lib/dynamodb';
 import { isValidDeviceId } from '../lib/deviceId';
-import { guarded } from '../lib/ownerGuard';
+import { guarded, isAdminRequest } from '../lib/ownerGuard';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
 const VALID_JOBS = new Set(['onmyoji', 'kitoshi', 'miko', 'yojutsushi', 'yamabushi', 'jujutsushi']);
@@ -18,6 +18,14 @@ const _handler: APIGatewayProxyHandler = async (event) => {
   }
   if (!VALID_JOBS.has(job)) {
     return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'Invalid job' }) };
+  }
+
+  // 職業の選び直しは輪廻の数珠で記録を消してから（POST /shop/rebirth）。管理者のデバッグ切り替えだけは通す
+  const cur = await ddb.send(new GetCommand({ TableName: PLAYER_PROFILE_TABLE, Key: { deviceId }, ProjectionExpression: '#job, #faction',
+    ExpressionAttributeNames: { '#job': 'job', '#faction': 'faction' } }));
+  const curJob = cur.Item?.job as string | undefined;
+  if (curJob && curJob !== job && !(await isAdminRequest(event))) {
+    return { statusCode: 409, headers: HEADERS, body: JSON.stringify({ error: 'JOB_LOCKED', job: curJob, faction: cur.Item?.faction }) };
   }
 
   const resolvedFaction = faction ?? (['onmyoji', 'kitoshi', 'miko'].includes(job) ? 'exorcist' : 'supernatural');

@@ -1547,7 +1547,18 @@ function _syncJobToBackend(role, faction) {
   };
   const job = JOB_MAP[role];
   if (!job) return;
-  apiPut('/player/job', { deviceId: DEVICE_ID, job, faction }).catch(() => {});
+  apiPut('/player/job', { deviceId: DEVICE_ID, job, faction }).then((r) => {
+    // 記録にはもう別の職業がある（選び直しは輪廻の数珠で記録を消してから）。記録の職業に戻す
+    if (r?.status === 409 && r.data?.error === 'JOB_LOCKED' && ROLE_INFO[r.data.job]) {
+      currentRole = r.data.job;
+      currentFaction = ROLE_INFO[r.data.job].faction;
+      localStorage.setItem(ROLE_KEY, currentRole);
+      localStorage.setItem(FACTION_KEY, currentFaction);
+      updateFactionHUD();
+      _initSkillUI();
+      showToast(`この記録は${ROLE_INFO[currentRole].kanji}の道を歩んでいる。選び直すには輪廻の数珠が要る`, 4000);
+    }
+  }).catch(() => {});
 }
 
 /** 道（ロール）を決める。魂問のあと、道を選ぶ画面から呼ばれる（gogyo.js） */
@@ -1607,33 +1618,8 @@ function handleBadgeClick() {
     showRoleQuiz();
     return;
   }
-  // 職業の選び直しは全進捗リセットを伴うため警告
-  const ok = confirm(
-    '職業を選び直すと、これまでの歩みがすべて失われます。\n\n' +
-    '・封印した妖怪（図鑑）\n' +
-    '・結界石・結界\n' +
-    '・積んだ石・祈祷・術の状態\n' +
-    '・ランクと経験値\n\n' +
-    'すべてリセットされます。本当によろしいですか？'
-  );
-  if (!ok) return;
-  _resetAllProgressAndReselect();
-}
-
-async function _resetAllProgressAndReselect() {
-  showToast('これまでの記録を消去しています…');
-  try {
-    const res = await fetch(`${API_BASE_URL}/player/reset?deviceId=${encodeURIComponent(DEVICE_ID)}`, { method: 'DELETE', headers: await _authHeaders() });
-    if (!res.ok) throw new Error(await res.text());
-  } catch (e) {
-    showToast('リセットに失敗しました: ' + e.message);
-    return;
-  }
-  // ロール情報を消してリロードし、初回フロー（職業診断）を出す
-  localStorage.removeItem(ROLE_KEY);
-  localStorage.removeItem(FACTION_KEY);
-  localStorage.removeItem('curse_expires_at');
-  location.reload();
+  // 職業の選び直しは、輪廻の数珠を使って生まれ変わるときだけ（shop.js・docs/shop.md §2-6）
+  openRebirthDialog();
 }
 
 function toggleDebugRolePanel() {

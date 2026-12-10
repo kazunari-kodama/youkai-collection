@@ -15,6 +15,7 @@ const HAKU_REASON_LABEL = {
   zukan_10: '図鑑の節目',
   quest: '依頼の報酬',
   link_pending: 'この端末で貯めた魄を移した',
+  shop: '妖怪屋で品を引き換えた',
   checkin: '催しへの来場',
   survey: '催しのアンケート',
 };
@@ -99,13 +100,14 @@ async function openHakuWallet() {
       <div class="fb-lead hk-lead"></div>
       ${_haku.loggedIn ? `<div class="hk-breakdown">遊んで得た魄 ${Number(_haku.free).toLocaleString()} ・ 買った魄 ${Number(_haku.paid).toLocaleString()}</div>` : ''}
       ${rows ? `<ul class="hk-history">${rows}</ul>` : ''}
-      <div class="fb-note">魄は妖怪を封印・縁結びしたとき、初めて迎えたとき、図鑑の節目、依頼の報酬などで手に入ります。妖怪屋の店で品と引き換えられます（店は準備中）。</div>
+      <div class="fb-note">魄は妖怪を封印・縁結びしたとき、初めて迎えたとき、図鑑の節目、依頼の報酬などで手に入ります。妖怪屋の「品を買う」で品と引き換えられます。</div>
       ${_haku.loggedIn ? '' : '<button type="button" class="quest-btn hk-login">ログインして保存する</button>'}
       <button type="button" class="btn-secondary fb-cancel">閉じる</button>
     </div>`;
   el.querySelectorAll('.hk-history .hk-why').forEach((s, i) => {
     const t = _haku.history[i];
-    s.textContent = HAKU_REASON_LABEL[t.reason] ?? t.reason ?? '';
+    const label = HAKU_REASON_LABEL[t.reason] ?? t.reason ?? '';
+    s.textContent = t.reason === 'shop' && t.item_id ? `${label}（${typeof goodsName === 'function' ? goodsName(t.item_id) : t.item_id}）` : label;
   });
   el.querySelector('.hk-lead').textContent = _haku.loggedIn
     ? '妖怪屋のアカウントの財布です。逢魔ヶ関・妖怪ぐらしで受け取った魄も、ここに入ります。'

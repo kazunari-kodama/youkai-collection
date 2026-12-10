@@ -60,6 +60,7 @@ Globals:
         EVENT_CODES_TABLE:      !Ref EventCodesTable
         ACCOUNT_LINKS_TABLE:    !Ref AccountLinksTable
         HAKU_TABLE:             !Ref HakuTable
+        SHOP_OWNED_TABLE:       !Ref ShopOwnedTable
         CONTACTS_TABLE:         !Ref ContactsTable
         ERRANDS_TABLE:          !Ref ErrandsTable
         SCRAPS_TABLE:           !Ref ScrapsTable
@@ -491,6 +492,27 @@ Resources:
       TimeToLiveSpecification:
         AttributeName: ttl
         Enabled: true
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+        - AttributeName: sk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+        - AttributeName: sk
+          KeyType: RANGE
+
+  # 妖怪屋の持ち物（魄で買った品）と購入IDの記録（docs/shop.md §4-3）
+  ShopOwnedTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: youkai-shop-owned
+      BillingMode: PAY_PER_REQUEST
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
       AttributeDefinitions:
         - AttributeName: pk
           AttributeType: S
@@ -1408,8 +1430,8 @@ Resources:
             Path: /scraps/open
             Method: POST
 
-  # Lambda: DELETE /player/reset (職業選び直し: 全進捗リセット)
-  ResetPlayerFunction:
+  # Lambda: POST /shop/rebirth（輪廻の数珠を使って生まれ変わる: 全進捗リセット。docs/shop.md §2-6）
+  ShopRebirthFunction:
     Type: AWS::Serverless::Function
     Metadata:
       BuildMethod: esbuild
@@ -1417,15 +1439,16 @@ Resources:
         Minify: true
         Target: es2022
         Sourcemap: false
-        EntryPoints: [src/handlers/resetPlayer.ts]
+        EntryPoints: [src/handlers/shopRebirth.ts]
     Properties:
       CodeUri: ../backend/
-      Handler: src/handlers/resetPlayer.handler
+      Handler: src/handlers/shopRebirth.handler
+      Timeout: 29
       Policies:
         - Statement:
             - Effect: Allow
               Action: [dynamodb:GetItem]
-              Resource: !GetAtt AccountLinksTable.Arn  # なりすまし対策（lib/ownerGuard.ts）
+              Resource: !GetAtt AccountLinksTable.Arn  # 記録の持ち主の確認
         - Statement:
             - Effect: Allow
               Action: [dynamodb:Query, dynamodb:BatchWriteItem]
@@ -1438,15 +1461,20 @@ Resources:
                 - !GetAtt ShoujutsuTable.Arn
                 - !GetAtt QuestProgressTable.Arn
             - Effect: Allow
-              Action: [dynamodb:DeleteItem]
+              Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:DeleteItem]
               Resource: !GetAtt PlayerProfileTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:UpdateItem, dynamodb:PutItem]
+              Resource: !GetAtt ShopOwnedTable.Arn
       Events:
         Api:
           Type: Api
           Properties:
             RestApiId: !Ref YokaiApi
-            Path: /player/reset
-            Method: DELETE
+            Path: /shop/rebirth
+            Method: POST
+            Auth:
+              Authorizer: CognitoAuthorizer
 
   # Lambda: GET /stats/global
   GetGlobalStatsFunction:
@@ -1560,6 +1588,7 @@ Resources:
         - Statement:
             - Effect: Allow
               Action:
+                - dynamodb:GetItem
                 - dynamodb:UpdateItem
               Resource: !GetAtt PlayerProfileTable.Arn
       Events:
@@ -1701,6 +1730,86 @@ Resources:
             RestApiId: !Ref YokaiApi
             Path: /haku
             Method: GET
+            Auth:
+              Authorizer: CognitoAuthorizer
+
+  # Lambda: 妖怪屋の売り買い（docs/shop.md §6-2）
+  ShopItemsFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        Sourcemap: false
+        EntryPoints:
+          - src/handlers/shopItems.ts
+    Properties:
+      CodeUri: ../backend/
+      Handler: src/handlers/shopItems.handler
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            RestApiId: !Ref YokaiApi
+            Path: /shop/items
+            Method: GET
+
+  ShopOwnedFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        Sourcemap: false
+        EntryPoints:
+          - src/handlers/shopOwned.ts
+    Properties:
+      CodeUri: ../backend/
+      Handler: src/handlers/shopOwned.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:Query]
+              Resource: !GetAtt ShopOwnedTable.Arn
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            RestApiId: !Ref YokaiApi
+            Path: /shop/owned
+            Method: GET
+            Auth:
+              Authorizer: CognitoAuthorizer
+
+  ShopBuyFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        Sourcemap: false
+        EntryPoints:
+          - src/handlers/shopBuy.ts
+    Properties:
+      CodeUri: ../backend/
+      Handler: src/handlers/shopBuy.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem]
+              Resource:
+                - !GetAtt HakuTable.Arn
+                - !GetAtt ShopOwnedTable.Arn
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            RestApiId: !Ref YokaiApi
+            Path: /shop/buy
+            Method: POST
             Auth:
               Authorizer: CognitoAuthorizer
 

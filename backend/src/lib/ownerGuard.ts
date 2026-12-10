@@ -75,3 +75,17 @@ export function guarded(inner: APIGatewayProxyHandler): APIGatewayProxyHandler {
     return inner(event, context, callback) as Promise<APIGatewayProxyResult>;
   };
 }
+
+/** Authorization の ID トークンが yc_admin（管理者）のものか。デバッグ用の操作を許すときに使う */
+export async function isAdminRequest(event: APIGatewayProxyEvent): Promise<boolean> {
+  const h = event.headers ?? {};
+  const auth = h.Authorization ?? h.authorization ?? '';
+  if (!auth.startsWith('Bearer ')) return false;
+  try {
+    const payload = await getVerifier().verify(auth.slice(7));
+    const g = payload['cognito:groups'];
+    return Array.isArray(g) && g.includes('yc_admin');
+  } catch {
+    return false;
+  }
+}

@@ -373,5 +373,5 @@ setTimeout(_erStartPolling, 4000);
 // 店を開き直したら、選びかけの画面ではなく帳場から見せる
 if (typeof openShop === 'function') {
   const _origOpenShop = openShop;
-  openShop = function () { _er.picking = false; return _origOpenShop(); };
+  openShop = function (...args) { _er.picking = false; return _origOpenShop(...args); };
 }

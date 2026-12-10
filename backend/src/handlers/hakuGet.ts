@@ -38,6 +38,7 @@ export const handler: APIGatewayProxyHandler = async (event) => {
       kind: t.kind,
       reason: t.reason,
       source: t.source,
+      ...(t.item_id ? { item_id: t.item_id } : {}),
     })),
   });
 };

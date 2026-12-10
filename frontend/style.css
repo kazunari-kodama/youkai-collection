@@ -3445,3 +3445,27 @@ body > .hk-pop { position: fixed; left: 50%; top: 40%; margin: 0; transform: tra
 .hk-wallet .hk-delta { font-weight: 700; color: #5b3d8a; }
 .hk-wallet .hk-delta.minus { color: var(--vermilion-deep); }
 .hk-wallet .quest-btn { width: 100%; margin-top: 8px; }
+
+/* ---- 妖怪屋の売り場（shop.js） ---- */
+.goods-purse {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  margin: 4px 0 10px; padding: 8px; cursor: pointer;
+  font-family: 'Shippori Mincho B1', serif; font-size: 13px; color: #3a2a20;
+  background: rgba(91,61,138,0.07); border: 1px solid rgba(91,61,138,0.3);
+}
+.goods-purse .hk-mark {
+  display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #b79be0, #5b3d8a 70%); color: #fff; font-size: 11px; font-weight: 700;
+}
+.goods-purse-num { font-size: 20px; font-weight: 800; color: #5b3d8a; }
+.goods-note { font-size: 12.5px; line-height: 1.7; color: #3a2a20; margin: 4px 2px 6px; }
+.goods-card .goods-price {
+  flex: none; padding: 1px 7px; font-size: 12px; font-weight: 700; color: #fff; background: #5b3d8a; letter-spacing: 0.04em;
+}
+.goods-card .goods-kana { font-size: 11px; color: #7a6650; margin-left: auto; }
+.goods-card .quest-btn, .goods-dialog .quest-btn { display: block; width: 100%; margin-top: 8px; }
+.goods-card .quest-btn:disabled { opacity: 0.45; cursor: default; filter: grayscale(0.4); }
+.goods-dialog .fb-lead { white-space: pre-line; }
+.goods-dialog .goods-lines { margin: 4px 0 6px; padding-left: 1.3em; font-size: 12.5px; line-height: 1.8; color: #3a2a20; }
+.goods-dialog .quest-btn.danger { background: var(--vermilion-deep); border-color: #5a120e; }
+.shop-tabs button { letter-spacing: 0.04em; }

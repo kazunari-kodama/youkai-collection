@@ -680,6 +680,7 @@ function _shopEnsureDom() {
           <button type="button" data-tab="errands">使い</button>
           <button type="button" data-tab="shelf">品の棚</button>
           <button type="button" data-tab="titles">称号</button>
+          <button type="button" data-tab="goods">品を買う</button>
         </div>
       </div>
       <div class="shop-list" id="shop-list"></div>
@@ -705,9 +706,9 @@ async function _shopFetch() {
 }
 
 /** 妖怪屋を開く */
-async function openShop() {
+async function openShop(tab = 'quests') {
   const el = _shopEnsureDom();
-  _shop.tab = 'quests';
+  _shop.tab = tab;
   el.classList.add('show');
   el.querySelector('#shop-bubble').textContent = SHOP_GREETINGS[Math.floor(Math.random() * SHOP_GREETINGS.length)];
   el.querySelector('#shop-list').innerHTML = '<div class="shop-empty">依頼帳をめくっている…</div>';
@@ -732,7 +733,7 @@ const QUEST_SECTION = {
   done:      '済んだ依頼',
 };
 
-const SHOP_TAB_LABEL = { quests: '依頼帳', errands: '使い', shelf: '品の棚', titles: '称号' };
+const SHOP_TAB_LABEL = { quests: '依頼帳', errands: '使い', shelf: '品の棚', titles: '称号', goods: '品を買う' };
 
 function _shopRender() {
   const el = _shop.el;
@@ -748,6 +749,7 @@ function _shopRender() {
   list.scrollTop = 0;
   if (_shop.tab === 'shelf') { _shopRenderShelf(list, d); return; }
   if (_shop.tab === 'titles') { _shopRenderTitles(list, d); return; }
+  if (_shop.tab === 'goods') { if (typeof shopGoodsRender === 'function') shopGoodsRender(list); return; }
   if (_shop.tab === 'errands') { if (typeof errandsRender === 'function') errandsRender(list); return; }
   const sorted = [...d.quests].sort((a, b) => (QUEST_STATE_ORDER[a.state] - QUEST_STATE_ORDER[b.state]) || (a.grade - b.grade));
   let lastState = null;

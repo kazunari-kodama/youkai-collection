@@ -158,7 +158,7 @@
 | GET | `/haku` | Cognito | 残高（合計・有償・無償）と最近の取引 |
 | POST | `/haku/checkout` | Cognito | `{packId}` → Stripe Checkout の URL |
 | POST | `/billing/webhook` | Stripe 署名 | `metadata.kind = 'haku'` の決済で有償の魄を足す（`grant#session#<id>` で冪等） |
-| POST | `/shop/buy` | Cognito | `{itemId}` → 魄を引いて品を渡す（[shop.md](shop.md) §6-2） |
+| POST | `/shop/buy` | Cognito | `{itemId, buyId}` → 魄を引いて品を渡す（[shop.md](shop.md) §6-2。2026-12-11 実装） |
 | POST | `/internal/haku/grant` | サービス間の署名 | 逢魔ヶ関・妖怪ぐらしから魄を配る。`{sub, amount, reason, idempotencyKey}` |
 
 - ゲーム内の付与（封印・依頼など）は、それぞれの処理の中で財布に書く（API を外に出さない）。上限は `daily#` で数える。
@@ -194,7 +194,7 @@
 | 段階 | 内容 |
 |---|---|
 | 1 ✅ | 財布（テーブル・`GET /haku`・`GET /admin/haku/summary`）と、妖怪コレクションのゲーム内の付与（封印・初めての妖怪・依頼・図鑑の節目）。端末の記録への溜め置きと、連携時の移し替え |
-| 2 | 店で魄を使う（[shop.md](shop.md) の段階 0・1。輪廻の数珠・還り札） |
+| 2 | 店で魄を使う（[shop.md](shop.md) の段階 0・1。輪廻の数珠・還り札）。**輪廻の数珠は 2026-12-11 実装**（[shop.md](shop.md) §10） |
 | 3 | 魄を円で買う（Stripe・特商法・利用規約・残高の監視） |
 | 4 | 逢魔ヶ関のチェックインで配る（`/internal/haku/grant`） |
 | 5 | 妖怪ぐらしで配る・使う |
@@ -220,3 +220,4 @@
 - 画面：上の帯の下に残高の札（押すと財布）、メニューの「魄の財布」。ログインしていないあいだは札の枠が点線（端末に貯めている）。
 - 管理画面での表示（`GET /admin/haku/summary` を読む欄）はまだ。今は API を直接叩いて確かめる。
 - 未実装の場面：使い・禍工・結界・スタンプラリー・歩いた距離・雑妖の納め（§4-1 の残り）、時速 150 km の保留（§7）。
+- 段階2（2026-12-11）：魄の引き落としは無償の魄から先。取引の記録は `kind: 'spend'`, `reason: 'shop'`, `item_id`, `buy_id`。詳しくは [shop.md](shop.md) §10。
