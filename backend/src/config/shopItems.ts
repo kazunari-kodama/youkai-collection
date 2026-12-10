@@ -18,6 +18,12 @@ export interface ShopItem {
   price: number;
   /** 消費品の持てる上限 */
   max_hold?: number;
+  /**
+   * 持ち主。account（既定）= アカウント（youkai-shop-owned）、record = ゲームの記録（プレイヤー記録の record_attr）。
+   * 還り札は依頼の報酬でも記録に入るので、買った分も同じ置き場に足す。
+   */
+  holder?: 'account' | 'record';
+  record_attr?: string;
   image?: string;
   on_sale_from?: string;
   on_sale_until?: string;
@@ -33,6 +39,18 @@ export const SHOP_ITEMS: ShopItem[] = [
     game: 'collection',
     price: 500,
     max_hold: 1,
+  },
+  {
+    id: 'kaeri_fuda',
+    name: '還り札',
+    kana: 'かえりふだ',
+    desc: '魂の気（五行）を問い直せる札。五つの問いにもう一度答えて、気を決め直す。経験値の相性が変わるだけで、強さは変わらない。',
+    category: 'consumable',
+    game: 'collection',
+    price: 200,
+    max_hold: 3,
+    holder: 'record',
+    record_attr: 'rebirth_charms',
   },
 ];
 

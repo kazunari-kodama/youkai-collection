@@ -7,10 +7,11 @@ import assert from 'node:assert/strict';
 
 process.env.HAKU_TABLE = 'haku';
 process.env.SHOP_OWNED_TABLE = 'shop';
+process.env.PLAYER_PROFILE_TABLE = 'profile';
 
 const tables = new Map<string, Map<string, Record<string, any>>>();
 const tbl = (n: string) => { if (!tables.has(n)) tables.set(n, new Map()); return tables.get(n)!; };
-const keyOf = (k: Record<string, any>) => `${k.pk}|${k.sk}`;
+const keyOf = (k: Record<string, any>) => (k.deviceId ? k.deviceId : `${k.pk}|${k.sk}`);
 
 /** このテストで使う形の条件だけを評価する（OR／AND・比較・attribute_not_exists） */
 function condOk(cur: Record<string, any> | undefined, expr: string | undefined, names: Record<string, string> = {}, vals: Record<string, any> = {}) {
@@ -164,4 +165,30 @@ test('数珠を使うと減り、持っていなければ使えない。戻す�
   await shop.consumeItem('S', 'rinne_juzu', 'P1');
   setWallet('S', 600);
   assert.equal((await shop.buyItem({ sub: 'S', itemId: 'rinne_juzu', buyId: 'b-00000010' })).ok, true);
+});
+
+const D = '22222222-2222-4222-8222-222222222222';
+
+test('還り札は記録（rebirth_charms）に足し、3枚まで。依頼でもらった分も数える', async () => {
+  setWallet('S', 2000);
+  tbl('profile').set(D, { deviceId: D, rebirth_charms: 1, gogyo: 'wood' });
+  const r = await shop.buyItem({ sub: 'S', itemId: 'kaeri_fuda', buyId: 'c-00000001', deviceId: D });
+  assert.ok(r.ok);
+  if (r.ok) assert.equal(r.count, 2);
+  assert.equal(tbl('profile').get(D)?.rebirth_charms, 2);
+  assert.equal(tbl('profile').get(D)?.gogyo, 'wood');
+  assert.equal(wallet('S')?.free, 1800);
+  assert.equal((await shop.buyItem({ sub: 'S', itemId: 'kaeri_fuda', buyId: 'c-00000002', deviceId: D })).ok, true);
+  assert.deepEqual(await shop.buyItem({ sub: 'S', itemId: 'kaeri_fuda', buyId: 'c-00000003', deviceId: D }), { ok: false, why: 'max_hold' });
+  assert.equal(wallet('S')?.free, 1600);
+  assert.equal(spends('S')[0].player_id, D);
+  // 持ち物には、記録を渡したときだけ還り札が出る
+  assert.deepEqual((await shop.ownedItems('S', D)).map((x) => [x.item_id, x.count]), [['kaeri_fuda', 3]]);
+  assert.deepEqual(await shop.ownedItems('S'), []);
+});
+
+test('還り札は記録が無いと買えない', async () => {
+  setWallet('S', 2000);
+  assert.deepEqual(await shop.buyItem({ sub: 'S', itemId: 'kaeri_fuda', buyId: 'c-00000004' }), { ok: false, why: 'error' });
+  assert.equal(wallet('S')?.free, 2000);
 });

@@ -2,7 +2,7 @@
  * 記録（端末ID）のこれまでの歩みをすべて消す。輪廻の数珠で生まれ変わるとき（POST /shop/rebirth）に使う。
  *
  * 消すもの: 封印した妖怪・結界石と結界・積んだ石・祈祷・召術・依頼の進み・プレイヤー記録（ランク・経験値・職業・術の状態）。
- * 残すもの: 端末に溜めた魄（haku_pending）。アカウントの財布と持ち物は、そもそも別のテーブルにある。
+ * 残すもの: 端末に溜めた魄（haku_pending）と還り札（rebirth_charms。店で買えるので）。アカウントの財布と持ち物は、そもそも別のテーブルにある。
  */
 import { QueryCommand, BatchWriteCommand, DeleteCommand, GetCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
 import {
@@ -59,13 +59,17 @@ export async function resetPlayerRecords(deviceId: string) {
     deleteAllByDevice(QUEST_PROGRESS_TABLE,   deviceId, 'quest_id'),
   ]);
 
-  // プレイヤー記録は消すが、端末に溜めた魄だけは残す
+  // プレイヤー記録は消すが、端末に溜めた魄と還り札は残す
   const prof = await ddb.send(new GetCommand({
-    TableName: PLAYER_PROFILE_TABLE, Key: { deviceId }, ProjectionExpression: 'haku_pending',
+    TableName: PLAYER_PROFILE_TABLE, Key: { deviceId }, ProjectionExpression: 'haku_pending, rebirth_charms',
   }));
-  const pending = Number(prof.Item?.haku_pending ?? 0);
-  if (pending > 0) {
-    await ddb.send(new PutCommand({ TableName: PLAYER_PROFILE_TABLE, Item: { deviceId, haku_pending: pending } }));
+  const keep: Record<string, number> = {};
+  for (const k of ['haku_pending', 'rebirth_charms']) {
+    const v = Number(prof.Item?.[k] ?? 0);
+    if (v > 0) keep[k] = v;
+  }
+  if (Object.keys(keep).length) {
+    await ddb.send(new PutCommand({ TableName: PLAYER_PROFILE_TABLE, Item: { deviceId, ...keep } }));
   } else {
     await ddb.send(new DeleteCommand({ TableName: PLAYER_PROFILE_TABLE, Key: { deviceId } }));
   }

@@ -1773,6 +1773,11 @@ Resources:
             - Effect: Allow
               Action: [dynamodb:Query]
               Resource: !GetAtt ShopOwnedTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
+              Resource:
+                - !GetAtt AccountLinksTable.Arn    # 記録の持ち主の確認
+                - !GetAtt PlayerProfileTable.Arn   # 記録に持つ品（還り札）の数
       Events:
         Api:
           Type: Api
@@ -1803,6 +1808,12 @@ Resources:
               Resource:
                 - !GetAtt HakuTable.Arn
                 - !GetAtt ShopOwnedTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:UpdateItem]
+              Resource: !GetAtt PlayerProfileTable.Arn   # 記録に持つ品（還り札）
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
+              Resource: !GetAtt AccountLinksTable.Arn    # 記録の持ち主の確認
       Events:
         Api:
           Type: Api

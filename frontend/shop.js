@@ -7,6 +7,7 @@
  * ============================================================ */
 
 const REBIRTH_ITEM_ID = 'rinne_juzu';
+const KAERI_ITEM_ID = 'kaeri_fuda';
 const _goods = { items: null, owned: {}, busy: false };
 
 async function _goodsToken() {
@@ -34,8 +35,10 @@ async function shopGoodsLoad() {
     if (!_goods.items) _goods.items = (await apiGet('/shop/items')).items ?? [];
   } catch (e) { console.warn('[shop] items failed', e); }
   _goods.owned = {};
-  const r = await _goodsFetch('/shop/owned');
+  const r = await _goodsFetch(`/shop/owned?deviceId=${encodeURIComponent(DEVICE_ID)}`);
   if (r.ok) for (const x of r.data.items ?? []) _goods.owned[x.item_id] = x.count;
+  // 還り札は記録に持つ（ログインしていなくても、記録を読んだときの枚数が gogyo.js にある）
+  if (!r.ok && typeof _gq !== 'undefined' && _gq.charms > 0) _goods.owned[KAERI_ITEM_ID] = _gq.charms;
   return _goods;
 }
 
@@ -112,6 +115,9 @@ function _goodsCard(it, loggedIn) {
   if (it.id === REBIRTH_ITEM_ID && have > 0) {
     card.appendChild(_gEl('div', 'quest-hint', '使うときは、画面右上の職業の札を押しておくれ。'));
   }
+  if (it.id === KAERI_ITEM_ID && have > 0) {
+    card.appendChild(_gEl('div', 'quest-hint', '使うときは、職業の札の左の気の印（またはメニューの「魂の気」）から。'));
+  }
   return card;
 }
 
@@ -159,16 +165,20 @@ async function _goodsBuy(it) {
   if (_goods.busy) return;
   _goods.busy = true;
   const buyId = (crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`);
-  let r = await _goodsFetch('/shop/buy', { method: 'POST', body: { itemId: it.id, buyId } });
+  const body = { itemId: it.id, buyId, deviceId: DEVICE_ID };
+  let r = await _goodsFetch('/shop/buy', { method: 'POST', body });
   // 通信が切れたら、同じ購入IDでもう一度だけ（二重には買わない）
-  if (r.status === 0) r = await _goodsFetch('/shop/buy', { method: 'POST', body: { itemId: it.id, buyId } });
+  if (r.status === 0) r = await _goodsFetch('/shop/buy', { method: 'POST', body });
   _goods.busy = false;
   if (r.ok) {
     _goods.owned[it.id] = r.data.count;
+    if (it.id === KAERI_ITEM_ID && typeof _gq !== 'undefined') _gq.charms = r.data.count;
     showToast(`「${it.name}」が届いた`, 3000);
     if (typeof gtag === 'function') gtag('event', 'shop_purchase', { item_id: it.id, value: it.price });
   } else if (r.status === 402) {
     showToast('魄が足りなかった');
+  } else if (r.status === 409 && r.data?.error === 'NOT_LINKED') {
+    showToast('この記録がアカウントに保存されていない。一度ログインし直してから、もう一度', 3500);
   } else if (r.status === 409) {
     showToast('その品は、もう持てない');
   } else if (r.status === 401) {

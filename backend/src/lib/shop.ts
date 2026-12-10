@@ -6,14 +6,16 @@
  *   pk=sub#<sub>   sk=use#<ISO時刻>#<乱数>  消費品を使った記録（item_id, player_id）
  *   pk=buy#<購入ID> sk=-                   同じ購入を二度しないための記録（sub, item_id, price, at）
  *
+ * 記録に持つ品（holder: 'record'。還り札）は、プレイヤー記録の record_attr に足す（docs/shop.md §4-2）。
+ *
  * 買うときは、魄の引き落とし（無償の魄から先に使う）・取引の記録・品の付与・購入IDの記録を
  * 1つのトランザクションで書く。途中で止まっても、魄だけ減ることはない。
  */
 import crypto from 'node:crypto';
 import { GetCommand, QueryCommand, TransactWriteCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
-import { ddb } from './dynamodb';
+import { ddb, PLAYER_PROFILE_TABLE } from './dynamodb';
 import { HAKU_TABLE } from './haku';
-import { shopItem, type ShopItem } from '../config/shopItems';
+import { shopItem, SHOP_ITEMS, type ShopItem } from '../config/shopItems';
 
 export const SHOP_OWNED_TABLE = process.env.SHOP_OWNED_TABLE ?? '';
 
@@ -29,15 +31,46 @@ async function readWallet(sub: string): Promise<{ paid: number; free: number }> 
   return { paid: Number(r.Item?.paid ?? 0), free: Number(r.Item?.free ?? 0) };
 }
 
-async function readCount(sub: string, itemId: string): Promise<number> {
-  const r = await ddb.send(new GetCommand({ TableName: SHOP_OWNED_TABLE, Key: { pk: `sub#${sub}`, sk: `item#${itemId}` } }));
+async function readCount(sub: string, item: ShopItem, deviceId?: string): Promise<number> {
+  if (item.holder === 'record') {
+    if (!deviceId || !item.record_attr) return 0;
+    const r = await ddb.send(new GetCommand({ TableName: PLAYER_PROFILE_TABLE, Key: { deviceId },
+      ProjectionExpression: '#a', ExpressionAttributeNames: { '#a': item.record_attr } }));
+    return Number(r.Item?.[item.record_attr] ?? 0);
+  }
+  const r = await ddb.send(new GetCommand({ TableName: SHOP_OWNED_TABLE, Key: { pk: `sub#${sub}`, sk: `item#${item.id}` } }));
   return Number(r.Item?.count ?? 0);
 }
 
-/** 品を魄で買う。buyId は画面が作る購入ID（同じ ID の二度目は、一度目の結果を返すだけ） */
-export async function buyItem(input: { sub: string; itemId: string; buyId: string; nowMs?: number }): Promise<BuyResult> {
+/** 品を渡す行（持ち主ごとの置き場に1つ足す。上限を超えるなら条件で止まる） */
+function grantRow(sub: string, item: ShopItem, maxHold: number, at: string, deviceId?: string) {
+  if (item.holder === 'record') {
+    return { Update: {
+      TableName: PLAYER_PROFILE_TABLE, Key: { deviceId },
+      UpdateExpression: 'ADD #c :one SET updated_at = :now',
+      ConditionExpression: 'attribute_not_exists(#c) OR #c < :max',
+      ExpressionAttributeNames: { '#c': item.record_attr! },
+      ExpressionAttributeValues: { ':one': 1, ':now': at, ':max': maxHold },
+    } };
+  }
+  return { Update: {
+    TableName: SHOP_OWNED_TABLE, Key: { pk: `sub#${sub}`, sk: `item#${item.id}` },
+    UpdateExpression: 'ADD #c :one SET updated_at = :now, acquired_at = if_not_exists(acquired_at, :now)',
+    ConditionExpression: 'attribute_not_exists(#c) OR #c < :max',
+    ExpressionAttributeNames: { '#c': 'count' },
+    ExpressionAttributeValues: { ':one': 1, ':now': at, ':max': maxHold },
+  } };
+}
+
+/**
+ * 品を魄で買う。buyId は画面が作る購入ID（同じ ID の二度目は、一度目の結果を返すだけ）。
+ * 記録に持つ品は deviceId が要る（その記録がこのアカウントのものかは、呼び出し側で確かめる）。
+ */
+export async function buyItem(input: { sub: string; itemId: string; buyId: string; deviceId?: string; nowMs?: number }): Promise<BuyResult> {
   const item = shopItem(input.itemId);
   if (!item) return { ok: false, why: 'unknown_item' };
+  if (item.holder === 'record' && (!input.deviceId || !item.record_attr)) return { ok: false, why: 'error' };
+  const { deviceId } = input;
   const nowMs = input.nowMs ?? Date.now();
   const { sub } = input;
   const maxHold = item.category === 'consumable' ? (item.max_hold ?? 99) : 1;
@@ -48,11 +81,11 @@ export async function buyItem(input: { sub: string; itemId: string; buyId: strin
     if (dup.Item) {
       if (dup.Item.sub !== sub || dup.Item.item_id !== item.id) return { ok: false, why: 'error' };
       return { ok: true, item, price: Number(dup.Item.price), paid_used: Number(dup.Item.paid_used ?? 0),
-        free_used: Number(dup.Item.free_used ?? 0), count: await readCount(sub, item.id), duplicate: true };
+        free_used: Number(dup.Item.free_used ?? 0), count: await readCount(sub, item, deviceId), duplicate: true };
     }
     const w = await readWallet(sub);
     if (w.paid + w.free < item.price) return { ok: false, why: 'insufficient', balance: w.paid + w.free };
-    if (await readCount(sub, item.id) >= maxHold) return { ok: false, why: 'max_hold' };
+    if (await readCount(sub, item, deviceId) >= maxHold) return { ok: false, why: 'max_hold' };
     const freeUsed = Math.min(w.free, item.price);
     const paidUsed = item.price - freeUsed;
 
@@ -79,21 +112,15 @@ export async function buyItem(input: { sub: string; itemId: string; buyId: strin
           ExpressionAttributeNames: names,
           ExpressionAttributeValues: vals,
         } },
-        { Update: {
-          TableName: SHOP_OWNED_TABLE, Key: { pk: `sub#${sub}`, sk: `item#${item.id}` },
-          UpdateExpression: 'ADD #c :one SET updated_at = :now, acquired_at = if_not_exists(acquired_at, :now)',
-          ConditionExpression: 'attribute_not_exists(#c) OR #c < :max',
-          ExpressionAttributeNames: { '#c': 'count' },
-          ExpressionAttributeValues: { ':one': 1, ':now': at, ':max': maxHold },
-        } },
+        grantRow(sub, item, maxHold, at, deviceId),
         { Put: {
           TableName: HAKU_TABLE,
           Item: { pk: `sub#${sub}`, sk: `tx#${at}#${rand()}`, at, kind: 'spend', paid_delta: -paidUsed, free_delta: -freeUsed,
-            source: 'collection', reason: 'shop', item_id: item.id, buy_id: input.buyId },
+            source: 'collection', reason: 'shop', item_id: item.id, buy_id: input.buyId, ...(deviceId ? { player_id: deviceId } : {}) },
         } },
       ] }));
       console.info('SHOP_BUY', JSON.stringify({ sub, item_id: item.id, price: item.price, paid_used: paidUsed, free_used: freeUsed, buy_id: input.buyId }));
-      return { ok: true, item, price: item.price, paid_used: paidUsed, free_used: freeUsed, count: await readCount(sub, item.id) };
+      return { ok: true, item, price: item.price, paid_used: paidUsed, free_used: freeUsed, count: await readCount(sub, item, deviceId) };
     } catch (e) {
       const err = e as { name?: string; CancellationReasons?: { Code?: string }[] };
       if (err.name !== 'TransactionCanceledException') { console.error('shop buy failed', e); return { ok: false, why: 'error' }; }
@@ -143,14 +170,19 @@ export async function refundItem(sub: string, itemId: string, nowMs = Date.now()
   }));
 }
 
-/** 持ち物（数が 0 の品は除く） */
-export async function ownedItems(sub: string): Promise<{ item_id: string; count: number; acquired_at?: string }[]> {
+/** 持ち物（数が 0 の品は除く）。deviceId を渡すと、その記録に持つ品（還り札）も足す */
+export async function ownedItems(sub: string, deviceId?: string): Promise<{ item_id: string; count: number; acquired_at?: string }[]> {
   const r = await ddb.send(new QueryCommand({
     TableName: SHOP_OWNED_TABLE,
     KeyConditionExpression: 'pk = :p AND begins_with(sk, :i)',
     ExpressionAttributeValues: { ':p': `sub#${sub}`, ':i': 'item#' },
   }));
-  return (r.Items ?? [])
-    .map((x) => ({ item_id: String(x.sk).slice(5), count: Number(x.count ?? 0), acquired_at: x.acquired_at as string | undefined }))
-    .filter((x) => x.count > 0);
+  const own = (r.Items ?? [])
+    .map((x) => ({ item_id: String(x.sk).slice(5), count: Number(x.count ?? 0), acquired_at: x.acquired_at as string | undefined }));
+  if (deviceId) {
+    for (const it of SHOP_ITEMS.filter((x) => x.holder === 'record')) {
+      own.push({ item_id: it.id, count: await readCount(sub, it, deviceId), acquired_at: undefined });
+    }
+  }
+  return own.filter((x) => x.count > 0);
 }

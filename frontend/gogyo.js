@@ -125,6 +125,20 @@ function gogyoMarkerClass(yokaiId) {
 function _gqSetCurrent(g) {
   _gq.current = g;
   if (g) localStorage.setItem(GOGYO_KEY, g); else localStorage.removeItem(GOGYO_KEY);
+  gogyoRenderMark();
+}
+
+/** 上の帯の、職業の札の左に出す気の印（漢字一字・気の色）。押すと「魂の気」の画面 */
+function gogyoRenderMark() {
+  const m = document.getElementById('gogyo-mark');
+  if (!m) return;
+  const info = _gq.current && GOGYO_INFO[_gq.current];
+  if (!info) { m.hidden = true; return; }
+  m.hidden = false;
+  m.textContent = info.kanji;
+  m.style.setProperty('--gogyo', info.color);
+  m.title = `魂の気：${info.name}`;
+  m.setAttribute('aria-label', `魂の気：${info.name}`);
 }
 
 /** プロフィールを読んだときに呼ばれる（app.js の _reconcileRoleWithRecord） */
@@ -397,11 +411,19 @@ function openGogyoPanel() {
     charm.remove();
   } else {
     charm.textContent = `還り札：${_gq.charms}枚（使うと、魂の気を問い直せる）`;
-    go.textContent = '還 り 札 で 問 い 直 す';
-    go.disabled = _gq.charms < 1;
-    go.onclick = () => { el.remove(); _gqOpen('rebirth'); };
+    if (_gq.charms >= 1) {
+      go.textContent = '還 り 札 で 問 い 直 す';
+      go.onclick = () => { el.remove(); _gqOpen('rebirth'); };
+    } else {
+      // 還り札は妖怪屋で魄と引き換えられる（shop.js）
+      charm.textContent += '\n還り札は、妖怪屋で魄と引き換えられる。';
+      go.textContent = '妖 怪 屋 で 還 り 札 を 見 る';
+      go.onclick = () => { el.remove(); openShop('goods'); };
+    }
   }
   el.querySelector('.gq-panel-close').onclick = () => el.remove();
   el.addEventListener('click', (e) => { if (e.target === el) el.remove(); });
   document.body.appendChild(el);
 }
+
+gogyoRenderMark();
