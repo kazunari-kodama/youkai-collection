@@ -206,6 +206,8 @@ async function _apiSend(method, path, body) {
     const data = await res.json().catch(() => ({}));
     // スキルの通信が通ったら、そのスキル専用の演出を出す（どのスキルでも漏れなく出るよう、ここで一括で）
     if (res.ok && typeof playSkillFlashForPath === 'function') playSkillFlashForPath(path);
+    // 魄（ハク）が手に入ったら「+N 魄」を出す（封印・依頼の報告など。haku.js）
+    if (res.ok && data?.haku_gained > 0 && typeof hakuOnGained === 'function') hakuOnGained(data.haku_gained);
     return { ok: res.ok, status: res.status, data };
   } catch (e) {
     console.warn(`[api] ${method} ${path} failed`, e);

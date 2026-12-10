@@ -12,12 +12,13 @@ import { loadPlayerSnapshot, loadQuestRecords, QUEST_PROGRESS_TABLE } from '../l
 import { computeRank } from '../lib/rank';
 import { guarded } from '../lib/ownerGuard';
 import { REBIRTH_CHARM_ATTR } from '../config/gogyo';
+import { grantHaku, questHaku } from '../lib/haku';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
 const res = (status: number, body: unknown) => ({ statusCode: status, headers: HEADERS, body: JSON.stringify(body) });
 
 const _handler: APIGatewayProxyHandler = async (event) => {
-  let body: { deviceId?: string; quest_id?: string };
+  let body: { deviceId?: string; quest_id?: string; debug?: boolean };
   try { body = JSON.parse(event.body ?? ''); } catch { return res(400, { error: 'Invalid JSON' }); }
 
   const { deviceId, quest_id } = body;
@@ -85,9 +86,16 @@ const _handler: APIGatewayProxyHandler = async (event) => {
     }));
   }
 
+  // 魄（報告は status の条件付き更新で1回きりだが、念のため冪等キーでも止める）
+  const haku = await grantHaku({
+    deviceId, amount: questHaku(def.rewards), reason: 'quest', key: `quest#${deviceId}#${def.id}`,
+    detail: { quest_id: def.id }, debug: body.debug,
+  });
+
   return res(200, {
     ok: true,
     quest_id: def.id,
+    haku_gained: haku.granted ? haku.amount : undefined,
     exp_gained: exp,
     exp: newExp,
     rank: newRank,

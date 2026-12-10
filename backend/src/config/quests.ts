@@ -70,6 +70,8 @@ export interface QuestDef {
     perk?:  QuestPerk;
     /** 還り札（魂の気を問い直す消費品）の枚数。docs/gogyo.md */
     charms?: number;
+    /** 魄（ハク）。省くと経験値から 50〜300 魄（lib/haku.ts questHaku・docs/haku.md §4-1） */
+    haku?: number;
   };
   /** 受注・報告のときにフロントで再生する場面の ID */
   scenes?: {

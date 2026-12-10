@@ -59,6 +59,7 @@ Globals:
         EVENT_PASSES_TABLE:     !Ref EventPassesTable
         EVENT_CODES_TABLE:      !Ref EventCodesTable
         ACCOUNT_LINKS_TABLE:    !Ref AccountLinksTable
+        HAKU_TABLE:             !Ref HakuTable
         CONTACTS_TABLE:         !Ref ContactsTable
         ERRANDS_TABLE:          !Ref ErrandsTable
         SCRAPS_TABLE:           !Ref ScrapsTable
@@ -477,6 +478,30 @@ Resources:
         - AttributeName: pk
           KeyType: HASH
 
+  # 魄（ハク）の財布・取引・付与の記録（docs/haku.md §6-1）。daily#… と grant#… の行は TTL で消える
+  HakuTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: youkai-haku
+      BillingMode: PAY_PER_REQUEST
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+        - AttributeName: sk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+        - AttributeName: sk
+          KeyType: RANGE
+
   # 問い合わせ（紹介サイトの導入相談・ゲーム内の不具合と感想）。rate#… の行は TTL で消える
   ContactsTable:
     Type: AWS::DynamoDB::Table
@@ -823,6 +848,10 @@ Resources:
       Policies:
         - Statement:
             - Effect: Allow
+              Action: [dynamodb:PutItem, dynamodb:UpdateItem]
+              Resource: !GetAtt HakuTable.Arn  # 魄の付与（lib/haku.ts）
+        - Statement:
+            - Effect: Allow
               Action: [dynamodb:Scan, dynamodb:PutItem]
               Resource: !GetAtt MagakuTable.Arn  # 禍工の穢れの判定・出現（lib/magaku.ts）
         - Statement:
@@ -1154,6 +1183,10 @@ Resources:
       CodeUri: ../backend/
       Handler: src/handlers/questsReport.handler
       Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:PutItem, dynamodb:UpdateItem]
+              Resource: !GetAtt HakuTable.Arn  # 魄の付与（lib/haku.ts）
         - Statement:
             - Effect: Allow
               Action: [dynamodb:GetItem]
@@ -1625,9 +1658,13 @@ Resources:
             - Effect: Allow
               Action: [dynamodb:Query]
               Resource: !GetAtt CapturesTable.Arn
+            # 記録に溜めた魄（haku_pending）を財布へ移す（lib/haku.ts movePendingHaku）
             - Effect: Allow
-              Action: [dynamodb:GetItem]
+              Action: [dynamodb:GetItem, dynamodb:UpdateItem]
               Resource: !GetAtt PlayerProfileTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:PutItem, dynamodb:UpdateItem]
+              Resource: !GetAtt HakuTable.Arn
       Events:
         Api:
           Type: Api
@@ -1637,6 +1674,63 @@ Resources:
             Method: POST
             Auth:
               Authorizer: CognitoAuthorizer
+
+  # Lambda: GET /haku（自分の魄の残高と最近の取引。docs/haku.md）
+  HakuGetFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        Sourcemap: false
+        EntryPoints:
+          - src/handlers/hakuGet.ts
+    Properties:
+      CodeUri: ../backend/
+      Handler: src/handlers/hakuGet.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:Query]
+              Resource: !GetAtt HakuTable.Arn
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            RestApiId: !Ref YokaiApi
+            Path: /haku
+            Method: GET
+            Auth:
+              Authorizer: CognitoAuthorizer
+
+  # Lambda: GET /admin/haku/summary（魄の残高の合計。有償の未使用残高の監視。管理者のみ）
+  AdminHakuSummaryFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        Sourcemap: false
+        EntryPoints:
+          - src/handlers/adminHakuSummary.ts
+    Properties:
+      CodeUri: ../backend/
+      Handler: src/handlers/adminHakuSummary.handler
+      Timeout: 29
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:Scan]
+              Resource: !GetAtt HakuTable.Arn
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            RestApiId: !Ref YokaiApi
+            Path: /admin/haku/summary
+            Method: GET
 
   # Lambda: POST /contact (導入のご相談・不具合と感想。保存して SES で通知)
   ContactSubmitFunction:

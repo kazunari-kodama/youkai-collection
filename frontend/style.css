@@ -3410,3 +3410,38 @@ body.has-nt-banner .magaku-badge { top: calc(var(--nt-banner-bottom, 80px) + 8px
 .ac-login .ac-pane[hidden], .ac-login [hidden] { display: none !important; }
 .ac-login .ac-link { display: block; margin: 8px auto 0; background: none; border: none; padding: 0; font-size: 12px; color: var(--vermilion-deep); text-decoration: underline; cursor: pointer; text-align: center; }
 .ac-login .fb-note a { color: var(--vermilion-deep); }
+
+/* ============================================================
+ * 魄（ハク）の残高・財布（haku.js）
+ * ============================================================ */
+.haku-pill {
+  position: fixed; top: 52px; left: 10px; z-index: 900; display: inline-flex; align-items: center; gap: 5px;
+  height: 24px; padding: 0 9px 0 4px; border-radius: 12px; cursor: pointer;
+  background: rgba(26,20,16,0.82); border: 1px solid rgba(184,134,11,0.6); color: #f3dc9a;
+  font-family: 'Noto Serif JP', serif; font-size: 12px; font-weight: 600; letter-spacing: 0.02em;
+}
+.haku-pill[hidden] { display: none; }
+.haku-pill .hk-mark {
+  display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #e9d8ff, #8e6cc4 70%); color: #2a1d3a; font-size: 10px; font-weight: 800;
+  box-shadow: 0 0 6px rgba(190,160,255,0.6);
+}
+.haku-pill.unsaved { border-style: dashed; }
+.haku-pill { position: fixed; }
+.hk-pop {
+  position: absolute; left: 100%; top: 0; margin-left: 6px; white-space: nowrap; pointer-events: none;
+  color: #e9d8ff; font-weight: 700; font-size: 13px; text-shadow: 0 0 6px rgba(142,108,196,0.9), 0 1px 2px #000;
+  animation: hk-pop 1.6s ease-out forwards;
+}
+body > .hk-pop { position: fixed; left: 50%; top: 40%; margin: 0; transform: translateX(-50%); font-size: 18px; }
+@keyframes hk-pop { 0% { opacity: 0; transform: translateY(4px); } 15% { opacity: 1; transform: translateY(0); } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-10px); } }
+.hk-wallet .hk-total { text-align: center; font-family: 'Shippori Mincho B1', serif; font-size: 15px; margin: 6px 0 2px; }
+.hk-wallet .hk-total-num { font-size: 30px; font-weight: 800; color: #5b3d8a; }
+.hk-wallet .hk-breakdown { text-align: center; font-size: 11.5px; color: #7a6650; margin-bottom: 6px; }
+.hk-wallet .hk-history { list-style: none; margin: 8px 0; padding: 0; max-height: 34vh; overflow-y: auto; border-top: 1px solid rgba(138,31,26,0.2); }
+.hk-wallet .hk-history li { display: flex; gap: 8px; padding: 6px 2px; font-size: 12.5px; border-bottom: 1px solid rgba(138,31,26,0.12); }
+.hk-wallet .hk-when { color: #7a6650; flex: none; width: 74px; }
+.hk-wallet .hk-why { flex: 1; }
+.hk-wallet .hk-delta { font-weight: 700; color: #5b3d8a; }
+.hk-wallet .hk-delta.minus { color: var(--vermilion-deep); }
+.hk-wallet .quest-btn { width: 100%; margin-top: 8px; }

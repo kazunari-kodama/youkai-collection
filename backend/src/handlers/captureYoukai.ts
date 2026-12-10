@@ -1,5 +1,6 @@
 import type { APIGatewayProxyHandler, APIGatewayProxyResult } from 'aws-lambda';
 import { GetCommand, PutCommand, UpdateCommand, QueryCommand, DeleteCommand } from '@aws-sdk/lib-dynamodb';
+import { grantHaku, HAKU_REWARDS } from '../lib/haku';
 import { ddb, YOUKAI_TABLE, CAPTURES_TABLE, PLAYER_PROFILE_TABLE, KEKKAI_BARRIERS_TABLE, ARAGAMI_TABLE, NOROI_CURSES_TABLE, SPAWN_CAPTURES_TABLE } from '../lib/dynamodb';
 import { isInsideAnyBarrier } from '../lib/geometry';
 import { CAPTURE_RADIUS_M, distanceMeters } from '../lib/distance';
@@ -71,8 +72,51 @@ const _handler: APIGatewayProxyHandler = async (event) => {
 
   const computed = body.spawn_id !== undefined;
   const result = computed ? await captureComputed(body) : await captureFixed(body);
-  return withQuestProgress(body, computed, result);
+  return withHaku(body, await withQuestProgress(body, computed, result));
 };
+
+/**
+ * 封印・契約が新しく成立したら魄を付ける（docs/haku.md §4-1）。
+ *   封印・縁結び 5 魄（1日 20 回分まで）／初めて迎えた妖怪 +20 魄／図鑑の 10 体ごとに 100 魄
+ * 計算配置で図鑑に既にいる妖怪に会った（経験値だけ）ときは付けない。デバッグモードでは付けない。
+ * 付与に失敗しても封印・契約そのものは成功として返す。
+ */
+async function withHaku(body: CaptureRequest, result: APIGatewayProxyResult): Promise<APIGatewayProxyResult> {
+  if (result.statusCode !== 200 || body.debug) return result;
+  const r = JSON.parse(result.body) as Record<string, unknown>;
+  if (r.success !== true || r.sealed !== true) return result;
+  const deviceId = body.deviceId as string;
+  const youkaiId = (r.youkaiId as string | undefined) ?? body.youkaiId;
+  if (!youkaiId) return result;
+  const action = r.actionType === 'bond' || body.actionType === 'bond' ? 'bond' : 'seal';
+  try {
+    const capKey = r.spawn_id ? `cap#${deviceId}#spawn#${r.spawn_id}` : `cap#${deviceId}#${youkaiId}#${action}`;
+    const grants = [
+      await grantHaku({ deviceId, amount: HAKU_REWARDS.capture.amount, dailyCap: HAKU_REWARDS.capture.dailyCap,
+        reason: 'capture', key: capKey, detail: { youkai_id: youkaiId } }),
+      await grantHaku({ deviceId, amount: HAKU_REWARDS.first_yokai.amount,
+        reason: 'first_yokai', key: `first#${deviceId}#${youkaiId}`, detail: { youkai_id: youkaiId } }),
+    ];
+    // 図鑑の節目（封印・契約した妖怪の数が 10 の倍数になったとき）
+    const count = (await ddb.send(new QueryCommand({
+      TableName: CAPTURES_TABLE,
+      KeyConditionExpression: 'deviceId = :d',
+      FilterExpression: 'actionType IN (:s, :b)',
+      ExpressionAttributeValues: { ':d': deviceId, ':s': 'seal', ':b': 'bond' },
+      Select: 'COUNT',
+    }))).Count ?? 0;
+    if (count > 0 && count % 10 === 0) {
+      grants.push(await grantHaku({ deviceId, amount: HAKU_REWARDS.zukan_10.amount,
+        reason: 'zukan_10', key: `zukan#${deviceId}#${count}`, detail: { count } }));
+    }
+    const gained = grants.reduce((n, g) => n + (g.granted ? g.amount : 0), 0);
+    if (gained === 0) return result;
+    return { ...result, body: JSON.stringify({ ...r, haku_gained: gained }) };
+  } catch (e) {
+    console.error('haku on capture failed', e);
+    return result;
+  }
+}
 
 /**
  * 封印・契約が成立したら、受注中の依頼の進み具合に反映し、進んだ依頼の ID を応答に添える。
