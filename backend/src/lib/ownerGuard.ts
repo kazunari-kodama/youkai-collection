@@ -15,6 +15,7 @@ import { CognitoJwtVerifier } from 'aws-jwt-verify';
 import { ddb } from './dynamodb';
 
 const LINKS_TABLE = process.env.ACCOUNT_LINKS_TABLE;
+// 妖怪屋のアカウント（event.youkaiya.jp と共有するプール・妖怪コレクション用クライアント）。docs/account.md
 const USER_POOL_ID = process.env.COGNITO_USER_POOL_ID ?? 'ap-northeast-1_CAug8JqiF';
 const CLIENT_ID = process.env.COGNITO_CLIENT_ID ?? '69d8l7kr2s2bv6js49jkjfuir9';
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
