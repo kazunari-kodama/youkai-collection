@@ -7,6 +7,7 @@
  *       file_hint（ファイル名の手がかり。| 区切り、= で始まるものはファイル名の完全一致）,
  *       file（ファイルを直接指定する場合のパス。「ダウンロード」からの相対パス可）, note,
  *       lat, lon, pref, place（配置データの座標・県・地名が伝承地とずれているときの上書き）,
+ *       notes（placement.json に無く youkai_core の notes も空のときの伝承文）,
  *       art_source（ai のとき生成AIの絵として登録。illustrator は付けず art_source='ai' を付ける）
  *   - 配置データ zenkokuka-candidates/placement.json（道路にスナップ済みの座標）
  *   - youkai_core（伝承文）
@@ -139,8 +140,12 @@ const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({ region: REGION }));
 const manifest = parseCsv(fs.readFileSync(MANIFEST, 'utf8'));
 const placement = JSON.parse(fs.readFileSync(PLACEMENT, 'utf8')).records;
 
-function resolvePlacement(idPrefix) {
+function resolvePlacement(idPrefix, row) {
   const hits = placement.filter((r) => r.yokai_id.startsWith(idPrefix));
+  // placement.json に無い妖怪（後から選んだもの）は、納品表に完全な yokai_id・座標・県・地名を書けば登録できる
+  if (!hits.length && idPrefix.length === 36 && row.lat && row.lon && row.pref) {
+    return { yokai_id: idPrefix, lat: Number(row.lat), lon: Number(row.lon), pref: row.pref, place: row.place, notes: row.notes ?? '' };
+  }
   if (hits.length !== 1) throw new Error(`placement.json で yokai_id ${idPrefix} が ${hits.length} 件`);
   return hits[0];
 }
@@ -220,7 +225,7 @@ for (const row of manifest) {
   if (ONLY && !ONLY.has(row.no)) continue;
   const label = `No.${row.no} ${row.name}（${row.credit}）`;
   let pl;
-  try { pl = resolvePlacement(row.yokai_id); } catch (e) { console.log(`✗ ${label}: ${e.message}`); continue; }
+  try { pl = resolvePlacement(row.yokai_id, row); } catch (e) { console.log(`✗ ${label}: ${e.message}`); continue; }
 
   // file 列は「ダウンロード」からの相対パスでも絶対パスでもよい
   let file = row.file ? path.resolve(DOWNLOADS, row.file) : null;
