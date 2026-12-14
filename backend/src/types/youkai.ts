@@ -23,6 +23,8 @@ export interface YokaiDBItem {
   rarity?: 'common' | 'uncommon' | 'rare' | 'legendary';
   /** イラストのクレジット（作者名/ハンドル）。外部イラストレーターの作品のみ */
   illustrator?: string;
+  /** 絵の出どころ。'ai' は生成AIの絵（画面とイラストに「AI生成」を表示する） */
+  art_source?: 'ai';
   /** 雑妖（翡翠の人魂からだけ出る小物の妖）。座標を持たず、地図の固定配置には出さない */
   zatsuyo?: boolean;
   category?: string;
@@ -67,6 +69,7 @@ export interface YokaiDetail {
   rally_key?: string;
   require_qr?: boolean;
   illustrator?: string;
+  art_source?: 'ai';
   zatsuyo?: boolean;
   lines?: { seal?: string; bond?: string };
   youryoku?: number;

@@ -1058,10 +1058,19 @@ async function showDetail(youkaiId) {
     metaEl.onclick = null;
   }
 
-  // 外部イラストレーターの作品はクレジットを出す（契約上の表記義務）
+  // 外部イラストレーターの作品はクレジットを出す（契約上の表記義務）。
+  // 生成AIの絵は、そうと分かる印を必ず出す（絵にも「AI生成」を焼き込んである）
   const creditEl = document.getElementById('detail-credit');
-  creditEl.textContent = detail.illustrator ? `絵：${detail.illustrator}` : '';
-  creditEl.style.display = detail.illustrator ? '' : 'none';
+  creditEl.replaceChildren();
+  if (detail.art_source === 'ai') {
+    const chip = document.createElement('span');
+    chip.className = 'ai-chip';
+    chip.textContent = 'AI生成';
+    creditEl.append(chip, '画：生成AI（妖怪屋）');
+  } else if (detail.illustrator) {
+    creditEl.textContent = `絵：${detail.illustrator}`;
+  }
+  creditEl.style.display = creditEl.textContent ? '' : 'none';
 
   const img = document.getElementById('detail-img');
   if (detail.camera_url) {

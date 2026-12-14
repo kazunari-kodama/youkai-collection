@@ -47,6 +47,7 @@ export const handler: APIGatewayProxyHandler = async (event) => {
     ...(item.rally_key ? { rally_key: item.rally_key } : {}),
     ...(item.require_qr ? { require_qr: true } : {}),
     ...(item.illustrator ? { illustrator: item.illustrator } : {}),
+    ...(item.art_source === 'ai' ? { art_source: 'ai' } : {}),
     ...(item.zatsuyo ? { zatsuyo: true } : {}),
     ...(item.lines ? { lines: item.lines } : {}),
     ...(item.youryoku ? { youryoku: item.youryoku } : {}),

@@ -6,7 +6,8 @@
  *       no, yokai_id(先頭8桁可), name, kana, credit, status(検収済/未検収), youryoku,
  *       file_hint（ファイル名の手がかり。| 区切り、= で始まるものはファイル名の完全一致）,
  *       file（ファイルを直接指定する場合のパス。「ダウンロード」からの相対パス可）, note,
- *       lat, lon, pref, place（配置データの座標・県・地名が伝承地とずれているときの上書き）
+ *       lat, lon, pref, place（配置データの座標・県・地名が伝承地とずれているときの上書き）,
+ *       art_source（ai のとき生成AIの絵として登録。illustrator は付けず art_source='ai' を付ける）
  *   - 配置データ zenkokuka-candidates/placement.json（道路にスナップ済みの座標）
  *   - youkai_core（伝承文）
  *   - 納品ファイル（既定はユーザーの「ダウンロード」フォルダを3階層まで探す）
@@ -46,6 +47,8 @@ const CAMERA_MAX = 1500;
 const THUMB_SIZE = 144;
 const MIN_SIDE = 1024;          // 仕様書の許容下限
 const IMAGE_EXT = /\.(png|jpe?g|webp)$/i;
+// 生成AIの絵のクレジット（frontend/app.js の表示と揃える）
+const AI_CREDIT = '画：生成AI（妖怪屋）';
 const EXCLUDE = ['サインあり', 'サイン有', 'ラフ', '不採用', '__MACOSX'];
 
 // ---- 引数 -------------------------------------------------------------------
@@ -168,6 +171,7 @@ async function register(row, pl, file) {
   await s3.send(new PutObjectCommand({ Bucket: BUCKET, Key: thumbKey, Body: thumb, ContentType: 'image/webp', CacheControl: CACHE_CONTROL }));
 
   const notes = cleanNotes(core.notes) || cleanNotes(pl.notes);
+  const isAi = row.art_source === 'ai';
   const item = {
     ...(existing ?? {}),
     yokai_id: id,
@@ -183,9 +187,11 @@ async function register(row, pl, file) {
     youryoku: Number(row.youryoku) || 2,
     images: [cameraKey],
     image_types: ['camera'],
-    image_captions: [`絵：${row.credit}`],
-    illustrator: row.credit,
+    ...(isAi
+      ? { image_captions: [AI_CREDIT], art_source: 'ai' }
+      : { image_captions: [`絵：${row.credit}`], illustrator: row.credit }),
   };
+  if (isAi) delete item.illustrator;
   await ddb.send(new PutCommand({
     TableName: YOUKAI_TABLE,
     Item: item,
@@ -194,8 +200,15 @@ async function register(row, pl, file) {
   await ddb.send(new UpdateCommand({
     TableName: CORE_TABLE,
     Key: { yokai_id: id },
-    UpdateExpression: 'SET game_visible = :t, illustrator = :c, updated_at = :now',
-    ExpressionAttributeValues: { ':t': 'true', ':c': row.credit, ':now': new Date().toISOString() },
+    ...(isAi
+      ? {
+        UpdateExpression: 'SET game_visible = :t, art_source = :a, updated_at = :now',
+        ExpressionAttributeValues: { ':t': 'true', ':a': 'ai', ':now': new Date().toISOString() },
+      }
+      : {
+        UpdateExpression: 'SET game_visible = :t, illustrator = :c, updated_at = :now',
+        ExpressionAttributeValues: { ':t': 'true', ':c': row.credit, ':now': new Date().toISOString() },
+      }),
   }));
   return `登録しました（${item.name} @ ${item.latitude},${item.longitude}）`;
 }

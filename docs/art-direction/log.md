@@ -71,3 +71,4 @@ A narrow old curio shop in a quiet modern Japanese back alley at dusk (magic hou
 ```
 
 | 2026-12-09 | drafts/faction_frame.png | 自作MCP（GPT Image） | 1536x512, high, 背景透過（2案のうち細身の1案目を採用し、余白を切り落として 1518x267） | **全国の勢力ゲージの枠 採用**（霊玉の枠にそろえた青銅と朱漆・雲と巴。中の溝は透過＝横7.5%〜92.56%、縦41.2%〜65.5%。frontend/assets/images/ui/faction_frame.webp） |
+| 2026-12-14 | 全国化 第1弾 91体（zenkokuka-candidates/ai-art/out/） | 自作MCP（GPT Image） | 1024x1024, high, 単色背景 #c8d0c8 を finish.py で抜いて 1500px・右下に「AI生成」を焼き込み | **妖怪の絵 採用**（1県3体まで。プロンプトは ai-art/prompts_group0〜3.tsv。kodama_db に art_source='ai' を付け、詳細画面に「AI生成 画：生成AI（妖怪屋）」を出す。384 大手の白けつはユーザー指示で作り直し） |
