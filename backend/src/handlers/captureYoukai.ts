@@ -15,6 +15,7 @@ import { YOURYOKU_RANKS, JUTSU_COST, rankBeatsYouryoku, NOROI_EFFECT_HOURS } fro
 import { isValidDeviceId } from '../lib/deviceId';
 import { computeRank } from '../lib/rank';
 import { recordQuestEvent } from '../lib/quests/store';
+import { recordDailyEvent } from '../lib/quests/dailyStore';
 import { EVENT_BY_RALLY } from '../config/events';
 import { finaleUnlocked, insideArea, isPlayable } from '../lib/events/logic';
 import { getPass, loadCollected, loadEventYokaiIds, playsAnytime } from '../lib/events/store';
@@ -131,17 +132,21 @@ async function withQuestProgress(
   if (!done) return result;
 
   const action = (r.actionType === 'bond' || body.actionType === 'bond') ? 'bond' : 'seal';
-  try {
-    const advanced = await recordQuestEvent(body.deviceId, {
-      type: 'capture', computed, action,
-      youryoku: typeof r.youryoku === 'number' ? r.youryoku : 1,
-    });
-    if (advanced.length === 0) return result;
-    return { ...result, body: JSON.stringify({ ...r, quests_advanced: advanced }) };
-  } catch (e) {
-    console.error('quest progress failed', e);
-    return result;
-  }
+  const youryoku = typeof r.youryoku === 'number' ? r.youryoku : 1;
+  const [advanced, dailyDone] = await Promise.all([
+    recordQuestEvent(body.deviceId, { type: 'capture', computed, action, youryoku })
+      .catch((e) => { console.error('quest progress failed', e); return [] as string[]; }),
+    // 今日のおつとめ（デバッグモードの封印は数えない）
+    body.debug ? Promise.resolve([] as string[])
+      : recordDailyEvent(body.deviceId, { type: 'capture', computed, youryoku })
+        .catch((e) => { console.error('daily progress failed', e); return [] as string[]; }),
+  ]);
+  if (advanced.length === 0 && dailyDone.length === 0) return result;
+  return { ...result, body: JSON.stringify({
+    ...r,
+    ...(advanced.length ? { quests_advanced: advanced } : {}),
+    ...(dailyDone.length ? { daily_done: dailyDone } : {}),
+  }) };
 }
 
 async function captureFixed(body: CaptureRequest): Promise<APIGatewayProxyResult> {

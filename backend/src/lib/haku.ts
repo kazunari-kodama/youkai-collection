@@ -30,6 +30,7 @@ export const HAKU_REWARDS = {
   first_yokai:   { amount: 20 },                  // 初めて迎えた妖怪
   zukan_10:      { amount: 100 },                 // 図鑑の節目（10体ごと）
   quest:         { amount: 0 },                   // 依頼ごとに定める（questHaku）
+  daily:         { amount: 0 },                   // 今日のおつとめ（lib/quests/daily.ts の rewards.haku）
 } as const;
 export type HakuReason = keyof typeof HAKU_REWARDS | 'link_pending';
 

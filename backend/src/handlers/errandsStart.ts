@@ -11,6 +11,7 @@ import { isValidDeviceId } from '../lib/deviceId';
 import { guarded } from '../lib/ownerGuard';
 import { ERRANDS_TABLE, loadErrandOrigin, loadErrands } from '../lib/errands';
 import { ERRAND_DURATIONS, errandSlots } from '../config/errands';
+import { recordDailyEvent } from '../lib/quests/dailyStore';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
 const res = (status: number, body: unknown) => ({ statusCode: status, headers: HEADERS, body: JSON.stringify(body) });
@@ -50,7 +51,10 @@ const _handler: APIGatewayProxyHandler = async (event) => {
     status: 'out' as const,
   };
   await ddb.send(new PutCommand({ TableName: ERRANDS_TABLE, Item: item, ConditionExpression: 'attribute_not_exists(errand_id)' }));
-  return res(200, { ok: true, errand: { ...item, ready: false } });
+  // 今日のおつとめ（使いを出す）。失敗しても使いは出たまま
+  const dailyDone = await recordDailyEvent(deviceId, { type: 'errand' })
+    .catch((e) => { console.error('daily progress failed', e); return [] as string[]; });
+  return res(200, { ok: true, errand: { ...item, ready: false }, ...(dailyDone.length ? { daily_done: dailyDone } : {}) });
 };
 
 // アカウント連携した記録は、持ち主のログインが無いと読み書きできない（lib/ownerGuard.ts）

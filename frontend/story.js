@@ -751,6 +751,7 @@ function _shopRender() {
   if (_shop.tab === 'titles') { _shopRenderTitles(list, d); return; }
   if (_shop.tab === 'goods') { if (typeof shopGoodsRender === 'function') shopGoodsRender(list); return; }
   if (_shop.tab === 'errands') { if (typeof errandsRender === 'function') errandsRender(list); return; }
+  if (d.daily) _shopRenderDaily(list, d.daily);
   const sorted = [...d.quests].sort((a, b) => (QUEST_STATE_ORDER[a.state] - QUEST_STATE_ORDER[b.state]) || (a.grade - b.grade));
   let lastState = null;
   for (const q of sorted) {
@@ -840,6 +841,101 @@ function _shopCard(q) {
     card.appendChild(p);
   }
   return card;
+}
+
+/* ---------- 今日のおつとめ（docs/quests.md） ---------- */
+function _dailyCountText(t) {
+  if (t.unit === 'm') return `${(t.current / 1000).toFixed(1)}/${(t.count / 1000).toFixed(0)}km`;
+  return `${t.current}/${t.count}`;
+}
+
+function _shopRenderDaily(list, daily) {
+  const h = document.createElement('div');
+  h.className = 'shop-section';
+  h.textContent = '今日のおつとめ';
+  list.appendChild(h);
+
+  const card = document.createElement('div');
+  card.className = 'quest-card daily-card';
+  const sum = document.createElement('div');
+  sum.className = 'quest-summary';
+  sum.textContent = '毎日のちょっとした頼まれごと。日付が変わると入れ替わるよ。受けなくても、果たせば数えておく。';
+  card.appendChild(sum);
+
+  for (const t of daily.tasks) {
+    const row = document.createElement('div');
+    row.className = `quest-obj daily-row state-${t.state}`;
+    const label = document.createElement('span');
+    label.textContent = t.label;
+    const count = document.createElement('span');
+    count.className = 'quest-count';
+    count.textContent = t.state === 'claimed' ? '済' : _dailyCountText(t);
+    const bar = document.createElement('div');
+    bar.className = 'quest-bar';
+    const fill = document.createElement('div');
+    fill.style.width = `${Math.round((t.current / t.count) * 100)}%`;
+    bar.appendChild(fill);
+    row.append(label, count, bar);
+    if (t.state === 'ready') {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'quest-btn ready daily-btn';
+      b.textContent = `受け取る（経験+${t.rewards.exp}・魄+${t.rewards.haku}）`;
+      b.addEventListener('click', () => _dailyClaim(t.id, t.label));
+      row.appendChild(b);
+    }
+    card.appendChild(row);
+  }
+
+  const bonus = document.createElement('div');
+  bonus.className = `daily-bonus state-${daily.bonus.state}`;
+  if (daily.bonus.state === 'ready') {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'quest-btn ready';
+    b.textContent = `皆勤の褒美を受け取る（経験+${daily.bonus.exp}・魄+${daily.bonus.haku}）`;
+    b.addEventListener('click', () => _dailyClaim('bonus', '皆勤の褒美'));
+    bonus.appendChild(b);
+  } else {
+    bonus.textContent = daily.bonus.state === 'claimed'
+      ? '今日のおつとめは、すべて済んだ。また明日おいで。'
+      : `3つとも済ませたら、皆勤の褒美（経験+${daily.bonus.exp}・魄+${daily.bonus.haku}）`;
+  }
+  card.appendChild(bonus);
+  list.appendChild(card);
+}
+
+async function _dailyClaim(taskId, label) {
+  if (_shop.busy) return;
+  _shop.busy = true;
+  const res = await apiPost('/quests/daily/claim', { deviceId: DEVICE_ID, task_id: taskId, ...(state.debugMode ? { debug: true } : {}) });
+  _shop.busy = false;
+  if (!res.ok) {
+    showToast(`受け取れない：${res.data?.error || 'エラー'}`);
+    await _shopFetch(); _shopRender();
+    return;
+  }
+  const r = res.data;
+  await _shopFetch();
+  _shopRender();
+  const parts = [`経験 +${r.exp_gained}`];
+  if (r.haku_gained) parts.push(`魄 +${r.haku_gained}`);
+  showToast(`「${label}」を受け取った\n${parts.join('・')}`, 3000);
+  if (r.rank_up) {
+    const ctx = _storyCtx();
+    showToast(`ランク${r.rank}に上がった ──「${ROLE_RANK_NAMES[ctx.role]?.[r.rank] ?? ''}」`, 3500);
+    if (typeof _playerRank !== 'undefined') _playerRank = r.rank;
+  }
+}
+
+/** 封印・歩行・使いで今日のおつとめを果たしたとき（応答の daily_done から呼ばれる） */
+async function onDailyDone(taskIds) {
+  const data = await _shopFetch();
+  const tasks = data?.daily?.tasks || [];
+  for (const id of taskIds) {
+    const t = tasks.find((x) => x.id === id);
+    if (t) showToast(`今日のおつとめ「${t.label}」を果たした\n妖怪屋で受け取れる`, 3500);
+  }
 }
 
 async function _shopAccept(q) {
@@ -1075,7 +1171,9 @@ function _updateShopBadge() {
   const btn = document.getElementById('btn-yokaiya');
   if (!btn || !_shop.data) return;
   const qs = _shop.data.quests || [];
-  const ready = qs.some((q) => q.state === 'ready');
+  const daily = _shop.data.daily;
+  const ready = qs.some((q) => q.state === 'ready')
+    || !!daily?.tasks?.some((t) => t.state === 'ready') || daily?.bonus?.state === 'ready';
   const avail = qs.some((q) => q.state === 'available');
   btn.dataset.badge = ready ? '報' : (avail ? '依' : '');
   btn.classList.toggle('has-badge', ready || avail);

@@ -2389,6 +2389,14 @@ html, body {
 .quest-btn.ready { background: var(--vermilion); border-color: var(--vermilion-deep); animation: badge-pulse 2s ease-in-out infinite; }
 .quest-btn:active { filter: brightness(1.2); }
 
+/* 今日のおつとめ（story.js _shopRenderDaily） */
+.daily-card { border-left: 3px solid var(--gold); }
+.daily-row .daily-btn { grid-column: 1 / -1; margin-top: 4px; padding: 7px; font-size: 13px; letter-spacing: 0.04em; }
+.daily-row.state-claimed { opacity: 0.55; }
+.daily-row.state-claimed .quest-count { color: #2d6e3e; }
+.daily-bonus { margin-top: 10px; font-size: 12px; color: var(--ink-soft); }
+.daily-bonus.state-claimed { color: #2d6e3e; }
+
 /* ---- 催し（events.js） ---- */
 .quest-tag.event { background: none; color: #5d7f9e; border: 1px solid #5d7f9e; }
 .rally-event-list { display: grid; gap: 8px; margin-bottom: 22px; }

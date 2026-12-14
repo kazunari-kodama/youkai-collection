@@ -29,6 +29,24 @@
 - API: `GET /quests`、`POST /quests/accept`、`POST /quests/report`。達成判定と報酬の付与はサーバーで行い、報告は status の条件付き更新で二重取りを防ぐ
 - 職業の選び直し（`DELETE /player/reset`）で依頼の記録も消える
 
+## 今日のおつとめ（デイリー）
+
+毎日（日本時間の日付で）3つ出る小さな頼まれごと。依頼帳のいちばん上に並ぶ。**受注は要らない**。出来事で勝手に進み、果たしたら1つずつ受け取る。3つとも受け取ると皆勤の褒美。
+
+| 枠 | 候補 |
+|---|---|
+| 1 | 妖怪を3体（封印・契約）／翡翠の人魂を2体 |
+| 2 | 地図を開いたまま1km歩く／2km歩く／妖怪を使いに出す |
+| 3 | 妖力2以上を1体／妖怪を3体／翡翠の人魂を2体（枠1と同じものは選ばない） |
+
+- 選び方：端末IDと日付のハッシュで決める（`pickDailyTasks`）。記録が無くても同じものが出るので、選んだ結果は保存しない
+- 報酬：1つ 経験10・魄10、皆勤 経験20・魄20（1日で経験50・魄50）。ランクが一気に上がらず、魄の目安（[haku.md](haku.md) §4、1日50〜100）に収まる額
+- 数える出来事：封印・契約（`POST /capture`、デバッグモードは数えない）、歩いた距離（`POST /player/walk`、1回500mまで）、使いを出す（`POST /errands`）。応答の `daily_done` で果たしたものをフロントに知らせる
+- 記録：`youkai-quest-progress` の `quest_id = daily#<日付>` の行。進み具合は `p_<task_id>`（数、歩くはメートル）、受け取り済みは `claimed`（文字列の集合）。`ttl` で8日後に消える
+- API：`GET /quests` の応答に `daily` を添える。受け取りは `POST /quests/daily/claim {deviceId, task_id}`（`task_id` は今日のおつとめの ID か `bonus`）。二重取りは `claimed` の条件付き更新で防ぎ、魄は `daily#<端末>#<日付>#<task>` の冪等キーでも止める
+- 定義と判定：`backend/src/lib/quests/daily.ts`（テスト `test/daily.test.ts`）、記録：`lib/quests/dailyStore.ts`、画面：`frontend/story.js` の `_shopRenderDaily`
+- 地図の「妖怪屋」ボタンの「報」の印は、受け取れるおつとめがあるときも付く
+
 ## 場面（フロント）
 
 - `frontend/story.js` の `SCENES` に台本を持つ。行ごとに話し手・背景・演出・陣営別の台詞・選択肢を書ける

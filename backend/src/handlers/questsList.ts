@@ -7,6 +7,9 @@ import { QUESTS, QUEST_BY_ID } from '../config/quests';
 import { activeLimit, countActive, isVisible, toQuestView } from '../lib/quests/logic';
 import { loadPlayerSnapshot, loadQuestRecords } from '../lib/quests/store';
 import { guarded } from '../lib/ownerGuard';
+import { jstDate } from '../lib/haku';
+import { toDailyView, type DailyRecord } from '../lib/quests/daily';
+import { dailyKey } from '../lib/quests/dailyStore';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
 
@@ -17,6 +20,9 @@ const _handler: APIGatewayProxyHandler = async (event) => {
   }
 
   const [player, records] = await Promise.all([loadPlayerSnapshot(deviceId), loadQuestRecords(deviceId)]);
+  // 今日のおつとめ（依頼の記録と同じテーブルの daily#<日付> の行。上の Query で一緒に読めている）
+  const today = jstDate(Date.now());
+  const daily = toDailyView(deviceId, today, player.faction, records.get(dailyKey(today)) as unknown as DailyRecord | undefined);
   const quests = QUESTS.filter((def) => isVisible(def, player)).map((def) => toQuestView(def, player, records));
   const activeCount = countActive(records);
 
@@ -55,6 +61,7 @@ const _handler: APIGatewayProxyHandler = async (event) => {
       active_count: activeCount,
       active_limit: activeLimit(player.rank),
       quests,
+      daily,
     }),
   };
 };

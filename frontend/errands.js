@@ -224,6 +224,7 @@ async function _erStart(y, list) {
   _er.picking = false;
   await errandsFetch();
   errandsRender(list);
+  if (r.data?.daily_done?.length && typeof onDailyDone === 'function') setTimeout(() => onDailyDone(r.data.daily_done), 1200);
 }
 
 async function _erClaim(e, btn) {

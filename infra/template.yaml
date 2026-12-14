@@ -385,6 +385,10 @@ Resources:
     Properties:
       TableName: youkai-quest-progress
       BillingMode: PAY_PER_REQUEST
+      # 今日のおつとめ（daily#<日付> の行）だけ ttl を持つ。依頼の行には付けない
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
       PointInTimeRecoverySpecification:
         PointInTimeRecoveryEnabled: true
       AttributeDefinitions:
@@ -1240,6 +1244,42 @@ Resources:
             Path: /quests/report
             Method: POST
 
+  # Lambda: POST /quests/daily/claim (今日のおつとめを受け取る)
+  QuestsDailyClaimFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        Sourcemap: false
+        EntryPoints: [src/handlers/questsDailyClaim.ts]
+    Properties:
+      CodeUri: ../backend/
+      Handler: src/handlers/questsDailyClaim.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:PutItem, dynamodb:UpdateItem]
+              Resource: !GetAtt HakuTable.Arn  # 魄の付与（lib/haku.ts）
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
+              Resource: !GetAtt AccountLinksTable.Arn  # なりすまし対策・魄の付与先（lib/ownerGuard.ts, lib/haku.ts）
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:UpdateItem]
+              Resource:
+                - !GetAtt QuestProgressTable.Arn
+                - !GetAtt PlayerProfileTable.Arn
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            RestApiId: !Ref YokaiApi
+            Path: /quests/daily/claim
+            Method: POST
+
   # Lambda: GET /errands (使い)
   ErrandsListFunction:
     Type: AWS::Serverless::Function
@@ -1305,6 +1345,9 @@ Resources:
                 - !GetAtt PlayerProfileTable.Arn
                 - !GetAtt CapturesTable.Arn
                 - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/kodama_db'
+            - Effect: Allow
+              Action: [dynamodb:UpdateItem]
+              Resource: !GetAtt QuestProgressTable.Arn  # 今日のおつとめ（使いを出す）
       Events:
         Api:
           Type: Api
@@ -1972,6 +2015,9 @@ Resources:
               Action:
                 - dynamodb:UpdateItem
               Resource: !GetAtt PlayerProfileTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:UpdateItem]
+              Resource: !GetAtt QuestProgressTable.Arn  # 今日のおつとめ（歩く）
       Events:
         Api:
           Type: Api

@@ -791,6 +791,7 @@ async function confirmCapture() {
   // 妖怪屋の依頼が進んだら、封印の結果を見せたあとで知らせる（登場の場面を出すときは、閉じたあと）
   let notifyQuests = () => {
     if (resData.quests_advanced?.length && typeof onQuestsAdvanced === 'function') onQuestsAdvanced(resData.quests_advanced);
+    if (resData.daily_done?.length && typeof onDailyDone === 'function') onDailyDone(resData.daily_done);
   };
   const _questTimer = setTimeout(() => notifyQuests(), 2400);
   const deferQuests = () => { clearTimeout(_questTimer); const n = notifyQuests; notifyQuests = () => {}; return n; };
@@ -2167,7 +2168,8 @@ function _onWalkPosition(lat, lon) {
       if (_walkBuffer >= 50) {
         const meters = Math.floor(_walkBuffer);
         _walkBuffer -= meters;
-        apiPost('/player/walk', { deviceId: DEVICE_ID, meters }).then(() => {
+        apiPost('/player/walk', { deviceId: DEVICE_ID, meters }).then((r) => {
+          if (r?.data?.daily_done?.length && typeof onDailyDone === 'function') onDailyDone(r.data.daily_done);
           // 術力が回復したかもしれないのでHUDを更新
           _jutsu.current = Math.min(_jutsu.max, _jutsu.current + Math.floor(meters / 50));
           _renderJutsuHUD();
