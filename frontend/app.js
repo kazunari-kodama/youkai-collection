@@ -308,12 +308,15 @@ function initMap() {
     attribution: '© OSM',
   });
 
-  // CARTO はキーが無いとタイルに "API KEY REQUIRED" の透かしが入るので、
-  // キー未設定時は夜間でも OSM 標準タイルにフォールバックする。
-  const useCarto = IS_NIGHT && !!CARTO_API_KEY;
+  // 昼も夜も CARTO のタイルを使う（昼: voyager / 夜: dark_all）。
+  // tile.openstreetmap.org はタイル利用方針で公開アプリからの常用が認められていないため、
+  // OSM 標準タイルは CARTO のキー未設定時・連続失敗時の非常用にだけ使う。
+  // （CARTO はキーが無いとタイルに "API KEY REQUIRED" の透かしが入る）
+  const useCarto = !!CARTO_API_KEY;
+  const cartoStyle = IS_NIGHT ? 'dark_all' : 'voyager';
 
   const cartoLayer = useCarto
-    ? L.tileLayer(`https://basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(CARTO_API_KEY)}`, {
+    ? L.tileLayer(`https://basemaps.cartocdn.com/rastertiles/${cartoStyle}/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(CARTO_API_KEY)}`, {
         maxZoom: 19,
         attribution: '© OSM © CARTO',
       })
