@@ -3,7 +3,7 @@ import { GetCommand, PutCommand, UpdateCommand, QueryCommand, DeleteCommand } fr
 import { grantHaku, HAKU_REWARDS } from '../lib/haku';
 import { ddb, YOUKAI_TABLE, CAPTURES_TABLE, PLAYER_PROFILE_TABLE, KEKKAI_BARRIERS_TABLE, ARAGAMI_TABLE, NOROI_CURSES_TABLE, SPAWN_CAPTURES_TABLE } from '../lib/dynamodb';
 import { isInsideAnyBarrier } from '../lib/geometry';
-import { CAPTURE_RADIUS_M, distanceMeters } from '../lib/distance';
+import { CAPTURE_RADIUS_M, distanceMeters, isValidCoord } from '../lib/distance';
 import { deductJutsu } from '../lib/jutsuriyoku';
 import { getSpawnSecret } from '../lib/spawn/secret';
 import { getSpawnPool } from '../lib/spawn/pool';
@@ -151,7 +151,7 @@ async function withQuestProgress(
 
 async function captureFixed(body: CaptureRequest): Promise<APIGatewayProxyResult> {
   const { deviceId, youkaiId, userLat, userLon } = body;
-  if (!isValidDeviceId(deviceId) || !youkaiId || userLat == null || userLon == null) {
+  if (!isValidDeviceId(deviceId) || !youkaiId || !isValidCoord(userLat, userLon)) {
     return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'Missing fields' }) };
   }
 

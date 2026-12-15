@@ -14,6 +14,7 @@ import {
 import { isValidDeviceId } from '../lib/deviceId';
 import { guarded } from '../lib/ownerGuard';
 import { withSkillRank } from '../lib/skillRank';
+import { isValidCoord } from '../lib/distance';
 
 const HEADERS = {
   'Content-Type': 'application/json',
@@ -42,7 +43,7 @@ const _handler: APIGatewayProxyHandler = async (event) => {
   }
 
   const { deviceId, userLat, userLon } = body;
-  if (!isValidDeviceId(deviceId) || userLat == null || userLon == null) {
+  if (!isValidDeviceId(deviceId) || userLat == null || userLon == null || !isValidCoord(userLat, userLon)) {
     return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'Missing fields' }) };
   }
 

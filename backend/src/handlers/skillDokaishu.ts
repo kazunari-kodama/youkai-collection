@@ -3,7 +3,7 @@ import { JUTSU_COST } from '../types/skill';
 import { deductJutsu } from '../lib/jutsuriyoku';
 import { GetCommand, PutCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import { ddb, YOUKAI_TABLE, CAPTURES_TABLE, PLAYER_PROFILE_TABLE } from '../lib/dynamodb';
-import { distanceMeters } from '../lib/distance';
+import { distanceMeters, isValidCoord } from '../lib/distance';
 import type { YokaiDBItem } from '../types/youkai';
 import { isValidDeviceId } from '../lib/deviceId';
 import { guarded } from '../lib/ownerGuard';
@@ -25,7 +25,7 @@ const _handler: APIGatewayProxyHandler = async (event) => {
   }
 
   const { deviceId, youkaiId, userLat, userLon } = body;
-  if (!isValidDeviceId(deviceId) || !youkaiId || userLat == null || userLon == null) {
+  if (!isValidDeviceId(deviceId) || !youkaiId || userLat == null || userLon == null || !isValidCoord(userLat, userLon)) {
     return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'Missing fields' }) };
   }
 
