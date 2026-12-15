@@ -2541,11 +2541,17 @@ let _kekkaiStoneLayers   = [];  // 石マーカー（本人のみ表示）
 let _kekkaiBarrierLayers = [];  // 結界ポリゴン（全員表示）
 let _kekkaiMyStones = [];
 
+// 他の人が置いた石・祈り・結界に壊れた座標が混じっていても、地図の描画全体を止めないための確認
+function _okCoord(lat, lon) {
+  return typeof lat === 'number' && typeof lon === 'number' && Number.isFinite(lat) && Number.isFinite(lon);
+}
+
 function _renderBarriers(barriers) {
   if (!map) return;
   _kekkaiBarrierLayers.forEach((l) => map.removeLayer(l));
   _kekkaiBarrierLayers = [];
-  (barriers ?? []).forEach((b) => {
+  (barriers ?? []).filter((b) => Array.isArray(b.lats) && Array.isArray(b.lons)
+    && b.lats.every((lat, i) => _okCoord(lat, b.lons[i]))).forEach((b) => {
     const pts = b.lats.map((lat, i) => [lat, b.lons[i]]);
     const poly = L.polygon(pts, {
       color:       '#1e5fa8',
@@ -3013,7 +3019,7 @@ async function _loadKitoshiPrayers() {
 
   _kitoshiPrayerLayers.forEach((l) => map.removeLayer(l));
   _kitoshiPrayerLayers = [];
-  _kitoshiPrayersData  = data.prayers ?? [];
+  _kitoshiPrayersData  = (data.prayers ?? []).filter((p) => _okCoord(p.lat, p.lon));
 
   _kitoshiPrayersData.forEach((p) => {
     const isOwn    = !!p.is_own;
@@ -3412,7 +3418,7 @@ async function _loadYamabushiStones() {
 
   // 座標ごとに石をグループ化
   const posMap = new Map();
-  for (const s of (data.stones ?? [])) {
+  for (const s of (data.stones ?? []).filter((st) => _okCoord(st.lat, st.lon))) {
     const key = `${s.lat.toFixed(5)},${s.lon.toFixed(5)}`;
     if (!posMap.has(key)) posMap.set(key, { lat: s.lat, lon: s.lon, stones: [] });
     posMap.get(key).stones.push(s);
