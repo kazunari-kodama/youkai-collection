@@ -638,6 +638,8 @@ async function triggerUnseal(youkaiId, spawn = null) {
   const at = capturedIds.get(youkaiId);
   const lockKey = spawn ? spawn.spawn_id : youkaiId;
   if ((!spawn && (at === 'seal' || at === 'bond')) || rallyState.capturedIds.has(youkaiId) || _unsealing.has(lockKey)) return;
+  // はじめの問い（職業選び）が済むまでは開かない。陣営が決まらないと文言（封印/共存）も決まらない
+  if (!currentRole) return;
   _unsealing.add(lockKey);
 
   let detail;
@@ -649,6 +651,9 @@ async function triggerUnseal(youkaiId, spawn = null) {
     return;
   }
   _unsealing.delete(lockKey);
+
+  // 読み込みを待つ間に問い・物語・お知らせなど別の画面が開いていたら、重ねて出さない（近づき直せばまた開く）
+  if (!currentRole || isAnyModalOpen()) return;
 
   state.pendingUnseal = detail;
   state.pendingSpawn = spawn;
