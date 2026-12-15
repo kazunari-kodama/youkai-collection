@@ -3,7 +3,9 @@ name: Deploy Frontend
 on:
   workflow_dispatch:
   push:
-    branches: [main, dev]
+    # オープンベータ中は dev が本番。main は dev に揃えて保管するだけで、main への push では本番へ出さない。
+    # リリース後に dev → stg → main の流れへ切り替えるときに見直す。
+    branches: [dev]
     paths:
       - 'frontend/**'
 
@@ -11,8 +13,15 @@ permissions:
   id-token: write
   contents: read
 
+# 同じ本番へのデプロイを同時に走らせない（後から来たものは前のものが終わるまで待つ）
+concurrency:
+  group: prod-deploy-frontend
+  cancel-in-progress: false
+
 jobs:
   deploy:
+    # 手動実行（workflow_dispatch）でも、dev 以外のブランチからは本番へ出さない
+    if: github.ref == 'refs/heads/dev'
     runs-on: ubuntu-latest
     env:
       AWS_REGION: ap-northeast-1
