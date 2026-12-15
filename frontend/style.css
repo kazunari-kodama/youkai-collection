@@ -3264,6 +3264,19 @@ body.debug-on .jutsu-orb .jo-label::after { content: ' ⟳'; color: #9ef0c0; }
 body.has-nt-banner .leaflet-top.leaflet-left { margin-top: var(--nt-banner-h, 0px); transition: margin-top 0.3s; }
 body.has-nt-banner .magaku-badge { top: calc(var(--nt-banner-bottom, 80px) + 8px); }
 
+/* 右の縦メニュー（.side-menu、幅80px・小さい画面は60px）と重ならないよう、
+   お知らせの帯と穢れの表示は右側をあける。穢れの表示は左の拡大・縮小ボタンも避ける。
+   穢れの表示は上の帯（z-index:1000、≡メニューを含む）より下に置き、メニューを開いたら隠れるようにする */
+.nt-banner { right: 96px; }
+.magaku-badge {
+  left: 52px; right: 96px; transform: none; width: fit-content; max-width: calc(100vw - 148px); margin: 0 auto;
+  z-index: 995;
+}
+@media (max-width: 480px) {
+  .nt-banner { right: 74px; }
+  .magaku-badge { right: 74px; max-width: calc(100vw - 126px); font-size: 11px; padding: 5px 10px; }
+}
+
 /* ============================================================
  * 全国の勢力ゲージ（左下、霊玉の右どなり）
  *   枠 faction_frame.webp（1518x267 を縮小）の溝: 横 7.5%〜92.56%、縦 41.2%〜65.5%

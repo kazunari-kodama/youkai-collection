@@ -122,9 +122,14 @@ async function openHakuWallet() {
   const hud = document.querySelector('.hud-top');
   const pill = document.getElementById('haku-pill');
   if (!hud || !pill) return;
-  const place = () => { pill.style.top = `${Math.round(hud.getBoundingClientRect().bottom) + 6}px`; };
+  const place = () => {
+    pill.style.top = `${Math.round(hud.getBoundingClientRect().bottom) + 6}px`;
+    // お知らせの帯（notices.js）は札の下に置くので、札が動いたら置き直す
+    if (typeof _ntPlaceBanner === 'function') _ntPlaceBanner();
+  };
   place();
-  if (typeof ResizeObserver === 'function') new ResizeObserver(place).observe(hud);
+  // 札そのものが出た・消えた（大きさが 0 ⇄ 実寸）ときも置き直す
+  if (typeof ResizeObserver === 'function') { const ro = new ResizeObserver(place); ro.observe(hud); ro.observe(pill); }
   window.addEventListener('resize', place);
 })();
 
