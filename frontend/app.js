@@ -2487,7 +2487,7 @@ function _showDokaishuOption(youkai, dist) {
         <div class="dokaishu-popup-title">陰陽師の視界（残り ${dist}m）</div>
         <button class="dokaishu-popup-btn" onclick="activateDokaishu('${youkai.id}')">読 解 す る</button>
         <div style="font-size:10px;color:#888;margin-top:4px;text-align:center;">
-          封印は13m以内で可能
+          封印は${CAPTURE_RADIUS_M}m以内で可能
         </div>
       </div>`)
     .openOn(map);

@@ -3503,3 +3503,49 @@ body > .hk-pop { position: fixed; left: 50%; top: 40%; margin: 0; transform: tra
   .title-actions { gap: 5px; }
   .gogyo-mark { width: 22px; height: 22px; font-size: 12px; margin-right: -2px; }
 }
+
+/* ============================================================
+ * はじめの一体の案内（guide.js）
+ * ============================================================ */
+.fc-guide {
+  display: flex; align-items: center; gap: 10px;
+  margin: 0 -12px; padding: 7px 12px;
+  background: linear-gradient(90deg, rgba(20,48,40,0.96), rgba(13,10,8,0.96));
+  border-top: 1px solid rgba(95,224,176,0.35);
+  color: #e6f5ee;
+  font-family: 'Shippori Mincho B1', serif;
+}
+.fc-guide[hidden] { display: none; }
+.fc-guide[data-kind="report"] { background: linear-gradient(90deg, rgba(90,24,20,0.96), rgba(13,10,8,0.96)); border-top-color: rgba(232,90,70,0.45); }
+.fc-guide[data-kind="accept"] { background: linear-gradient(90deg, rgba(70,52,16,0.96), rgba(13,10,8,0.96)); border-top-color: rgba(201,162,90,0.45); }
+.fc-arrow {
+  flex: none; width: 26px; height: 26px; border-radius: 50%;
+  background: rgba(95,224,176,0.18); border: 1px solid rgba(95,224,176,0.6);
+  transition: transform 0.6s ease;
+}
+.fc-arrow svg { display: block; width: 100%; height: 100%; }
+.fc-arrow[hidden] { display: none; }
+.fc-text { flex: 1; min-width: 0; cursor: pointer; }
+.fc-head { font-size: 14px; font-weight: 700; letter-spacing: 0.06em; }
+.fc-sub { font-size: 11px; opacity: 0.85; margin-top: 1px; }
+.fc-sub[hidden] { display: none; }
+.fc-btn {
+  flex: none; padding: 5px 10px; border-radius: 3px;
+  background: rgba(255,255,255,0.08); color: inherit;
+  border: 1px solid rgba(255,255,255,0.35);
+  font-family: inherit; font-size: 12px; cursor: pointer;
+}
+.fc-btn[hidden] { display: none; }
+.fc-guide[data-kind="accept"] .fc-btn,
+.fc-guide[data-kind="report"] .fc-btn { animation: fc-btn-pulse 1.6s ease-in-out infinite; }
+@keyframes fc-btn-pulse { 50% { box-shadow: 0 0 0 4px rgba(255,255,255,0.15); } }
+
+/* 目標の人魂に輪を出す */
+.hitodama-marker.computed-spawn.fc-target { position: relative; opacity: 1; filter: drop-shadow(0 0 10px rgba(95,224,176,1)); }
+.hitodama-marker.computed-spawn.fc-target::after {
+  content: ''; position: absolute; inset: -14px; border-radius: 50%;
+  border: 3px solid #5fe0b0; pointer-events: none;
+  animation: fc-ring 1.6s ease-out infinite;
+}
+@keyframes fc-ring { from { transform: scale(0.6); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
+.fc-line { pointer-events: none; }

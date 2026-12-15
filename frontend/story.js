@@ -112,11 +112,12 @@ const SCENES = {
   tutorial_accept: {
     lines: [
       { bg: 'interior', who: 'ban', name: BAN, text: '店の外に、さっきの翡翠色の灯が漂ってるだろう。あれは近くに湧いた小さな妖さ。' },
-      { who: 'ban', name: BAN, text: '地図で灯を見つけたら、そばまで歩いていってごらん。十三メートルまで近づけば、手が届く。' },
+      { who: 'ban', name: BAN, text: '地図で灯を見つけたら、そばまで歩いていってごらん。二十メートルまで近づけば、手が届く。' },
       { who: 'ban', name: BAN, text: {
         exorcist:     '札で封じて、図鑑に収めておいで。それが祓い手の作法だ。',
         supernatural: '契りを結んで、図鑑に迎えておいで。術力を少し使うから、覚えておくんだよ。',
       }},
+      { who: 'ban', name: BAN, text: 'いちばん近い灯までの道しるべを、地図の上に出しておくよ。迷ったら、それを辿りな。' },
       { who: 'ban', name: BAN, text: '済んだら、またこの店に顔を出しな。報告を聞いてから、報酬を渡すよ。' },
       { who: 'ban', name: BAN, text: '暖簾はいつでも出してある。地図の右にある「妖怪屋」から来ておくれ。' },
     ],
@@ -950,7 +951,12 @@ async function _shopAccept(q) {
     return;
   }
   await _shopFetch();
-  const after = () => { _shopRender(); showToast(`依頼「${q.title}」を受けた`); };
+  const after = () => {
+    _shopRender();
+    showToast(`依頼「${q.title}」を受けた`);
+    // はじめの一体は、店を閉じて人魂まで案内する（guide.js）
+    if (q.id === 'tutorial_first' && typeof fcGuideStart === 'function') fcGuideStart();
+  };
   if (q.scenes?.accept) { playScene(q.scenes.accept, after); } else { after(); }
 }
 
