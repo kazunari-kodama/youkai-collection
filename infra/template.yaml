@@ -801,6 +801,57 @@ Resources:
       TreatMissingData: notBreaching
       AlarmActions: [!Ref OpsAlertsTopic]
 
+  # Lambda 全体のエラー（DynamoDB のスロットルや依存先の失敗もここに出る）
+  LambdaErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: youkai-collection-lambda-errors
+      AlarmDescription: このアカウントの Lambda エラーが5分間に20件以上
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 20
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref OpsAlertsTopic]
+
+  # 同時実行数の上限に当たった（利用者のリクエストが捨てられている）
+  LambdaThrottlesAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: youkai-collection-lambda-throttles
+      AlarmDescription: Lambda のスロットルが5分間に1件以上
+      Namespace: AWS/Lambda
+      MetricName: Throttles
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref OpsAlertsTopic]
+
+  # Stripe の Webhook が失敗した（支払い済みなのに付与されない恐れ。Stripe は再送するが早めに知る）
+  BillingWebhookErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: youkai-collection-billing-webhook-errors
+      AlarmDescription: 課金 Webhook の Lambda がエラーを返した
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref BillingWebhookFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref OpsAlertsTopic]
+
   # 不具合・感想の通知メールが届かなかった（SES の失敗・宛先の未設定）。内容は GET /admin/contacts で読める
   ContactNotifyFailedAlarm:
     Type: AWS::CloudWatch::Alarm
