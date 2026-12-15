@@ -6,7 +6,7 @@
 
 - 横のメニューに「ひろば」（提灯の絵、`assets/images/nav/gurashi.webp`）。押すと確かめる窓を出し、「ひろばへ行く」で妖怪ぐらしへ移る。中身は `frontend/gurashi.js`。
 - 行き先は `https://gurashi.youkai-collection.jp/?from=collection`。妖怪ぐらしでは妖怪屋の店先（路地）に着き、店主が「妖怪コレクションから来たね」と迎える。
-- 共通ログイン画面（Cognito のマネージドログイン、`youkaiya.auth.ap-northeast-1.amazoncognito.com`）に移ったら、ログインしている人には `&login=1` を付ける。妖怪ぐらしでもログインしたまま入れる。いまのログイン窓のままで付けると、妖怪ぐらしでログイン画面が出てしまうので、まだ付けない。
+- 共通ログイン画面（Cognito のマネージドログイン、`youkaiya.auth.ap-northeast-1.amazoncognito.com`）でログインしている人には `&login=1` を付ける。妖怪ぐらしでもログインしたまま入れる（account.md §3.6）。今までの窓でログインした人には付けない（妖怪ぐらしでログイン画面が出てしまうため）。
 
 ## 戻り方
 

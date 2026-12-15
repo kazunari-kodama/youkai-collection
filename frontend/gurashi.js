@@ -6,9 +6,11 @@
  * ============================================================ */
 
 // 妖怪ぐらし側は ?from=collection で、妖怪屋の店先（路地）に着き、店主が迎える。
-// 共通ログイン画面に移ったら、ログインしている人には &login=1 を付ける（妖怪ぐらしでもログインしたまま入れる）。
-// いまのログイン窓のままで付けると、妖怪ぐらしでログイン画面が出てしまうので、まだ付けない。
+// 共通ログイン画面でログインしている人には &login=1 を付ける。共通ログイン画面にログイン中の印が残っているので、
+// 妖怪ぐらしでもログインしたまま入れる。今までの窓でログインした人（学術モードの画面など）には付けない
+// （印が無いので、妖怪ぐらしでログイン画面が出てしまうため）。docs/account.md §3.6
 const GURASHI_URL = 'https://gurashi.youkai-collection.jp/?from=collection';
+const _gurashiUrl = () => GURASHI_URL + (typeof acHostedLogin === 'function' && acHostedLogin() ? '&login=1' : '');
 
 function openGurashi() {
   _goodsDialog({
@@ -17,7 +19,7 @@ function openGurashi() {
     note: '妖怪屋の暖簾をくぐれば、いつでもここに戻れる。',
     okLabel: 'ひ ろ ば へ 行 く',
     cancelLabel: 'ま た こ ん ど',
-    onOk: () => { location.href = GURASHI_URL; },
+    onOk: () => { location.href = _gurashiUrl(); },
   });
 }
 

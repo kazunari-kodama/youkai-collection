@@ -50,6 +50,22 @@ async function _adminIdToken() {
   const expired = (t) => { try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp * 1000 < Date.now() + 60_000; } catch { return true; } };
   if (token && !expired(token)) return token;
   if (!refresh) return null;
+  // 共通ログイン画面でログインした人は、そのドメインのトークン窓口で取り直す（account.js、docs/account.md §3.6）
+  let hosted = false;
+  try { hosted = localStorage.getItem('ac_hosted') === '1'; } catch { /* 無視 */ }
+  if (hosted) {
+    try {
+      const res = await fetch('https://youkaiya.auth.ap-northeast-1.amazoncognito.com/oauth2/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ grant_type: 'refresh_token', client_id: '69d8l7kr2s2bv6js49jkjfuir9', refresh_token: refresh }),
+      });
+      if (!res.ok) return null;
+      const t = (await res.json()).id_token;
+      if (t) { try { localStorage.setItem('ac_id_token', t); } catch { /* 保存できなくても今回は使える */ } }
+      return t ?? null;
+    } catch { return null; }
+  }
   try {
     const res = await fetch('https://cognito-idp.ap-northeast-1.amazonaws.com/', {
       method: 'POST',

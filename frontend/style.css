@@ -3549,3 +3549,4 @@ body > .hk-pop { position: fixed; left: 50%; top: 40%; margin: 0; transform: tra
 }
 @keyframes fc-ring { from { transform: scale(0.6); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
 .fc-line { pointer-events: none; }
+.ac-login .ac-go.quest-btn + .ac-go.quest-btn { margin-top: 8px; }

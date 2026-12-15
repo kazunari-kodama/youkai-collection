@@ -92,6 +92,7 @@ window.addEventListener('DOMContentLoaded', () => {
   } else if (checkout === 'success') {
     // 決済直後：古い非プレミアムトークンを破棄し、再ログインで premium を反映させる
     localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem('ac_hosted');
     localStorage.removeItem(REFRESH_KEY);
     showBanner('success', '決済ありがとうございます。反映まで少し時間がかかる場合があります。少し待ってから再ログインすると学術モードが解放されます。');
   } else if (checkout === 'cancel') {
@@ -170,7 +171,7 @@ function doLogin() {
 
         // 運営者（yc_admin グループ）は、ゲーム画面がデバッグモードを出せるようトークンを保存する
         if (hasGroup(idToken, 'yc_admin')) {
-          localStorage.setItem(TOKEN_KEY,   idToken);
+          localStorage.setItem(TOKEN_KEY,   idToken); localStorage.removeItem('ac_hosted'); // 今までの窓でのログイン（account.js の共通ログイン画面の印を消す）
           localStorage.setItem(REFRESH_KEY, refreshToken);
         }
 
@@ -184,7 +185,7 @@ function doLogin() {
           if (invite) { redeemInvite(invite); return; }
           // ゲームの「引継」から来たときは、無料の登録者でもトークンを渡してゲームへ戻る（そこでアカウント連携する）
           if (new URLSearchParams(location.search).get('from') === 'game') {
-            localStorage.setItem(TOKEN_KEY,   idToken);
+            localStorage.setItem(TOKEN_KEY,   idToken); localStorage.removeItem('ac_hosted'); // 今までの窓でのログイン（account.js の共通ログイン画面の印を消す）
             localStorage.setItem(REFRESH_KEY, refreshToken);
             location.href = './';
             return;
@@ -220,7 +221,7 @@ function doLogin() {
 
 /** プレミアムのトークンを保存して学術モードを開く */
 function enterPremium(idToken, refreshToken) {
-  localStorage.setItem(TOKEN_KEY,   idToken);
+  localStorage.setItem(TOKEN_KEY,   idToken); localStorage.removeItem('ac_hosted'); // 今までの窓でのログイン（account.js の共通ログイン画面の印を消す）
   localStorage.setItem(REFRESH_KEY, refreshToken);
   // ゲームの「引継」から来たときは、ログイン後にゲームへ戻る（そこでアカウント連携する）
   if (new URLSearchParams(location.search).get('from') === 'game') { location.href = './'; return; }
@@ -285,6 +286,7 @@ function doInviteFromInput() {
 
 function doLogout() {
   localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem('ac_hosted');
   localStorage.removeItem(REFRESH_KEY);
   pendingIdToken = null;
   document.getElementById('map-view').style.display     = 'none';
