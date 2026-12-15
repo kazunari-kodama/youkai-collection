@@ -3,7 +3,7 @@
  *
  * - 受け付けた内容は必ず youkai-contacts に保存する（メールが届かなくても失われない）
  * - 通知メールは Amazon SES で送る。宛先・送信元は SSM（/youkai-collection/contact/notify-to, /from）。
- *   未設定・SES が使えない（サンドボックスで未認証など）ときは保存だけして成功を返す
+ *   未設定・SES が使えない（サンドボックスで未認証など）ときは保存だけして成功を返し、NotifyFailed メトリクスで知らせる
  * - 迷惑投稿対策: 見えない入力欄（website）に値があれば捨てる。同じ IP からは1時間に10件まで
  *
  * 本文 { type: 'inquiry' | 'feedback', name?, org?, email?, phone?, topic?, message, page?, device_ref?, app? }
@@ -23,6 +23,23 @@ const ses = new SESv2Client({});
 const LIMITS: Record<string, number> = { name: 100, org: 150, email: 200, phone: 40, topic: 60, message: 4000, page: 300, device_ref: 80, app: 400 };
 const clean = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, max) : '');
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * 通知メールが届かなかったことを CloudWatch のメトリクスとして残す（埋め込みメトリクス形式）。
+ * youkai-collection/Contact の NotifyFailed が 1 以上になると ContactNotifyFailedAlarm が鳴る。
+ * 受け付け自体は youkai-contacts に保存済みなので、GET /admin/contacts で読み出せる。
+ */
+export function logNotifyFailed(id: string, reason: string): void {
+  console.log(JSON.stringify({
+    _aws: {
+      Timestamp: Date.now(),
+      CloudWatchMetrics: [{ Namespace: 'youkai-collection/Contact', Dimensions: [[]], Metrics: [{ Name: 'NotifyFailed', Unit: 'Count' }] }],
+    },
+    NotifyFailed: 1,
+    contact_id: id,
+    reason,
+  }));
+}
 
 export const handler: APIGatewayProxyHandler = async (event) => {
   let body: Record<string, unknown>;
@@ -69,7 +86,9 @@ export const handler: APIGatewayProxyHandler = async (event) => {
       getParam('/youkai-collection/contact/notify-to').catch(() => ''),
       getParam('/youkai-collection/contact/from').catch(() => ''),
     ]);
-    if (to && from) {
+    if (!to || !from) {
+      logNotifyFailed(id, 'notify-to / from が SSM に未設定');
+    } else {
       const label = type === 'inquiry' ? '導入のご相談' : '不具合・感想';
       const opt = (cond: string, text: string) => (cond ? [text] : []);
       const lines = [
@@ -92,6 +111,7 @@ export const handler: APIGatewayProxyHandler = async (event) => {
     }
   } catch (e) {
     console.error('contact notify failed (saved anyway)', id, (e as Error).message);
+    logNotifyFailed(id, (e as Error).message);
   }
 
   return res(200, { ok: true, id });

@@ -801,6 +801,22 @@ Resources:
       TreatMissingData: notBreaching
       AlarmActions: [!Ref OpsAlertsTopic]
 
+  # 不具合・感想の通知メールが届かなかった（SES の失敗・宛先の未設定）。内容は GET /admin/contacts で読める
+  ContactNotifyFailedAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: youkai-collection-contact-notify-failed
+      AlarmDescription: 問い合わせの通知メールが送れなかった（受け付けは youkai-contacts に保存済み）
+      Namespace: youkai-collection/Contact
+      MetricName: NotifyFailed
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref OpsAlertsTopic]
+
   # Lambda: GET /youkai
   ListYokaiFunction:
     Type: AWS::Serverless::Function
@@ -1893,6 +1909,34 @@ Resources:
           Properties:
             RestApiId: !Ref YokaiApi
             Path: /admin/haku/summary
+            Method: GET
+
+  # Lambda: GET /admin/contacts (受け付けた不具合・感想・ご相談の一覧。管理者のみ)
+  AdminListContactsFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        Sourcemap: false
+        EntryPoints:
+          - src/handlers/adminListContacts.ts
+    Properties:
+      CodeUri: ../backend/
+      Handler: src/handlers/adminListContacts.handler
+      Timeout: 29
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:Scan]
+              Resource: !GetAtt ContactsTable.Arn
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            RestApiId: !Ref YokaiApi
+            Path: /admin/contacts
             Method: GET
 
   # Lambda: POST /contact (導入のご相談・不具合と感想。保存して SES で通知)
