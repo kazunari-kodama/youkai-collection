@@ -411,6 +411,14 @@ async function doCheckout() {
       headers: { Authorization: `Bearer ${pendingIdToken}`, 'Content-Type': 'application/json' },
     });
 
+    if (res.status === 403) {
+      const err = await res.json().catch(() => ({}));
+      if (err.error === 'SALES_CLOSED') {
+        showUpgradeError('ベータ期間中は、プレミアムの販売を休止しています。');
+        reset();
+        return;
+      }
+    }
     if (res.status === 401 || res.status === 403) {
       showUpgradeError('セッションの有効期限が切れました。再ログインしてください。');
       reset();

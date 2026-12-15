@@ -2547,6 +2547,9 @@ Resources:
       Environment:
         Variables:
           STRIPE_SECRET_PARAM: /youkai-collection/stripe/secret-key
+          # プレミアムの販売を受け付けるか。オープンベータ中は止めておく（画面に購入ボタンは無いが、API を直接呼べてしまうため）。
+          # 再開するときは 'true' にしてデプロイする（KDM-198）
+          PREMIUM_SALES_OPEN: 'false'
           CHECKOUT_SUCCESS_URL: 'https://www.youkai-collection.jp/academic.html?checkout=success'
           CHECKOUT_CANCEL_URL:  'https://www.youkai-collection.jp/academic.html?checkout=cancel'
       Policies:
