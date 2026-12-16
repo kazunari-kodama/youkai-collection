@@ -598,6 +598,32 @@ html, body {
 }
 .btn-chinkon:hover { background: rgba(74,143,90,0.2); }
 .btn-chinkon:disabled { opacity: 0.4; cursor: not-allowed; }
+/* 封印・契約の試し間隔（次の札まで あと m:ss）と急ぎ札 */
+.unseal-wait {
+  margin: 4px 0 10px;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: #8a2a1a;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.btn-isogi {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 12px;
+  background: transparent;
+  color: #6b4a12;
+  border: 1.5px solid #a8843c;
+  border-radius: 4px;
+  font-family: 'Shippori Mincho B1', serif;
+  font-size: 14px;
+  letter-spacing: 0.2em;
+  cursor: pointer;
+}
+.btn-isogi:hover { background: rgba(168,132,60,0.15); }
+.btn-isogi:disabled { opacity: 0.4; cursor: not-allowed; }
 
 /* Collection title */
 .collection-title {

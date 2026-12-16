@@ -251,7 +251,7 @@ async function loadData() {
     sealProgress = new Map(
       collection
         .filter((c) => c.actionType === 'in_progress' && c.seal_progress != null)
-        .map((c) => [c.youkaiId, { progress: c.seal_progress, required: c.seal_required }])
+        .map((c) => [c.youkaiId, { progress: c.seal_progress, required: c.seal_required, nextTryAt: c.next_try_at }])
     );
     trueNameLearned = new Set(
       collection.filter((c) => c.true_name_learned).map((c) => c.youkaiId)
@@ -691,10 +691,61 @@ async function triggerUnseal(youkaiId, spawn = null) {
   chinkonBtn.disabled = false;
   chinkonBtn.textContent = '鎮 魂 術 を 施 す';
 
+  // 試し間隔: 前の札から間がないときは、次に投げられるまでの時間を見せる（計算配置の妖怪は一回勝負なので出ない）
+  _renderTryWait(spawn ? null : youkaiId);
+
   // 破れ札を静止表示。アニメは「封じる/契る」ボタン押下時に再生する
   talisman.classList.remove('breaking', 'sealing');
   nameEl.classList.remove('appear');
   document.getElementById('unseal-modal').classList.add('show');
+}
+
+// ---- 封印・契約の試し間隔（docs/shop.md §6-1 急ぎ札） ----------------------
+// 札を投げたあと、妖力に応じて数分は次の札が効かない。封印の画面に残り時間を出し、急ぎ札で消せる。
+let _tryWaitTimer = null;
+
+/** 次の札まであと何ミリ秒か（デバッグ中はサーバーも待たせないので 0） */
+function tryWaitLeftMs(youkaiId) {
+  if (!youkaiId || state.debugMode) return 0;
+  const at = sealProgress.get(youkaiId)?.nextTryAt;
+  const t = at ? Date.parse(at) : NaN;
+  return Number.isFinite(t) ? Math.max(0, t - Date.now()) : 0;
+}
+
+function _fmtWait(ms) {
+  const s = Math.ceil(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/** 封印の画面の「次の札まで あと m:ss」と急ぎ札のボタン。youkaiId が null なら消す */
+function _renderTryWait(youkaiId) {
+  clearInterval(_tryWaitTimer);
+  _tryWaitTimer = null;
+  const box   = document.getElementById('unseal-wait');
+  const isogi = document.getElementById('btn-isogi');
+  const btn   = document.getElementById('btn-confirm-capture');
+  if (!box || !isogi || !btn) return;
+  const tick = () => {
+    const left = tryWaitLeftMs(youkaiId);
+    const showing = youkaiId && state.pendingUnseal?.id === youkaiId;
+    if (!showing || left <= 0) {
+      clearInterval(_tryWaitTimer);
+      _tryWaitTimer = null;
+      box.style.display = 'none';
+      isogi.style.display = 'none';
+      if (showing) btn.disabled = false;
+      return;
+    }
+    box.textContent = `妖の気が乱れている。次の札まで あと ${_fmtWait(left)}`;
+    box.style.display = '';
+    btn.disabled = true;
+    if (isogi.style.display === 'none') {
+      isogi.style.display = '';
+      if (typeof isogiLabelRefresh === 'function') isogiLabelRefresh();
+    }
+  };
+  tick();
+  if (tryWaitLeftMs(youkaiId) > 0) _tryWaitTimer = setInterval(tick, 1000);
 }
 
 /** 封印/召喚アニメを再生（ボタン押下時に呼ぶ） */
@@ -728,6 +779,12 @@ async function confirmCapture() {
 
   const isSupernatural = currentFaction === 'supernatural';
   const btn = document.getElementById('btn-confirm-capture');
+  const waitLeft = state.pendingSpawn ? 0 : tryWaitLeftMs(detail.id);
+  if (waitLeft > 0) {
+    showToast(`まだ妖の気が乱れている。次の札まで あと ${_fmtWait(waitLeft)}`);
+    _renderTryWait(detail.id);
+    return;
+  }
   btn.disabled = true;
   btn.textContent = isSupernatural ? '契り結び中…' : '封じ込め中…';
 
@@ -780,6 +837,12 @@ async function confirmCapture() {
       }
     } else if (typeof EVENT_CAPTURE_ERRORS !== 'undefined' && EVENT_CAPTURE_ERRORS[result.data?.error]) {
       showToast(EVENT_CAPTURE_ERRORS[result.data.error]);
+    } else if (result.status === 429 && result.data?.error === 'TRY_COOLDOWN') {
+      // 別の端末で投げた・時計がずれている等。サーバーの時刻に合わせて待ちを出す
+      const p = sealProgress.get(detail.id) ?? { progress: 0, required: 0 };
+      sealProgress.set(detail.id, { ...p, nextTryAt: result.data.retry_at });
+      _renderTryWait(detail.id);
+      showToast(`まだ妖の気が乱れている。次の札まで あと ${_fmtWait((result.data.wait_s ?? 0) * 1000)}`);
     } else if (result.status === 403) {
       showToast('位置が離れすぎています');
     } else if (result.status === 402) {
@@ -818,7 +881,7 @@ async function confirmCapture() {
 
   if (inProgress) {
     // 封印途中 — 進捗を更新してマーカーゲージを再描画
-    sealProgress.set(detail.id, { progress: resData.progress, required: resData.required });
+    sealProgress.set(detail.id, { progress: resData.progress, required: resData.required, nextTryAt: resData.next_try_at });
     capturedIds.set(detail.id, 'in_progress');
     refreshMarker(detail.id);
     closeUnseal();
@@ -828,7 +891,9 @@ async function confirmCapture() {
     const chukichiNote   = resData.chukichi_bonus    ? '【中吉】 '      : '';
     const debuffNote     = resData.aragami_debuff    ? '【荒魂】 '      : '';
     const yamabushiNote  = resData.yamabushi_bonus   ? `【踏破-${resData.yamabushi_bonus}】 ` : '';
-    showToast(`${debuffNote}${bonusNote}${nigitamaNote}${chukichiNote}${yamabushiNote}封印進行中 ${resData.progress}/${resData.required}（${resData.rank_name ?? ''}）`, 2500);
+    const waitNote = resData.next_try_at
+      ? ` — 次の札は ${new Date(resData.next_try_at).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })} から` : '';
+    showToast(`${debuffNote}${bonusNote}${nigitamaNote}${chukichiNote}${yamabushiNote}封印進行中 ${resData.progress}/${resData.required}（${resData.rank_name ?? ''}）${waitNote}`, 3500);
     return;
   }
 
@@ -922,6 +987,7 @@ async function confirmChinkon() {
 function closeUnseal() {
   document.getElementById('unseal-modal').classList.remove('show');
   state.pendingUnseal = null;
+  _renderTryWait(null);
   state.pendingQrCode = null;
   state.pendingSpawn = null;
 }

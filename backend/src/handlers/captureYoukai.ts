@@ -14,6 +14,7 @@ import type { YokaiDBItem } from '../types/youkai';
 import { YOURYOKU_RANKS, JUTSU_COST, rankBeatsYouryoku, NOROI_EFFECT_HOURS } from '../types/skill';
 import { isValidDeviceId } from '../lib/deviceId';
 import { computeRank } from '../lib/rank';
+import { tryWaitMs, nextTryAt } from '../lib/tryCooldown';
 import { recordQuestEvent } from '../lib/quests/store';
 import { recordDailyEvent } from '../lib/quests/dailyStore';
 import { EVENT_BY_RALLY } from '../config/events';
@@ -373,6 +374,17 @@ async function applyCapture(ctx: CaptureContext): Promise<APIGatewayProxyResult>
     return { statusCode: 200, headers: HEADERS, body: JSON.stringify({ success: true, actionType: 'release' }) };
   }
 
+  // 試し間隔: 途中まで進んだ妖怪は、妖力に応じた間隔を置かないと次を試せない（一回勝負の催し・デバッグは除く）
+  if (!ctx.singleAttempt && !body.debug) {
+    const waitMs = tryWaitMs(existing);
+    if (waitMs > 0) {
+      const retryAt = new Date(Date.now() + waitMs).toISOString();
+      return { statusCode: 429, headers: HEADERS, body: JSON.stringify({
+        error: 'TRY_COOLDOWN', wait_s: Math.ceil(waitMs / 1000), retry_at: retryAt,
+      }) };
+    }
+  }
+
   // 禍工の穢れ（trials）の中では、封印・契約に要る回数 +1。あわせて穢れの効果をプロフィールに書く
   const zone = await recordMagakuZone(deviceId, userLat, userLon).catch((e) => { console.error('magaku zone failed', e); return null; });
   const magakuPenalty = !ctx.isEvent && zone && debuffOf(zone.state) === 'trials' ? 1 : 0;
@@ -397,18 +409,20 @@ async function applyCapture(ctx: CaptureContext): Promise<APIGatewayProxyResult>
     }
 
     if (newProg < required) {
+      const nextAt = ctx.singleAttempt || body.debug ? undefined : nextTryAt(youryoku);
       await ddb.send(new PutCommand({
         TableName: CAPTURES_TABLE,
         Item: {
           deviceId, youkaiId, actionType: 'in_progress', faction,
           seal_progress: newProg, seal_required: required,
           capturedAt: existing?.capturedAt ?? now, lastTriedAt: now,
+          ...(nextAt ? { next_try_at: nextAt } : {}),
           userLat, userLon,
           ...(body.rallyKey ? { rally_key: body.rallyKey } : {}),
         },
       }));
       return { statusCode: 200, headers: HEADERS, body: JSON.stringify({
-        success: true, sealed: false, progress: newProg, required, youryoku, rank_name: rankInfo.name,
+        success: true, sealed: false, progress: newProg, required, youryoku, next_try_at: nextAt, rank_name: rankInfo.name,
         jutsuriyoku: jutsu.current, jutsuriyoku_max: jutsu.max,
       })};
     }
@@ -509,18 +523,20 @@ async function applyCapture(ctx: CaptureContext): Promise<APIGatewayProxyResult>
   const newProg = prevProg + 1;
 
   if (newProg < required) {
+    const nextAt = ctx.singleAttempt || body.debug ? undefined : nextTryAt(youryoku);
     await ddb.send(new PutCommand({
       TableName: CAPTURES_TABLE,
       Item: {
         deviceId, youkaiId, actionType: 'in_progress', faction,
         seal_progress: newProg, seal_required: required,
         capturedAt: existing?.capturedAt ?? now, lastTriedAt: now,
+        ...(nextAt ? { next_try_at: nextAt } : {}),
         userLat, userLon,
         ...(body.rallyKey ? { rally_key: body.rallyKey } : {}),
       },
     }));
     return { statusCode: 200, headers: HEADERS, body: JSON.stringify({
-      success: true, sealed: false, progress: newProg, required, youryoku,
+      success: true, sealed: false, progress: newProg, required, youryoku, next_try_at: nextAt,
       rank_name: rankInfo.name,
       kekkai_bonus: kekkaiBonus, nigitama_bonus: nigitamaBonus,
       chukichi_bonus: chukichiBonus, aragami_debuff: isAragami,

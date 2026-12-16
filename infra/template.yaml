@@ -1594,6 +1594,41 @@ Resources:
             Auth:
               Authorizer: CognitoAuthorizer
 
+  # Lambda: POST /shop/isogi（急ぎ札を使って試し間隔を消す）
+  ShopIsogiFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        Sourcemap: false
+        EntryPoints: [src/handlers/shopIsogi.ts]
+    Properties:
+      CodeUri: ../backend/
+      Handler: src/handlers/shopIsogi.handler
+      Timeout: 10
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
+              Resource: !GetAtt AccountLinksTable.Arn  # 記録の持ち主の確認
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:UpdateItem]
+              Resource: !GetAtt CapturesTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:UpdateItem, dynamodb:PutItem]
+              Resource: !GetAtt ShopOwnedTable.Arn
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            RestApiId: !Ref YokaiApi
+            Path: /shop/isogi
+            Method: POST
+            Auth:
+              Authorizer: CognitoAuthorizer
+
   # Lambda: GET /stats/global
   GetGlobalStatsFunction:
     Type: AWS::Serverless::Function

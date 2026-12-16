@@ -63,6 +63,12 @@ export const YOURYOKU_RANKS: Record<number, { name: string; trials: number; exp:
   5: { name: '権現', trials: 8, exp: 80 },
 };
 
+/**
+ * 封印・契約の試し間隔（分）。一度札を投げると妖怪の気が乱れ、しばらく次の札が効かない。
+ * 迷霊は1回で済むので間隔なし。急ぎ札（妖怪屋）を使うとすぐ試せる。
+ */
+export const TRY_INTERVAL_MIN: Record<number, number> = { 1: 0, 2: 5, 3: 8, 4: 10, 5: 15 };
+
 export const YOURYOKU_DISTRIBUTION = [
   { rank: 1, weight: 40 },
   { rank: 2, weight: 30 },
