@@ -1114,6 +1114,10 @@ Resources:
       Policies:
         - Statement:
             - Effect: Allow
+              Action: [dynamodb:PutItem, dynamodb:UpdateItem]
+              Resource: !GetAtt HakuTable.Arn  # 魄の付与（lib/haku.ts）
+        - Statement:
+            - Effect: Allow
               Action: [dynamodb:GetItem]
               Resource: !GetAtt AccountLinksTable.Arn  # なりすまし対策（lib/ownerGuard.ts）
             - Effect: Allow
@@ -1439,6 +1443,10 @@ Resources:
       Timeout: 15
       MemorySize: 512
       Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:PutItem, dynamodb:UpdateItem]
+              Resource: !GetAtt HakuTable.Arn  # 魄の付与（lib/haku.ts）
         - Statement:
             - Effect: Allow
               Action: [dynamodb:GetItem]
@@ -1990,6 +1998,40 @@ Resources:
             Path: /admin/contacts
             Method: GET
 
+  # Lambda: POST /internal/haku/grant (逢魔ヶ関などのサーバーから魄を配る。HMAC 署名。docs/haku.md §6-2)
+  InternalHakuGrantFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        Sourcemap: false
+        EntryPoints:
+          - src/handlers/internalHakuGrant.ts
+    Properties:
+      CodeUri: ../backend/
+      Handler: src/handlers/internalHakuGrant.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:PutItem, dynamodb:UpdateItem]
+              Resource: !GetAtt HakuTable.Arn  # 魄の付与（lib/haku.ts）
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
+              Resource: !GetAtt AccountLinksTable.Arn
+            - Effect: Allow
+              Action: [ssm:GetParameter]
+              Resource: !Sub 'arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/youkai/haku-grant-secret'
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            RestApiId: !Ref YokaiApi
+            Path: /internal/haku/grant
+            Method: POST
+
   # Lambda: POST /contact (導入のご相談・不具合と感想。保存して SES で通知)
   ContactSubmitFunction:
     Type: AWS::Serverless::Function
@@ -2005,6 +2047,17 @@ Resources:
       CodeUri: ../backend/
       Handler: src/handlers/contactSubmit.handler
       Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:PutItem, dynamodb:UpdateItem]
+              Resource: !GetAtt HakuTable.Arn  # 魄の付与（lib/haku.ts）
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
+              Resource: !GetAtt AccountLinksTable.Arn  # 魄の持ち主（lib/haku.ts）
+            - Effect: Allow
+              Action: [dynamodb:UpdateItem]
+              Resource: !GetAtt PlayerProfileTable.Arn  # 未連携の端末に魄を溜める
         - Statement:
             - Effect: Allow
               Action: [dynamodb:PutItem, dynamodb:UpdateItem]
@@ -2101,6 +2154,10 @@ Resources:
       CodeUri: ../backend/
       Handler: src/handlers/playerWalk.handler
       Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:PutItem, dynamodb:UpdateItem]
+              Resource: !GetAtt HakuTable.Arn  # 魄の付与（lib/haku.ts）
         - Statement:
             - Effect: Allow
               Action: [dynamodb:GetItem]
@@ -3523,6 +3580,10 @@ Resources:
       CodeUri: ../backend/
       Handler: src/handlers/skillKekkaiPlaceStone.handler
       Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:PutItem, dynamodb:UpdateItem]
+              Resource: !GetAtt HakuTable.Arn  # 魄の付与（lib/haku.ts）
         - Statement:
             - Effect: Allow
               Action: [dynamodb:GetItem]

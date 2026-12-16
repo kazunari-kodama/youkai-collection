@@ -220,5 +220,7 @@
 - 連携時の移し替え：[accountLink.ts](../backend/src/handlers/accountLink.ts) が `movePendingHaku`。応答の `haku_moved`。
 - 画面：上の帯の下に残高の札（押すと財布）、メニューの「魄の財布」。ログインしていないあいだは札の枠が点線（端末に貯めている）。
 - 管理画面での表示（`GET /admin/haku/summary` を読む欄）はまだ。今は API を直接叩いて確かめる。
-- 未実装の場面：使い・禍工・結界・スタンプラリー・歩いた距離・雑妖の納め（§4-1 の残り）、時速 150 km の保留（§7）。
+- 段階1の追加（2026-12-16）：禍工の討伐（`magakuAttack.ts` の `settle`、削った分×10・10〜100、`magaku#県#世代#端末`）、結界石を置く（10・1日50、`kstone#…`）、使いの帰り（30%で10〜30、`errand#…`）、歩いた距離（1kmごと5・1日30、累計kmの番号を冪等キー `walk#端末#km`）、スタンプラリー達成（`yuki_5` の `rewards.haku: 300`。ほかの雪女の依頼も各50）、アカウントを作った（最初の連携で100、`signup#sub`）、不具合・感想（βの間・20・1日1回、`contactSubmit.ts`）。
+- 逢魔ヶ関から配る口（段階4のうちこちら側）：`POST /internal/haku/grant`（`internalHakuGrant.ts`）。`X-Haku-Timestamp`・`X-Haku-Signature`（`hex(HMAC-SHA256(secret, "<秒>.<本文>"))`、5分以内）。本文 `{caller:'oumagaseki', sub, reason:'checkin'|'survey', amount, idempotencyKey}`。秘密は SSM `/youkai/haku-grant-secret`（SecureString）。逢魔ヶ関側の呼び出しは未実装。
+- 未実装の場面：雑妖の納め、結界を守り切った（50）、友だち招待、プロフィール、誕生日、物販の QR、時速 150 km の保留（§7）。
 - 段階2（2026-12-11）：魄の引き落としは無償の魄から先。取引の記録は `kind: 'spend'`, `reason: 'shop'`, `item_id`, `buy_id`。詳しくは [shop.md](shop.md) §10。

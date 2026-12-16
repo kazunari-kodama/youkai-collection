@@ -11,6 +11,7 @@ import { computeRank } from '../lib/rank';
 import { RANK_ORDER } from '../types/skill';
 import { ERRANDS_TABLE, jstDay, loadErrandOrigin, loadErrands, makeRumor } from '../lib/errands';
 import { ERRAND_DAILY_EXP_CAP, ERRAND_DURATIONS } from '../config/errands';
+import { errandHaku, grantHaku } from '../lib/haku';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
 const res = (status: number, body: unknown) => ({ statusCode: status, headers: HEADERS, body: JSON.stringify(body) });
@@ -84,9 +85,16 @@ const _handler: APIGatewayProxyHandler = async (event) => {
     }));
   }
 
+  // まれに魄を持ち帰る（docs/haku.md §4-1）。使いごとに1回
+  const hakuAmount = errandHaku();
+  const haku = hakuAmount
+    ? await grantHaku({ deviceId, amount: hakuAmount, reason: 'errand', key: `errand#${deviceId}#${errand_id}`, detail: { errand_id } })
+    : null;
+
   return res(200, {
     ok: true,
     errand_id,
+    ...(haku?.granted ? { haku_gained: haku.amount } : {}),
     youkai_id: e.youkai_id,
     youkai_name: e.youkai_name,
     exp_gained: gain,

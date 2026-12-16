@@ -95,12 +95,16 @@ export async function deductJutsu(
 }
 
 /** 歩行距離を加算し DynamoDB を更新する。術力の再計算は次回アクセス時に遅延計算。 */
-export async function addWalkedDistance(deviceId: string, meters: number): Promise<void> {
-  await ddb.send(new UpdateCommand({
+/** 歩いた距離を足し、足す前と後の累計（m）を返す */
+export async function addWalkedDistance(deviceId: string, meters: number): Promise<{ before: number; after: number }> {
+  const r = await ddb.send(new UpdateCommand({
     TableName: PLAYER_PROFILE_TABLE,
     Key: { deviceId },
     UpdateExpression:
       'SET distance_walked_m = if_not_exists(distance_walked_m, :zero) + :m',
     ExpressionAttributeValues: { ':m': Math.round(meters), ':zero': 0 },
+    ReturnValues: 'UPDATED_NEW',
   }));
+  const after = Number(r.Attributes?.distance_walked_m ?? 0);
+  return { before: after - Math.round(meters), after };
 }

@@ -14,6 +14,8 @@ import { PutCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2';
 import { ddb } from '../lib/dynamodb';
 import { getParam } from '../lib/ssm';
+import { isValidDeviceId } from '../lib/deviceId';
+import { grantHaku, HAKU_REWARDS } from '../lib/haku';
 
 const TABLE = process.env.CONTACTS_TABLE!;
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
@@ -114,5 +116,15 @@ export const handler: APIGatewayProxyHandler = async (event) => {
     logNotifyFailed(id, (e as Error).message);
   }
 
-  return res(200, { ok: true, id });
+  // βの間、不具合・感想を送ってくれた御礼（1日1回。docs/haku.md §4-4）
+  let hakuGained: number | undefined;
+  if (type === 'feedback' && isValidDeviceId(f.device_ref)) {
+    const g = await grantHaku({
+      deviceId: f.device_ref, amount: HAKU_REWARDS.feedback.amount, dailyCap: HAKU_REWARDS.feedback.dailyCap,
+      reason: 'feedback', key: `feedback#${id}`, detail: { contact_id: id },
+    });
+    if (g.granted) hakuGained = g.amount;
+  }
+
+  return res(200, { ok: true, id, ...(hakuGained ? { haku_gained: hakuGained } : {}) });
 };

@@ -15,6 +15,7 @@ import { isValidDeviceId } from '../lib/deviceId';
 import { guarded } from '../lib/ownerGuard';
 import { withSkillRank } from '../lib/skillRank';
 import { isValidCoord } from '../lib/distance';
+import { grantHaku, HAKU_REWARDS } from '../lib/haku';
 
 const HEADERS = {
   'Content-Type': 'application/json',
@@ -35,7 +36,7 @@ function triangleAreaM2(
 }
 
 const _handler: APIGatewayProxyHandler = async (event) => {
-  let body: { deviceId?: string; userLat?: number; userLon?: number };
+  let body: { deviceId?: string; userLat?: number; userLon?: number; debug?: boolean };
   try {
     body = JSON.parse(event.body ?? '');
   } catch {
@@ -136,6 +137,12 @@ const _handler: APIGatewayProxyHandler = async (event) => {
     );
   }
 
+  // 結界石を置いた魄（1日5回分まで。docs/haku.md §4-1）
+  const haku = await grantHaku({
+    deviceId, amount: HAKU_REWARDS.kekkai_stone.amount, dailyCap: HAKU_REWARDS.kekkai_stone.dailyCap,
+    reason: 'kekkai_stone', key: `kstone#${deviceId}#${stoneId}`, debug: body.debug === true,
+  });
+
   const remainingCount = barrierFormed
     ? allStones.length - 3
     : allStones.length;
@@ -145,6 +152,7 @@ const _handler: APIGatewayProxyHandler = async (event) => {
     headers: HEADERS,
     body: JSON.stringify({
       stone_placed:    true,
+      ...(haku.granted ? { haku_gained: haku.amount } : {}),
       stone_id:        stoneId,
       barrier_formed:  !!barrierFormed,
       barrier: barrierFormed
