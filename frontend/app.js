@@ -412,34 +412,41 @@ function capturedMarkerHtml(youkai, actionType) {
   return `<div class="captured-marker-fallback ${ring}" style="${ringStyle}" data-id="${youkai.id}">${youkai.name.charAt(0)}</div>`;
 }
 
+// 人魂の大きさ（px）: 妖力が強い＝封印に要る回数が多いほど、魂が大きい（迷霊 1回 … 権現 8回）
+const HITODAMA_SIZE = { 1: 28, 2: 34, 3: 40, 4: 48, 5: 58 };
+function hitodamaSize(youryoku) { return HITODAMA_SIZE[youryoku] ?? HITODAMA_SIZE[1]; }
+
 function addYoukaiMarker(youkai) {
   const actionType = capturedIds.get(youkai.id);
   const isCaptured = actionType === 'seal' || actionType === 'bond';
   const isInProgress = actionType === 'in_progress';
   const prog = sealProgress.get(youkai.id);
 
+  const yr = Number(youkai.youryoku) || 1;
+  const sz = hitodamaSize(yr);
+  const szStyle = `width:${sz}px;height:${sz}px;`;
   let markerHtml;
   if (isCaptured) {
     markerHtml = capturedMarkerHtml(youkai, actionType);
   } else if (isInProgress && prog) {
     const pct = Math.round((prog.progress / prog.required) * 100);
-    markerHtml = `<div class="hitodama-marker" data-id="${youkai.id}" style="position:relative">` +
+    markerHtml = `<div class="hitodama-marker yr-${yr}" data-id="${youkai.id}" style="position:relative;${szStyle}">` +
       `<img src="assets/images/hitodama.webp" alt="">` +
       `<div class="marker-progress-wrap"><div class="marker-progress-fill" style="width:${pct}%"></div></div>` +
       `</div>`;
   } else if (aragamiSet.has(youkai.id)) {
-    markerHtml = `<div class="hitodama-marker aragami-marker" data-id="${youkai.id}"><img src="assets/images/aratama.webp" alt=""></div>`;
+    markerHtml = `<div class="hitodama-marker aragami-marker yr-${yr}" data-id="${youkai.id}" style="${szStyle}"><img src="assets/images/aratama.webp" alt=""></div>`;
   } else {
     // 陰陽師には、妖の気の色の縁取りが見える（gogyo.js）
     const gStyle = typeof gogyoMarkerStyle === 'function' ? gogyoMarkerStyle(youkai.id) : '';
-    markerHtml = `<div class="hitodama-marker${gStyle ? ' gogyo-ring' : ''}" data-id="${youkai.id}" style="${gStyle}"><img src="assets/images/hitodama.webp" alt=""></div>`;
+    markerHtml = `<div class="hitodama-marker yr-${yr}${gStyle ? ' gogyo-ring' : ''}" data-id="${youkai.id}" style="${szStyle}${gStyle}"><img src="assets/images/hitodama.webp" alt=""></div>`;
   }
 
   const icon = L.divIcon({
     className: 'youkai-icon-wrapper',
     html: markerHtml,
-    iconSize: isCaptured ? [44, 44] : [36, 36],
-    iconAnchor: isCaptured ? [22, 22] : [18, 18],
+    iconSize: isCaptured ? [44, 44] : [sz, sz],
+    iconAnchor: isCaptured ? [22, 22] : [sz / 2, sz / 2],
   });
   const marker = L.marker([youkai.lat, youkai.lon], { icon }).addTo(map);
   marker.on('click', () => handleMarkerTap(youkai));

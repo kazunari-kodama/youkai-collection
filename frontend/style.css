@@ -249,6 +249,9 @@ html, body {
   object-fit: contain;
   display: block;
 }
+/* 妖力が強い魂ほど光も強い（大きさは app.js の HITODAMA_SIZE） */
+.hitodama-marker.yr-4 { filter: drop-shadow(0 0 9px rgba(85,170,255,0.9)); }
+.hitodama-marker.yr-5 { filter: drop-shadow(0 0 12px rgba(120,190,255,1)) drop-shadow(0 0 4px rgba(255,255,255,0.6)); }
 @keyframes hitodama-float {
   0%, 100% { transform: translateY(0) rotate(-3deg); }
   50% { transform: translateY(-6px) rotate(3deg); }
