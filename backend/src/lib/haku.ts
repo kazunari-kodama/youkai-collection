@@ -31,8 +31,35 @@ export const HAKU_REWARDS = {
   zukan_10:      { amount: 100 },                 // 図鑑の節目（10体ごと）
   quest:         { amount: 0 },                   // 依頼ごとに定める（questHaku）
   daily:         { amount: 0 },                   // 今日のおつとめ（lib/quests/daily.ts の rewards.haku）
+  magaku:        { amount: 0 },                   // 禍工の討伐に加わった（magakuHaku・削った分に応じて 10〜100）
+  kekkai_stone:  { amount: 10,  dailyCap: 50 },   // 結界石を置く 1回10魄、1日5回分
+  errand:        { amount: 0 },                   // 使いから帰った（errandHaku・まれに 10〜30）
+  walk:          { amount: 5,   dailyCap: 30 },   // 歩いた距離 1kmごとに5魄、1日30魄まで
+  signup:        { amount: 100 },                 // アカウントを作った（最初の連携）
+  feedback:      { amount: 20,  dailyCap: 20 },   // 不具合・感想を送った（βの間・1日1回）
+  checkin:       { amount: 300 },                 // 逢魔ヶ関：催しの当日にチェックインした（/internal/haku/grant）
+  survey:        { amount: 50 },                  // 逢魔ヶ関：催しのアンケートに答えた（/internal/haku/grant）
 } as const;
 export type HakuReason = keyof typeof HAKU_REWARDS | 'link_pending';
+
+/** 禍工の討伐：削った穢れ値に応じて 10〜100 魄（1削り10魄） */
+export function magakuHaku(damage: number): number {
+  return Math.min(100, Math.max(10, Math.floor(damage) * 10));
+}
+
+/** 使いの帰り：ERRAND_HAKU_CHANCE の確率で 10〜30 魄（10刻み）。外れは 0 */
+export const ERRAND_HAKU_CHANCE = 0.3;
+export function errandHaku(rand: () => number = Math.random): number {
+  if (rand() >= ERRAND_HAKU_CHANCE) return 0;
+  return 10 * (1 + Math.floor(rand() * 3));
+}
+
+/** 歩いた距離：before→after で新しく越えた km の番号（1km目=1）。1回の記録で増えるのは高々 1 つ */
+export function walkKmCrossed(beforeM: number, afterM: number): number[] {
+  const out: number[] = [];
+  for (let k = Math.floor(beforeM / 1000) + 1; k <= Math.floor(afterM / 1000); k++) out.push(k);
+  return out;
+}
 
 /** 依頼の魄。定義に rewards.haku があればそれ、無ければ経験値から 50〜300 魄 */
 export function questHaku(rewards: { exp: number; haku?: number }): number {

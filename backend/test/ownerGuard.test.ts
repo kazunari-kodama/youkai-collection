@@ -37,3 +37,11 @@ test('連携した記録は、トークンが無い・壊れていると 401', a
 test('端末IDの無い要求はそのまま通す', async () => {
   assert.equal(await checkOwner(ev(null, null)), null);
 });
+
+test('クエリとボディの端末IDが食い違う要求は 400（ガードのすり抜けを防ぐ）', async () => {
+  const r = await checkOwner(ev({ deviceId: FREE }, { deviceId: LINKED }));
+  assert.equal(r?.statusCode, 400);
+  assert.equal(JSON.parse(r!.body).error, 'DEVICE_ID_MISMATCH');
+  // 同じ端末IDなら従来どおり
+  assert.equal(await checkOwner(ev({ deviceId: FREE }, { deviceId: FREE })), null);
+});

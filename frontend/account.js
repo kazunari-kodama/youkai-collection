@@ -63,6 +63,7 @@ function _acHandle(r, { quiet = false } = {}) {
   if (d.haku_moved > 0) {
     showToast(`この端末で貯めた ${d.haku_moved} 魄を、アカウントの財布に移した`, 3500);
   }
+  if (d.haku_gained > 0 && typeof hakuOnGained === 'function') hakuOnGained(d.haku_gained); // アカウントを作った御礼
   if (typeof hakuRefresh === 'function') hakuRefresh();
   if (d.status === 'linked') {
     try { sessionStorage.setItem('ac_linked', DEVICE_ID); localStorage.setItem('ac_player', DEVICE_ID); } catch { /* 無視 */ }
@@ -509,8 +510,10 @@ function openFeedback() {
         }),
       });
       if (!res.ok) throw new Error(String(res.status));
+      const out = await res.json().catch(() => ({}));
       el.remove();
       showToast('送信した。ご協力ありがとうございます', 3000);
+      if (out.haku_gained > 0 && typeof hakuOnGained === 'function') hakuOnGained(out.haku_gained); // βの御礼
     } catch {
       btn.disabled = false; btn.textContent = '送 る';
       err.textContent = '送れなかった。電波の良い場所で、もう一度';

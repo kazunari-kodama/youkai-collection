@@ -11,3 +11,10 @@ export function distanceMeters(lat1: number, lon1: number, lat2: number, lon2: n
     Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
+
+/** 地図上の座標として正しいか（数値・有限・緯度±90・経度±180）。受け取った座標は必ずこれで確かめる */
+export function isValidCoord(lat: unknown, lon: unknown): boolean {
+  return typeof lat === 'number' && typeof lon === 'number'
+    && Number.isFinite(lat) && Number.isFinite(lon)
+    && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180;
+}

@@ -17,6 +17,11 @@ const CANCEL_URL = process.env.CHECKOUT_CANCEL_URL!;
  * ¥1500 買い切りの Stripe Checkout Session を発行して URL を返す。
  */
 export const handler: APIGatewayProxyHandler = async (event) => {
+  // オープンベータ中はプレミアムを売らない（template.yaml の PREMIUM_SALES_OPEN）
+  if (process.env.PREMIUM_SALES_OPEN !== 'true') {
+    return { statusCode: 403, headers: HEADERS, body: JSON.stringify({ error: 'SALES_CLOSED' }) };
+  }
+
   const claims = event.requestContext.authorizer?.claims;
   if (!claims) {
     return { statusCode: 401, headers: HEADERS, body: JSON.stringify({ error: 'Unauthorized' }) };

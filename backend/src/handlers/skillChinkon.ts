@@ -1,7 +1,7 @@
 import type { APIGatewayProxyHandler } from 'aws-lambda';
 import { GetCommand, DeleteCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import { ddb, YOUKAI_TABLE, CAPTURES_TABLE, PLAYER_PROFILE_TABLE, ARAGAMI_TABLE } from '../lib/dynamodb';
-import { CAPTURE_RADIUS_M, distanceMeters } from '../lib/distance';
+import { CAPTURE_RADIUS_M, distanceMeters, isValidCoord } from '../lib/distance';
 import { deductJutsu } from '../lib/jutsuriyoku';
 import { JUTSU_COST, YOURYOKU_RANKS, rankMeetsYouryoku } from '../types/skill';
 import type { YokaiDBItem } from '../types/youkai';
@@ -18,7 +18,7 @@ const _handler: APIGatewayProxyHandler = async (event) => {
   catch { return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'Invalid JSON' }) }; }
 
   const { deviceId, youkaiId, userLat, userLon } = body;
-  if (!isValidDeviceId(deviceId) || !youkaiId || userLat == null || userLon == null) {
+  if (!isValidDeviceId(deviceId) || !youkaiId || userLat == null || userLon == null || !isValidCoord(userLat, userLon)) {
     return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'Missing fields' }) };
   }
 

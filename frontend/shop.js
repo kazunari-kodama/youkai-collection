@@ -8,6 +8,7 @@
 
 const REBIRTH_ITEM_ID = 'rinne_juzu';
 const KAERI_ITEM_ID = 'kaeri_fuda';
+const ISOGI_ITEM_ID = 'isogi_fuda';
 const _goods = { items: null, owned: {}, busy: false };
 
 async function _goodsToken() {
@@ -253,4 +254,60 @@ async function _rebirthDo() {
   localStorage.removeItem(FACTION_KEY);
   localStorage.removeItem('curse_expires_at');
   location.reload();
+}
+
+/* ---- 急ぎ札: 封印・契約の試し間隔を消す（app.js の _renderTryWait がボタンを出す。docs/shop.md §2-7） ---- */
+
+/** 急ぎ札のボタンに持っている枚数を添える（ログインしていなければ求め方を添える） */
+async function isogiLabelRefresh() {
+  const btn = document.getElementById('btn-isogi');
+  if (!btn) return;
+  btn.textContent = '急 ぎ 札 を 使 う';
+  if (!(await _goodsToken())) return;
+  await shopGoodsLoad();
+  btn.textContent = `急 ぎ 札 を 使 う（${goodsCount(ISOGI_ITEM_ID)}枚）`;
+}
+
+async function useIsogiFuda() {
+  const y = state.pendingUnseal;
+  if (!y || _goods.busy) return;
+  if (!(await _goodsToken())) {
+    showToast('急ぎ札は、ログインすると妖怪屋で魄と引き換えに求められる');
+    return;
+  }
+  if (_goods.owned[ISOGI_ITEM_ID] === 0) {
+    showToast('急ぎ札を持っていない。妖怪屋で魄と引き換えに求められる');
+    return;
+  }
+  const btn = document.getElementById('btn-isogi');
+  _goods.busy = true;
+  if (btn) btn.disabled = true;
+  const r = await _goodsFetch('/shop/isogi', { method: 'POST', body: { deviceId: DEVICE_ID, youkaiId: y.id } });
+  _goods.busy = false;
+  if (btn) btn.disabled = false;
+  const clearWait = () => {
+    const p = sealProgress.get(y.id);
+    if (p) sealProgress.set(y.id, { ...p, nextTryAt: undefined });
+    _renderTryWait(y.id);
+  };
+  if (r.ok) {
+    _goods.owned[ISOGI_ITEM_ID] = Math.max(0, goodsCount(ISOGI_ITEM_ID) - 1);
+    clearWait();
+    showToast('急ぎ札で妖の気を鎮めた。すぐに札を投げられる');
+    if (typeof gtag === 'function') gtag('event', 'shop_use', { item_id: ISOGI_ITEM_ID });
+    return;
+  }
+  const err = r.data?.error;
+  if (r.status === 402) {
+    _goods.owned[ISOGI_ITEM_ID] = 0;
+    isogiLabelRefresh();
+    showToast('急ぎ札を持っていない。妖怪屋で魄と引き換えに求められる');
+  } else if (err === 'NOT_WAITING') {
+    clearWait();
+    showToast('もう待たずに札を投げられる（急ぎ札は減っていない）');
+  } else if (err === 'NOT_LINKED' || err === 'NOT_OWNER') {
+    showToast('この記録はログイン中のアカウントに結ばれていないので、急ぎ札を使えない');
+  } else {
+    showToast('急ぎ札を使えなかった。時間をおいて試してください');
+  }
 }

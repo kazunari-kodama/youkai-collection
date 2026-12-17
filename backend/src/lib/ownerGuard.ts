@@ -36,9 +36,7 @@ async function ownerOf(deviceId: string): Promise<string | null> {
   return sub;
 }
 
-export function deviceIdOf(event: APIGatewayProxyEvent): string | null {
-  const q = event.queryStringParameters?.deviceId;
-  if (q) return q;
+function bodyDeviceIdOf(event: APIGatewayProxyEvent): string | null {
   if (!event.body) return null;
   try {
     const raw = event.isBase64Encoded ? Buffer.from(event.body, 'base64').toString('utf8') : event.body;
@@ -47,10 +45,23 @@ export function deviceIdOf(event: APIGatewayProxyEvent): string | null {
   } catch { return null; }
 }
 
+export function deviceIdOf(event: APIGatewayProxyEvent): string | null {
+  const q = event.queryStringParameters?.deviceId;
+  if (q) return q;
+  return bodyDeviceIdOf(event);
+}
+
 /** 通してよければ null、だめなら 401 の応答を返す */
 export async function checkOwner(event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult | null> {
   if (!LINKS_TABLE) return null;
-  const deviceId = deviceIdOf(event);
+  // クエリとボディの両方に端末IDがあって食い違う要求は通さない。
+  // （ガードはクエリ側、処理本体はボディ側を使うため、食い違うと別人の記録をガードなしで操作できてしまう）
+  const q = event.queryStringParameters?.deviceId;
+  const b = bodyDeviceIdOf(event);
+  if (q && b && q !== b) {
+    return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'DEVICE_ID_MISMATCH' }) };
+  }
+  const deviceId = q || b;
   if (!deviceId) return null;
   const owner = await ownerOf(deviceId);
   if (!owner) return null;

@@ -19,7 +19,7 @@ import crypto from 'node:crypto';
 import { GetCommand, QueryCommand, TransactWriteCommand } from '@aws-sdk/lib-dynamodb';
 import { ddb, CAPTURES_TABLE, PLAYER_PROFILE_TABLE } from '../lib/dynamodb';
 import { isValidDeviceId } from '../lib/deviceId';
-import { movePendingHaku } from '../lib/haku';
+import { grantHaku, HAKU_REWARDS, movePendingHaku } from '../lib/haku';
 
 const LINKS_TABLE = process.env.ACCOUNT_LINKS_TABLE!;
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
@@ -76,10 +76,18 @@ async function setLink(sub: string, player: string, previous?: string) {
  * ほかのアカウントの記録からは移さない。移した額を応答に添える。
  */
 async function withHaku(sub: string, deviceId: string, deviceIsOthers: boolean, r: ReturnType<typeof res>) {
-  if (deviceIsOthers || r.statusCode !== 200) return r;
-  const moved = await movePendingHaku(deviceId, sub);
-  if (!moved) return r;
-  return res(200, { ...JSON.parse(r.body), haku_moved: moved });
+  if (r.statusCode !== 200) return r;
+  const moved = deviceIsOthers ? 0 : await movePendingHaku(deviceId, sub);
+  // アカウントを作った御礼（アカウントごとに1回。docs/haku.md §4-4）
+  const signup = await grantHaku({
+    deviceId, sub, amount: HAKU_REWARDS.signup.amount, reason: 'signup', key: `signup#${sub}`,
+  });
+  if (!moved && !signup.granted) return r;
+  return res(200, {
+    ...JSON.parse(r.body),
+    ...(moved ? { haku_moved: moved } : {}),
+    ...(signup.granted ? { haku_gained: signup.amount } : {}),
+  });
 }
 
 export const handler: APIGatewayProxyHandler = async (event) => {

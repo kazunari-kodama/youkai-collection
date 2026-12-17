@@ -52,6 +52,16 @@ export const SHOP_ITEMS: ShopItem[] = [
     holder: 'record',
     record_attr: 'rebirth_charms',
   },
+  {
+    id: 'isogi_fuda',
+    name: '急ぎ札',
+    kana: 'いそぎふだ',
+    desc: '札を投げたあと、妖怪の気が鎮まるのを待たずに次の札を投げられる。封印・契約の途中で待っている妖怪に一枚使う。使うとなくなる。',
+    category: 'consumable',
+    game: 'collection',
+    price: 30,
+    max_hold: 10,
+  },
 ];
 
 export function shopItem(id: string): ShopItem | undefined {

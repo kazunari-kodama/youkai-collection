@@ -249,6 +249,9 @@ html, body {
   object-fit: contain;
   display: block;
 }
+/* 妖力が強い魂ほど光も強い（大きさは app.js の HITODAMA_SIZE） */
+.hitodama-marker.yr-4 { filter: drop-shadow(0 0 9px rgba(85,170,255,0.9)); }
+.hitodama-marker.yr-5 { filter: drop-shadow(0 0 12px rgba(120,190,255,1)) drop-shadow(0 0 4px rgba(255,255,255,0.6)); }
 @keyframes hitodama-float {
   0%, 100% { transform: translateY(0) rotate(-3deg); }
   50% { transform: translateY(-6px) rotate(3deg); }
@@ -598,6 +601,32 @@ html, body {
 }
 .btn-chinkon:hover { background: rgba(74,143,90,0.2); }
 .btn-chinkon:disabled { opacity: 0.4; cursor: not-allowed; }
+/* 封印・契約の試し間隔（次の札まで あと m:ss）と急ぎ札 */
+.unseal-wait {
+  margin: 4px 0 10px;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: #8a2a1a;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.btn-isogi {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 12px;
+  background: transparent;
+  color: #6b4a12;
+  border: 1.5px solid #a8843c;
+  border-radius: 4px;
+  font-family: 'Shippori Mincho B1', serif;
+  font-size: 14px;
+  letter-spacing: 0.2em;
+  cursor: pointer;
+}
+.btn-isogi:hover { background: rgba(168,132,60,0.15); }
+.btn-isogi:disabled { opacity: 0.4; cursor: not-allowed; }
 
 /* Collection title */
 .collection-title {
@@ -3263,6 +3292,19 @@ body.debug-on .jutsu-orb .jo-label::after { content: ' ⟳'; color: #9ef0c0; }
 }
 body.has-nt-banner .leaflet-top.leaflet-left { margin-top: var(--nt-banner-h, 0px); transition: margin-top 0.3s; }
 body.has-nt-banner .magaku-badge { top: calc(var(--nt-banner-bottom, 80px) + 8px); }
+
+/* 右の縦メニュー（.side-menu、幅80px・小さい画面は60px）と重ならないよう、
+   お知らせの帯と穢れの表示は右側をあける。穢れの表示は左の拡大・縮小ボタンも避ける。
+   穢れの表示は上の帯（z-index:1000、≡メニューを含む）より下に置き、メニューを開いたら隠れるようにする */
+.nt-banner { right: 96px; }
+.magaku-badge {
+  left: 52px; right: 96px; transform: none; width: fit-content; max-width: calc(100vw - 148px); margin: 0 auto;
+  z-index: 995;
+}
+@media (max-width: 480px) {
+  .nt-banner { right: 74px; }
+  .magaku-badge { right: 74px; max-width: calc(100vw - 126px); font-size: 11px; padding: 5px 10px; }
+}
 
 /* ============================================================
  * 全国の勢力ゲージ（左下、霊玉の右どなり）

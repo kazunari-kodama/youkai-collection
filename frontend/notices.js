@@ -230,11 +230,16 @@ function _ntPlaceBanner() {
   const el = document.getElementById('notice-banner');
   const hud = document.querySelector('.hud-top');
   if (!el || !hud) return;
-  el.style.top = `${Math.round(hud.getBoundingClientRect().bottom) + 8}px`;
-  // 地図の拡大・縮小ボタンを、バナーの下へずらす
-  document.body.style.setProperty('--nt-banner-h', `${el.offsetHeight + 8}px`);
+  // 魄の札（haku.js、上の帯のすぐ下・左端）が出ているときは、その下に置いて重ねない
+  const hudBottom = Math.round(hud.getBoundingClientRect().bottom);
+  let top = hudBottom + 8;
+  const pill = document.getElementById('haku-pill');
+  if (pill && !pill.hidden && pill.getBoundingClientRect().height > 0) top = Math.max(top, Math.round(pill.getBoundingClientRect().bottom) + 6);
+  el.style.top = `${top}px`;
+  // 地図の拡大・縮小ボタンを、バナーの下へずらす（札の分だけ下がったときはその分も）
+  document.body.style.setProperty('--nt-banner-h', `${top - hudBottom + el.offsetHeight}px`);
   // 穢れの表示（magaku.js）など、上部中央の表示はバナーの下へずらす
-  document.body.style.setProperty('--nt-banner-bottom', `${Math.round(hud.getBoundingClientRect().bottom) + 8 + el.offsetHeight}px`);
+  document.body.style.setProperty('--nt-banner-bottom', `${top + el.offsetHeight}px`);
   document.body.classList.add('has-nt-banner');
 }
 

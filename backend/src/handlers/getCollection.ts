@@ -24,7 +24,7 @@ const _handler: APIGatewayProxyHandler = async (event) => {
       TableName: CAPTURES_TABLE,
       KeyConditionExpression: 'deviceId = :d',
       ExpressionAttributeValues: { ':d': deviceId },
-      ProjectionExpression: 'youkaiId, actionType, capturedAt, faction, seal_progress, seal_required, true_name_learned',
+      ProjectionExpression: 'youkaiId, actionType, capturedAt, faction, seal_progress, seal_required, next_try_at, true_name_learned',
     }),
   );
 

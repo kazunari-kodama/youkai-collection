@@ -18,7 +18,8 @@ const PREMIUM_GROUP = 'premium';
 
 /**
  * POST /billing/webhook  (公開 — Stripe 署名で検証)
- * checkout.session.completed を受け取り、
+ * checkout.session.completed と checkout.session.async_payment_succeeded を受け取り、
+ * 入金済み（payment_status = 'paid'）のときだけ
  *  - 催しの解放（metadata.kind = 'event'）… 端末に解放を付け、復元コードを発行する
  *  - それ以外（買い切り）… 該当ユーザーを Cognito premium グループへ追加する
  */
@@ -45,7 +46,9 @@ const _handler: APIGatewayProxyHandler = async (event) => {
     return { statusCode: 400, body: 'invalid signature' };
   }
 
-  if (stripeEvent.type === 'checkout.session.completed') {
+  // コンビニ払いなどの非同期決済は、completed の時点では未入金（payment_status = 'unpaid'）で、
+  // 入金されると async_payment_succeeded が届く。どちらも同じ処理に通し、入金済みのときだけ付与する。
+  if (stripeEvent.type === 'checkout.session.completed' || stripeEvent.type === 'checkout.session.async_payment_succeeded') {
     const session = stripeEvent.data.object;
 
     if (session.metadata?.kind === 'event') {
@@ -71,8 +74,12 @@ const _handler: APIGatewayProxyHandler = async (event) => {
     const username = session.metadata?.cognito_username;
 
     if (!username) {
-      console.log('checkout.session.completed from another service, ignored', session.id);
+      console.log('checkout session from another service, ignored', session.id);
       return { statusCode: 200, body: 'ignored (not this app)' };
+    }
+    if (session.payment_status !== 'paid') {
+      console.warn(`premium checkout not paid yet (${session.payment_status})`, session.id);
+      return { statusCode: 200, body: 'ignored (unpaid)' };
     }
 
     // AdminAddUserToGroup は所属済みでも no-op なので再送に対して冪等。

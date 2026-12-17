@@ -22,6 +22,7 @@ import {
 import { toView } from './magakuList';
 import { applyGogyoExp, gogyoBonus } from '../config/gogyo';
 import { MAGAKU_GOGYO } from '../config/gogyoYokai';
+import { grantHaku, magakuHaku } from '../lib/haku';
 
 const HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
 const res = (status: number, body: unknown) => ({ statusCode: status, headers: HEADERS, body: JSON.stringify(body) });
@@ -46,8 +47,8 @@ async function grant(deviceId: string, exp: number, titles: string[] = []): Prom
   return { rank, rankUp: true };
 }
 
-/** 退治されたあと：関わった全員に経験値、とどめと一番多く削った人に称号 */
-async function settle(s: MagakuState, lastHitBy: string): Promise<{ contributors: number; top: string | null }> {
+/** 退治されたあと：関わった全員に経験値と魄（削った分に応じて）、とどめと一番多く削った人に称号 */
+async function settle(s: MagakuState, lastHitBy: string, debug: boolean): Promise<{ contributors: number; top: string | null; myHaku?: number }> {
   const hits: { deviceId: string; damage: number }[] = [];
   let key: Record<string, unknown> | undefined;
   do {
@@ -68,7 +69,18 @@ async function settle(s: MagakuState, lastHitBy: string): Promise<{ contributors
     ];
     return grant(h.deviceId, MAGAKU.DEFEAT_EXP, titles).catch((e) => console.error('settle grant failed', h.deviceId, e));
   }));
-  return { contributors: hits.length, top: top?.deviceId ?? null };
+  // 魄（docs/haku.md §4-1）。デバッグの一撃でとどめを刺したときは配らない
+  let myHaku: number | undefined;
+  if (!debug) {
+    await Promise.all(hits.map(async (h) => {
+      const r = await grantHaku({
+        deviceId: h.deviceId, amount: magakuHaku(Number(h.damage) || 0), reason: 'magaku',
+        key: `magaku#${s.pref}#${s.gen}#${h.deviceId}`, detail: { pref: s.pref, gen: s.gen, damage: Number(h.damage) || 0 },
+      });
+      if (h.deviceId === lastHitBy && r.granted) myHaku = r.amount;
+    }));
+  }
+  return { contributors: hits.length, top: top?.deviceId ?? null, myHaku };
 }
 
 const _handler: APIGatewayProxyHandler = async (event) => {
@@ -133,7 +145,7 @@ const _handler: APIGatewayProxyHandler = async (event) => {
 
   // とどめ：穢れ値が 0 以下になった一撃。退治の時刻と復活の時刻を書く（1回だけ）
   let defeated = false;
-  let settled: { contributors: number; top: string | null } | null = null;
+  let settled: { contributors: number; top: string | null; myHaku?: number } | null = null;
   if (after.hp <= 0) {
     const respawnAt = new Date(Date.now() + MAGAKU.RESPAWN_DAYS * 86_400_000).toISOString();
     try {
@@ -160,13 +172,14 @@ const _handler: APIGatewayProxyHandler = async (event) => {
   const gb = gogyoBonus(prof?.Item?.gogyo, MAGAKU_GOGYO[s.type_id], prof?.Item?.job as string | undefined);
   const hitExp = applyGogyoExp(damage * MAGAKU.EXP_PER_DAMAGE, gb);
   const mine = await grant(deviceId, hitExp);
-  if (defeated) settled = await settle(after, deviceId);
+  if (defeated) settled = await settle(after, deviceId, body.debug === true);
 
   return res(200, {
     ok: true, damage, near, distance: Math.round(distance),
     magaku: toView(after),
     defeated,
     ...(settled ? { contributors: settled.contributors, top: settled.top === deviceId, last_hit: true } : {}),
+    ...(settled?.myHaku ? { haku_gained: settled.myHaku } : {}),
     jutsu: { current: j.current, max: j.max }, ...(j.curse_triggered ? { curse_triggered: true } : {}),
     hits_today: slot.used, daily_hits: MAGAKU.DAILY_HITS,
     exp_gained: hitExp + (defeated ? MAGAKU.DEFEAT_EXP : 0), gogyo_bonus: gb ?? undefined,

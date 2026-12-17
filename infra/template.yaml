@@ -801,6 +801,73 @@ Resources:
       TreatMissingData: notBreaching
       AlarmActions: [!Ref OpsAlertsTopic]
 
+  # Lambda 全体のエラー（DynamoDB のスロットルや依存先の失敗もここに出る）
+  LambdaErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: youkai-collection-lambda-errors
+      AlarmDescription: このアカウントの Lambda エラーが5分間に20件以上
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 20
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref OpsAlertsTopic]
+
+  # 同時実行数の上限に当たった（利用者のリクエストが捨てられている）
+  LambdaThrottlesAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: youkai-collection-lambda-throttles
+      AlarmDescription: Lambda のスロットルが5分間に1件以上
+      Namespace: AWS/Lambda
+      MetricName: Throttles
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref OpsAlertsTopic]
+
+  # Stripe の Webhook が失敗した（支払い済みなのに付与されない恐れ。Stripe は再送するが早めに知る）
+  BillingWebhookErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: youkai-collection-billing-webhook-errors
+      AlarmDescription: 課金 Webhook の Lambda がエラーを返した
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref BillingWebhookFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref OpsAlertsTopic]
+
+  # 不具合・感想の通知メールが届かなかった（SES の失敗・宛先の未設定）。内容は GET /admin/contacts で読める
+  ContactNotifyFailedAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: youkai-collection-contact-notify-failed
+      AlarmDescription: 問い合わせの通知メールが送れなかった（受け付けは youkai-contacts に保存済み）
+      Namespace: youkai-collection/Contact
+      MetricName: NotifyFailed
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref OpsAlertsTopic]
+
   # Lambda: GET /youkai
   ListYokaiFunction:
     Type: AWS::Serverless::Function
@@ -1045,6 +1112,10 @@ Resources:
       Handler: src/handlers/magakuAttack.handler
       Timeout: 15
       Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:PutItem, dynamodb:UpdateItem]
+              Resource: !GetAtt HakuTable.Arn  # 魄の付与（lib/haku.ts）
         - Statement:
             - Effect: Allow
               Action: [dynamodb:GetItem]
@@ -1374,6 +1445,10 @@ Resources:
       Policies:
         - Statement:
             - Effect: Allow
+              Action: [dynamodb:PutItem, dynamodb:UpdateItem]
+              Resource: !GetAtt HakuTable.Arn  # 魄の付与（lib/haku.ts）
+        - Statement:
+            - Effect: Allow
               Action: [dynamodb:GetItem]
               Resource: !GetAtt AccountLinksTable.Arn  # なりすまし対策（lib/ownerGuard.ts）
         - Statement:
@@ -1515,6 +1590,41 @@ Resources:
           Properties:
             RestApiId: !Ref YokaiApi
             Path: /shop/rebirth
+            Method: POST
+            Auth:
+              Authorizer: CognitoAuthorizer
+
+  # Lambda: POST /shop/isogi（急ぎ札を使って試し間隔を消す）
+  ShopIsogiFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        Sourcemap: false
+        EntryPoints: [src/handlers/shopIsogi.ts]
+    Properties:
+      CodeUri: ../backend/
+      Handler: src/handlers/shopIsogi.handler
+      Timeout: 10
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
+              Resource: !GetAtt AccountLinksTable.Arn  # 記録の持ち主の確認
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:UpdateItem]
+              Resource: !GetAtt CapturesTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:UpdateItem, dynamodb:PutItem]
+              Resource: !GetAtt ShopOwnedTable.Arn
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            RestApiId: !Ref YokaiApi
+            Path: /shop/isogi
             Method: POST
             Auth:
               Authorizer: CognitoAuthorizer
@@ -1895,6 +2005,68 @@ Resources:
             Path: /admin/haku/summary
             Method: GET
 
+  # Lambda: GET /admin/contacts (受け付けた不具合・感想・ご相談の一覧。管理者のみ)
+  AdminListContactsFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        Sourcemap: false
+        EntryPoints:
+          - src/handlers/adminListContacts.ts
+    Properties:
+      CodeUri: ../backend/
+      Handler: src/handlers/adminListContacts.handler
+      Timeout: 29
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:Scan]
+              Resource: !GetAtt ContactsTable.Arn
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            RestApiId: !Ref YokaiApi
+            Path: /admin/contacts
+            Method: GET
+
+  # Lambda: POST /internal/haku/grant (逢魔ヶ関などのサーバーから魄を配る。HMAC 署名。docs/haku.md §6-2)
+  InternalHakuGrantFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        Sourcemap: false
+        EntryPoints:
+          - src/handlers/internalHakuGrant.ts
+    Properties:
+      CodeUri: ../backend/
+      Handler: src/handlers/internalHakuGrant.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:PutItem, dynamodb:UpdateItem]
+              Resource: !GetAtt HakuTable.Arn  # 魄の付与（lib/haku.ts）
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
+              Resource: !GetAtt AccountLinksTable.Arn
+            - Effect: Allow
+              Action: [ssm:GetParameter]
+              Resource: !Sub 'arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/youkai/haku-grant-secret'
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            RestApiId: !Ref YokaiApi
+            Path: /internal/haku/grant
+            Method: POST
+
   # Lambda: POST /contact (導入のご相談・不具合と感想。保存して SES で通知)
   ContactSubmitFunction:
     Type: AWS::Serverless::Function
@@ -1910,6 +2082,17 @@ Resources:
       CodeUri: ../backend/
       Handler: src/handlers/contactSubmit.handler
       Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:PutItem, dynamodb:UpdateItem]
+              Resource: !GetAtt HakuTable.Arn  # 魄の付与（lib/haku.ts）
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
+              Resource: !GetAtt AccountLinksTable.Arn  # 魄の持ち主（lib/haku.ts）
+            - Effect: Allow
+              Action: [dynamodb:UpdateItem]
+              Resource: !GetAtt PlayerProfileTable.Arn  # 未連携の端末に魄を溜める
         - Statement:
             - Effect: Allow
               Action: [dynamodb:PutItem, dynamodb:UpdateItem]
@@ -2006,6 +2189,10 @@ Resources:
       CodeUri: ../backend/
       Handler: src/handlers/playerWalk.handler
       Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:PutItem, dynamodb:UpdateItem]
+              Resource: !GetAtt HakuTable.Arn  # 魄の付与（lib/haku.ts）
         - Statement:
             - Effect: Allow
               Action: [dynamodb:GetItem]
@@ -2547,6 +2734,9 @@ Resources:
       Environment:
         Variables:
           STRIPE_SECRET_PARAM: /youkai-collection/stripe/secret-key
+          # プレミアムの販売を受け付けるか。オープンベータ中は止めておく（画面に購入ボタンは無いが、API を直接呼べてしまうため）。
+          # 再開するときは 'true' にしてデプロイする（KDM-198）
+          PREMIUM_SALES_OPEN: 'false'
           CHECKOUT_SUCCESS_URL: 'https://www.youkai-collection.jp/academic.html?checkout=success'
           CHECKOUT_CANCEL_URL:  'https://www.youkai-collection.jp/academic.html?checkout=cancel'
       Policies:
@@ -3425,6 +3615,10 @@ Resources:
       CodeUri: ../backend/
       Handler: src/handlers/skillKekkaiPlaceStone.handler
       Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:PutItem, dynamodb:UpdateItem]
+              Resource: !GetAtt HakuTable.Arn  # 魄の付与（lib/haku.ts）
         - Statement:
             - Effect: Allow
               Action: [dynamodb:GetItem]

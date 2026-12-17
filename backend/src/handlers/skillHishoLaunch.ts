@@ -3,7 +3,7 @@ import { randomUUID } from 'crypto';
 import { GetCommand, PutCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import { ddb, YOUKAI_TABLE, CAPTURES_TABLE, PLAYER_PROFILE_TABLE, FLYING_SHIKIGAMI_TABLE } from '../lib/dynamodb';
 import { deductJutsu } from '../lib/jutsuriyoku';
-import { distanceMeters } from '../lib/distance';
+import { distanceMeters, isValidCoord } from '../lib/distance';
 import {
   RANK_SHIKIGAMI_SLOTS,
   JUTSU_COST,
@@ -34,7 +34,7 @@ const _handler: APIGatewayProxyHandler = async (event) => {
   }
 
   const { deviceId, targetYoukaiId, userLat, userLon } = body;
-  if (!isValidDeviceId(deviceId) || !targetYoukaiId || userLat == null || userLon == null) {
+  if (!isValidDeviceId(deviceId) || !targetYoukaiId || userLat == null || userLon == null || !isValidCoord(userLat, userLon)) {
     return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'Missing fields' }) };
   }
 
