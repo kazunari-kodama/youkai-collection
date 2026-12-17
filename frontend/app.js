@@ -303,52 +303,42 @@ function initMap() {
     attributionControl: false,
   });
 
-  const osmLayer = () => L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  // 地図は国土地理院の淡色地図（地名がどのズームでも日本語。出典を明記すれば無料で使える）。
+  // 昼は和紙のような色、夜は暗く反転させて妖しい色に、CSS の filter で染める（style.css の .gsi-tiles）。
+  // 地理院のタイルが連続して読めないときは CARTO に切り替える（キー未設定なら OSM 標準）。
+  const GSI_ATTR = '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">出典：国土地理院</a>';
+  const gsiLayer = L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', {
+    minZoom: 2,
+    maxNativeZoom: 18,
     maxZoom: 19,
-    attribution: '© OSM',
+    className: `gsi-tiles ${IS_NIGHT ? 'night' : 'day'}`,
+    attribution: GSI_ATTR,
   });
-
-  // 昼も夜も CARTO のタイルを使う（昼: voyager / 夜: dark_all）。
-  // tile.openstreetmap.org はタイル利用方針で公開アプリからの常用が認められていないため、
-  // OSM 標準タイルは CARTO のキー未設定時・連続失敗時の非常用にだけ使う。
-  // （CARTO はキーが無いとタイルに "API KEY REQUIRED" の透かしが入る）
-  const useCarto = !!CARTO_API_KEY;
-  const cartoStyle = IS_NIGHT ? 'dark_all' : 'voyager';
-
-  const cartoTiles = (style) => L.tileLayer(`https://basemaps.cartocdn.com/rastertiles/${style}/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(CARTO_API_KEY)}`, {
-    maxZoom: 19,
-    attribution: '© OSM © CARTO',
-  });
-  const cartoLayer = useCarto ? cartoTiles(cartoStyle) : null;
-  // CARTO はズーム 12 以下だと都市名が英語になる。引いた地図は地名なしのタイルに日本語の地名を重ねる（placeLabels.js）
-  const cartoNoLabels = useCarto ? cartoTiles(IS_NIGHT ? 'dark_nolabels' : 'voyager_nolabels') : null;
-  (cartoLayer ?? osmLayer()).addTo(map);
-  const syncPlaceLabels = (cartoLayer && typeof initPlaceLabels === 'function')
-    ? initPlaceLabels(map, { withLabels: cartoLayer, noLabels: cartoNoLabels }) : null;
+  const fallbackLayer = () => (CARTO_API_KEY
+    ? L.tileLayer(`https://basemaps.cartocdn.com/rastertiles/${IS_NIGHT ? 'dark_all' : 'voyager'}/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(CARTO_API_KEY)}`, {
+        maxZoom: 19, attribution: '© OSM © CARTO',
+      })
+    // tile.openstreetmap.org はタイル利用方針で公開アプリからの常用が認められていないので、最後の非常用だけ
+    : L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OSM' }));
+  gsiLayer.addTo(map);
 
   L.control.zoom({ position: 'topleft' }).addTo(map);
   const attributionCtl = L.control
     .attribution({ position: 'bottomleft', prefix: false })
-    .addAttribution(useCarto ? '© OSM © CARTO' : '© OSM')
+    .addAttribution(GSI_ATTR)
     .addTo(map);
 
-  // キーの失効・無料枠超過・Referer 制限漏れで CARTO が 403 を返すと、
-  // 夜間の地図が真っ暗なまま復帰しない。連続失敗したら OSM に切り替える。
-  if (cartoLayer) {
-    let tileErrors = 0;
-    let fellBack = false;
-    const onTileError = () => {
-      if (++tileErrors < 5 || fellBack) return;
-      fellBack = true;
-      [cartoLayer, cartoNoLabels].forEach((l) => { if (l && map.hasLayer(l)) map.removeLayer(l); });
-      if (syncPlaceLabels) syncPlaceLabels(); // 日本語の地名の層も下げる（OSM の地名は日本語）
-      osmLayer().addTo(map);
-      attributionCtl.removeAttribution('© OSM © CARTO').addAttribution('© OSM');
-      console.warn('[map] CARTO タイルの取得に失敗したため OSM にフォールバックしました');
-    };
-    cartoLayer.on('tileerror', onTileError);
-    if (cartoNoLabels) cartoNoLabels.on('tileerror', onTileError);
-  }
+  // 地理院のタイルが連続して読めなければ、別の地図に切り替える（地図が白いまま復帰しないのを防ぐ）
+  let tileErrors = 0;
+  gsiLayer.on('tileload', () => { tileErrors = 0; });
+  gsiLayer.on('tileerror', () => {
+    if (++tileErrors < 8 || !map.hasLayer(gsiLayer)) return;
+    map.removeLayer(gsiLayer);
+    const fb = fallbackLayer();
+    fb.addTo(map);
+    attributionCtl.removeAttribution(GSI_ATTR).addAttribution(CARTO_API_KEY ? '© OSM © CARTO' : '© OSM');
+    console.warn('[map] 国土地理院のタイルが読めないため別の地図に切り替えました');
+  });
 
   const visibleYoukai = youkaiData.filter((y) => !y.night_only || IS_NIGHT);
   visibleYoukai.forEach((y) => addYoukaiMarker(y));

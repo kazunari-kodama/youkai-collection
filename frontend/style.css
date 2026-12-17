@@ -3592,19 +3592,6 @@ body > .hk-pop { position: fixed; left: 50%; top: 40%; margin: 0; transform: tra
 @keyframes fc-ring { from { transform: scale(0.6); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
 .fc-line { pointer-events: none; }
 
-/* 引いた地図の日本語の地名（placeLabels.js）。CARTO の地名に似せる */
-.place-label-wrap { background: none; border: none; }
-.place-label {
-  display: inline-block;
-  transform: translate(-50%, -50%);
-  white-space: nowrap;
-  font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif;
-  font-size: 12px;
-  font-weight: 600;
-  color: #3e4a5c;
-  text-shadow: 0 0 2px #fff, 0 0 3px #fff, 0 0 4px rgba(255,255,255,0.9);
-  letter-spacing: 0.04em;
-}
-.place-label.sea { font-size: 13px; font-weight: 500; font-style: normal; color: #6f93a8; letter-spacing: 0.4em; text-shadow: none; }
-.place-label.country { font-size: 13px; color: #9aa1aa; letter-spacing: 0.3em; text-shadow: 0 0 3px #fff; }
-.place-label.night, .place-label.sea.night, .place-label.country.night { color: #c9ced6; text-shadow: 0 0 3px #000, 0 0 4px #000; }
+/* 国土地理院の淡色地図を染める（app.js initMap）。昼は和紙・古地図のような色、夜は反転して暗い藍に */
+.leaflet-tile-pane .gsi-tiles.day { filter: sepia(0.35) saturate(0.85) brightness(0.98) contrast(0.95); }
+.leaflet-tile-pane .gsi-tiles.night { filter: invert(1) hue-rotate(185deg) brightness(0.62) contrast(1.15) saturate(0.7); }
