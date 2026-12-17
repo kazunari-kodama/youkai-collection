@@ -315,13 +315,16 @@ function initMap() {
   const useCarto = !!CARTO_API_KEY;
   const cartoStyle = IS_NIGHT ? 'dark_all' : 'voyager';
 
-  const cartoLayer = useCarto
-    ? L.tileLayer(`https://basemaps.cartocdn.com/rastertiles/${cartoStyle}/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(CARTO_API_KEY)}`, {
-        maxZoom: 19,
-        attribution: '© OSM © CARTO',
-      })
-    : null;
+  const cartoTiles = (style) => L.tileLayer(`https://basemaps.cartocdn.com/rastertiles/${style}/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(CARTO_API_KEY)}`, {
+    maxZoom: 19,
+    attribution: '© OSM © CARTO',
+  });
+  const cartoLayer = useCarto ? cartoTiles(cartoStyle) : null;
+  // CARTO はズーム 12 以下だと都市名が英語になる。引いた地図は地名なしのタイルに日本語の地名を重ねる（placeLabels.js）
+  const cartoNoLabels = useCarto ? cartoTiles(IS_NIGHT ? 'dark_nolabels' : 'voyager_nolabels') : null;
   (cartoLayer ?? osmLayer()).addTo(map);
+  const syncPlaceLabels = (cartoLayer && typeof initPlaceLabels === 'function')
+    ? initPlaceLabels(map, { withLabels: cartoLayer, noLabels: cartoNoLabels }) : null;
 
   L.control.zoom({ position: 'topleft' }).addTo(map);
   const attributionCtl = L.control
@@ -333,13 +336,18 @@ function initMap() {
   // 夜間の地図が真っ暗なまま復帰しない。連続失敗したら OSM に切り替える。
   if (cartoLayer) {
     let tileErrors = 0;
-    cartoLayer.on('tileerror', () => {
-      if (++tileErrors < 5 || !map.hasLayer(cartoLayer)) return;
-      map.removeLayer(cartoLayer);
+    let fellBack = false;
+    const onTileError = () => {
+      if (++tileErrors < 5 || fellBack) return;
+      fellBack = true;
+      [cartoLayer, cartoNoLabels].forEach((l) => { if (l && map.hasLayer(l)) map.removeLayer(l); });
+      if (syncPlaceLabels) syncPlaceLabels(); // 日本語の地名の層も下げる（OSM の地名は日本語）
       osmLayer().addTo(map);
       attributionCtl.removeAttribution('© OSM © CARTO').addAttribution('© OSM');
       console.warn('[map] CARTO タイルの取得に失敗したため OSM にフォールバックしました');
-    });
+    };
+    cartoLayer.on('tileerror', onTileError);
+    if (cartoNoLabels) cartoNoLabels.on('tileerror', onTileError);
   }
 
   const visibleYoukai = youkaiData.filter((y) => !y.night_only || IS_NIGHT);
