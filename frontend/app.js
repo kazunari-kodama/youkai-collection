@@ -1027,6 +1027,52 @@ const SPAWN_REJECT_MESSAGES = {
 let computedSpawns = new Map(); // spawn_id -> { marker, data }
 const _spawnFetch = { at: 0, lat: null, lon: null, busy: false };
 
+// 足元にいきなり出さない: まだ地図に出していない人魂が、この距離（m）以内にあるときは出さずに待つ。
+// 封じられる距離（20m）に GPS の揺れの分（10m）を足している（出た直後に揺れで届いてしまわないように）。
+// 一度地図に出した人魂は覚えておき（再読み込みしても）、その後は近くても出す。
+const SPAWN_APPEAR_MIN_M = CAPTURE_RADIUS_M + 10;
+const SPAWN_SEEN_KEY = 'youkai_seen_spawns';
+const _withheldSpawns = new Map(); // spawn_id -> data（近すぎて出すのを待っている人魂）
+const _seenSpawns = (() => {
+  try {
+    const now = Date.now();
+    const o = JSON.parse(localStorage.getItem(SPAWN_SEEN_KEY) || '{}');
+    return new Map(Object.entries(o).filter(([, exp]) => exp > now));
+  } catch { return new Map(); }
+})(); // spawn_id -> 期限（ms）
+
+function _markSpawnSeen(spawn) {
+  _seenSpawns.set(spawn.spawn_id, Date.parse(spawn.expires_at) || Date.now() + 3600_000);
+  try {
+    const now = Date.now();
+    for (const [id, exp] of _seenSpawns) if (exp <= now) _seenSpawns.delete(id);
+    localStorage.setItem(SPAWN_SEEN_KEY, JSON.stringify(Object.fromEntries(_seenSpawns)));
+  } catch { /* 保存できなくても動く */ }
+}
+
+/** 人魂を地図に出す。まだ見せていない人魂が足元に近すぎるときは、離れるまで待たせる */
+function _showOrWithholdSpawn(spawn, here = null) {
+  const pos = here ?? state.playerPos
+    ?? (_spawnFetch.lat != null ? { lat: _spawnFetch.lat, lon: _spawnFetch.lon } : null);
+  if (!_seenSpawns.has(spawn.spawn_id) && pos
+      && distanceMeters(pos.lat, pos.lon, spawn.lat, spawn.lng) <= SPAWN_APPEAR_MIN_M) {
+    _withheldSpawns.set(spawn.spawn_id, spawn);
+    return;
+  }
+  _withheldSpawns.delete(spawn.spawn_id);
+  _markSpawnSeen(spawn);
+  _addComputedSpawnMarker(spawn);
+}
+
+/** 待たせている人魂のうち、十分に離れたものを地図に出す */
+function _releaseWithheldSpawns(lat, lon) {
+  const now = Date.now();
+  for (const [id, data] of [..._withheldSpawns]) {
+    if (Date.parse(data.expires_at) <= now) { _withheldSpawns.delete(id); continue; }
+    if (distanceMeters(lat, lon, data.lat, data.lng) > SPAWN_APPEAR_MIN_M) _showOrWithholdSpawn(data, { lat, lon });
+  }
+}
+
 function _maybeFetchSpawns(lat, lon) {
   if (_spawnFetch.busy) return;
   const moved = _spawnFetch.lat == null
@@ -1046,10 +1092,17 @@ async function fetchSpawns(lat, lon) {
       if (s.source !== 'computed' || s.captured) continue;
       if (Date.parse(s.expires_at) <= Date.now()) continue;
       keep.add(s.spawn_id);
-      if (!computedSpawns.has(s.spawn_id)) _addComputedSpawnMarker(s);
+      const cur = computedSpawns.get(s.spawn_id);
+      if (!cur) _showOrWithholdSpawn(s);
+      else if (cur.data.lat !== s.lat || cur.data.lng !== s.lng) {
+        // 道の形が後から取れたなどで置き場所が変わったときは、印を動かす
+        cur.data = s;
+        cur.marker.setLatLng([s.lat, s.lng]);
+      }
     }
     // 範囲外になった出現・捕獲済みになった出現は下げる
     for (const id of [...computedSpawns.keys()]) if (!keep.has(id)) _removeComputedSpawn(id);
+    for (const id of [..._withheldSpawns.keys()]) if (!keep.has(id)) _withheldSpawns.delete(id);
     if (state.playerPos) _checkComputedSpawnsInRange(state.playerPos.lat, state.playerPos.lon);
   } catch (e) {
     // 取得失敗は次の機会に再取得（60秒後 or 50m 移動後）
@@ -1071,7 +1124,8 @@ function _addComputedSpawnMarker(spawn) {
     iconAnchor: [13, 13],
   });
   const marker = L.marker([spawn.lat, spawn.lng], { icon, zIndexOffset: -100 }).addTo(map);
-  marker.on('click', () => handleSpawnTap(spawn));
+  // 置き場所が後から動くことがあるので、押したときの最新の値で判定する
+  marker.on('click', () => handleSpawnTap(computedSpawns.get(spawn.spawn_id)?.data ?? spawn));
   computedSpawns.set(spawn.spawn_id, { marker, data: spawn });
 }
 
@@ -1096,6 +1150,7 @@ function _pruneExpiredSpawns() {
 }
 
 function _checkComputedSpawnsInRange(lat, lon) {
+  _releaseWithheldSpawns(lat, lon);
   for (const { marker, data } of computedSpawns.values()) {
     const el = marker.getElement()?.querySelector('.hitodama-marker');
     if (!el) continue;

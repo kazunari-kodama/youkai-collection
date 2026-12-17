@@ -59,3 +59,33 @@ export const SPAWN_CONFIG = {
   /** SSM Parameter Store の秘密の値 */
   SECRET_PARAM: '/youkai/spawn-secret',
 } as const;
+
+/**
+ * 計算配置の人魂を通路（歩ける道）へ寄せる設定（lib/spawn/roads.ts / roadTiles.ts）。
+ *
+ * マスの中の乱数の点から、いちばん近い歩ける道の上の点へ動かす。
+ * 道の形は OpenStreetMap（Overpass API）から geohash 6桁（約1.2km×0.6km）の区画ごとに取り、
+ * DynamoDB（youkai-road-tiles）に TILE_TTL_DAYS のあいだ置いておく。
+ * 道が取れない・近くに道が無いときは、乱数の点のまま出す（山の中などでも人魂が消えないように）。
+ */
+export const ROAD_SNAP_CONFIG = {
+  /** 道の区画の粒度（geohash 桁数）。7桁のマスはその親の6桁の区画の道に寄せる */
+  TILE_PRECISION: 6,
+  /** この距離（m）より遠い道には寄せない（乱数の点のまま） */
+  MAX_SNAP_M: 60,
+  /** 大きな車道は、この距離（m）を足して比べる。歩道・路地・生活道路を優先するため */
+  MAJOR_ROAD_PENALTY_M: 25,
+  /** 区画を取るときに外側へ広げる幅（m）。区画の端のマスが隣の区画の道にも寄れるように */
+  TILE_MARGIN_M: 120,
+  /** 区画の道を DynamoDB に置いておく日数 */
+  TILE_TTL_DAYS: 30,
+  /** 区画データの上限（バイト）。DynamoDB の1行 400KB に収める */
+  TILE_MAX_BYTES: 350_000,
+  /** Overpass の待ち時間（ミリ秒）。/spawns の Lambda 時間内に収める */
+  OVERPASS_TIMEOUT_MS: 5000,
+  /** Overpass に失敗したら、この時間（ミリ秒）は同じ区画を取りに行かない（Lambda インスタンス内） */
+  FAILURE_BACKOFF_MS: 60_000,
+  OVERPASS_URL: 'https://overpass-api.de/api/interpreter',
+  /** Overpass の利用規約に従い、アプリ名を名乗る（個人情報は入れない） */
+  USER_AGENT: 'youkai-collection/1.0 (spawn road snapping)',
+} as const;

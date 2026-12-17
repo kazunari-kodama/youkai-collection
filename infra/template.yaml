@@ -55,6 +55,7 @@ Globals:
         NOROI_CURSES_TABLE:     !Ref NoroiCursesTable
         SHOUJUTSU_TABLE:        !Ref ShoujutsuTable
         SPAWN_CAPTURES_TABLE:   !Ref SpawnCapturesTable
+        ROAD_TILES_TABLE:       !Ref RoadTilesTable
         QUEST_PROGRESS_TABLE:   !Ref QuestProgressTable
         EVENT_PASSES_TABLE:     !Ref EventPassesTable
         EVENT_CODES_TABLE:      !Ref EventCodesTable
@@ -373,6 +374,22 @@ Resources:
           KeyType: HASH
         - AttributeName: spawn_id
           KeyType: RANGE
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+
+  # RoadTiles Table (計算配置の人魂を通路へ寄せるための道の形 — geohash 6桁の区画ごと。OSM から取り30日で消える)
+  RoadTilesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: youkai-road-tiles
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: tile
+          AttributeType: S
+      KeySchema:
+        - AttributeName: tile
+          KeyType: HASH
       TimeToLiveSpecification:
         AttributeName: ttl
         Enabled: true
@@ -941,6 +958,10 @@ Resources:
       Policies:
         - Statement:
             - Effect: Allow
+              Action: [dynamodb:BatchGetItem, dynamodb:PutItem]
+              Resource: !GetAtt RoadTilesTable.Arn  # 人魂を通路へ寄せる道の区画（lib/spawn/roadTiles.ts）
+        - Statement:
+            - Effect: Allow
               Action: [dynamodb:PutItem, dynamodb:UpdateItem]
               Resource: !GetAtt HakuTable.Arn  # 魄の付与（lib/haku.ts）
         - Statement:
@@ -1029,7 +1050,13 @@ Resources:
     Properties:
       CodeUri: ../backend/
       Handler: src/handlers/getSpawns.handler
+      # 初めての土地では道の形を OpenStreetMap（Overpass）から取るので長めに取る
+      Timeout: 15
       Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:BatchGetItem, dynamodb:PutItem]
+              Resource: !GetAtt RoadTilesTable.Arn  # 人魂を通路へ寄せる道の区画（lib/spawn/roadTiles.ts）
         - Statement:
             - Effect: Allow
               Action: [dynamodb:Scan, dynamodb:PutItem]

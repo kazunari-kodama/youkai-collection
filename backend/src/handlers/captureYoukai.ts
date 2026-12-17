@@ -9,6 +9,8 @@ import { getSpawnSecret } from '../lib/spawn/secret';
 import { getSpawnPool } from '../lib/spawn/pool';
 import { checkAndRecordMovement } from '../lib/spawn/movement';
 import { validateComputedCapture, REJECT_STATUS, type SpawnRejectCode } from '../lib/spawn/validate';
+import { parseSpawnId } from '../lib/spawn/engine';
+import { loadRoadTiles, makePlacer } from '../lib/spawn/roadTiles';
 import { SPAWN_CONFIG } from '../config/spawn';
 import type { YokaiDBItem } from '../types/youkai';
 import { YOURYOKU_RANKS, JUTSU_COST, rankBeatsYouryoku, NOROI_EFFECT_HOURS } from '../types/skill';
@@ -263,7 +265,11 @@ async function captureComputed(body: CaptureRequest): Promise<APIGatewayProxyRes
   }
 
   const nowMs = Date.now();
-  const [secret, pool] = await Promise.all([getSpawnSecret(), getSpawnPool(nowMs)]);
+  // /spawns と同じ道の区画で人魂を通路へ寄せ直す
+  const parsedId = parseSpawnId(body.spawn_id);
+  const [secret, pool, roads] = await Promise.all([
+    getSpawnSecret(), getSpawnPool(nowMs), parsedId ? loadRoadTiles([parsedId.geohash]) : new Map(),
+  ]);
 
   // 1〜5: 形式・slot の実在・時間枠・距離・位置精度
   const v = validateComputedCapture(
@@ -271,6 +277,7 @@ async function captureComputed(body: CaptureRequest): Promise<APIGatewayProxyRes
     { spawnId: body.spawn_id, lat: body.lat, lng: body.lng, accuracy: body.accuracy, yokaiId: body.youkaiId },
     pool.tableFor,
     nowMs / 1000,
+    makePlacer(roads),
   );
   if (!v.ok) return reject(v.code, v.distance != null ? { distance: Math.round(v.distance) } : {});
   const { spawn } = v;

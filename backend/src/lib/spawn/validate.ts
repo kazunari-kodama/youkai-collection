@@ -4,7 +4,7 @@
  */
 import { SPAWN_CONFIG } from '../../config/spawn';
 import { CAPTURE_RADIUS_M, distanceMeters } from '../distance';
-import { computeSlot, hourWindowOf, parseSpawnId, spawnCount, windowEndSec, type ComputedSpawn, type TableFor } from './engine';
+import { computeSlot, hourWindowOf, parseSpawnId, spawnCount, windowEndSec, type ComputedSpawn, type PlacePoint, type TableFor } from './engine';
 
 export type SpawnRejectCode =
   | 'INVALID_SPAWN'
@@ -43,6 +43,7 @@ export function validateComputedCapture(
   input: CaptureInput,
   tableFor: TableFor,
   nowSec: number,
+  place?: PlacePoint,
 ): ValidateResult {
   // 1. 形式
   const parsed = parseSpawnId(input.spawnId);
@@ -62,13 +63,17 @@ export function validateComputedCapture(
     return { ok: false, code: 'EXPIRED' };
   }
 
-  const spawn = computeSlot(secret, geohash, hourWindow, slot, tableFor);
+  const spawn = computeSlot(secret, geohash, hourWindow, slot, tableFor, place);
   if (!spawn || (input.yokaiId != null && input.yokaiId !== spawn.yokai_id)) {
     return { ok: false, code: 'INVALID_SPAWN' };
   }
 
-  // 4. 距離
-  const distance = distanceMeters(input.lat, input.lng, spawn.lat, spawn.lng);
+  // 4. 距離（通路へ寄せた点と、寄せる前の点の近いほう）
+  // 道の区画が /spawns の後に取れた・消えたなどで、地図に出た点と計算し直した点がずれても取り逃さないように
+  const distance = Math.min(
+    distanceMeters(input.lat, input.lng, spawn.lat, spawn.lng),
+    distanceMeters(input.lat, input.lng, spawn.rawLat, spawn.rawLng),
+  );
   if (distance > CAPTURE_RADIUS_M) return { ok: false, code: 'TOO_FAR', distance };
 
   // 5. 位置精度
