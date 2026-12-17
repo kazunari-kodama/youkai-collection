@@ -377,7 +377,7 @@ export const QUESTS: QuestDef[] = [
       haku: 300, // スタンプラリー達成（docs/haku.md §4-1）
       title: '雪呼びの客',
       item: { id: 'beni_suisen', name: '紅水仙', desc: '雪呼びの姫が手鏡に添えた一輪。冬のあいだ、しおれずに咲き続けるという。' },
-      perk: { title: '雪呼びの記念品', detail: '受付でこの券を見せると、記念の品と引き換えられます（1回限り・会期中）。', where: '松之山温泉 雪女まつり 受付' },
+      perk: { title: '雪呼びの記念品', detail: '松之山温泉のビジターセンターでこの券を見せると、雪女のノベルティと引き換えられます（1回限り・会期中）。', where: '松之山温泉 ビジターセンター' },
     },
     scenes: { accept: 'yuki_5_accept', report: 'yuki_5_report' },
   },

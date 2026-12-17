@@ -468,7 +468,7 @@ const SCENES = {
       { who: 'ban', side: 'hime', name: BAN, text: '……さあてね。何のことやら。' },
       { who: 'ban', side: 'hime', fx: 'shadow', text: '手鏡に映った番の影が、一瞬だけ、赤く大きく揺らいだ気がした。' },
       { who: 'ban', name: BAN, text: 'おつかれさん。姫が還った湯の街は、きっといい冬になる。' },
-      { who: 'ban', name: BAN, text: '図鑑のスタンプ帳を、受付で見せておやり。湯の街の人たちが、待ってるよ。' },
+      { who: 'ban', name: BAN, text: '図鑑のスタンプ帳を、ビジターセンターで見せておやり。湯の街の人たちが、待ってるよ。' },
     ],
   },
 };

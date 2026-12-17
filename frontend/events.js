@@ -174,7 +174,7 @@ function _renderEvent(ev) {
   if (ev.owned) {
     const p = ev.progress;
     const line = p.complete
-      ? '雪呼びの姫が還った。受付でスタンプ帳を見せよう'
+      ? '雪呼びの姫が還った。ビジターセンターでスタンプ帳を見せよう'
       : `眷属 ${p.collected} / ${p.total}` + (p.finale_unlocked ? '　姫を呼べる' : '');
     body.appendChild(_h('div', 'event-progress', line));
     const go = _h('button', 'btn-primary', ev.playable ? '物 語 を 進 め る' : '依 頼 帳 を 見 る');
