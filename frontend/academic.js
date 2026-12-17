@@ -414,7 +414,10 @@ async function doCheckout() {
     if (res.status === 403) {
       const err = await res.json().catch(() => ({}));
       if (err.error === 'SALES_CLOSED') {
-        showUpgradeError('ベータ期間中は、プレミアムの販売を休止しています。');
+        const at = err.opens_at ? new Date(err.opens_at) : null;
+        showUpgradeError(at && at > new Date()
+          ? `プレミアムは ${at.getMonth() + 1}月${at.getDate()}日（正式リリース）から購入できます。`
+          : 'ベータ期間中は、プレミアムの販売を休止しています。');
         reset();
         return;
       }

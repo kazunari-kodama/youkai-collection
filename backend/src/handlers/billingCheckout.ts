@@ -16,10 +16,23 @@ const CANCEL_URL = process.env.CHECKOUT_CANCEL_URL!;
  * ログインユーザーの Cognito Username を client_reference_id/metadata に載せ、
  * ¥1500 買い切りの Stripe Checkout Session を発行して URL を返す。
  */
+/**
+ * プレミアムを売っているか（KDM-198）。オープンベータ中は止め、正式リリース（PREMIUM_SALES_FROM）から自動で売り出す。
+ * PREMIUM_SALES_OPEN='true' なら日時に関わらず売る（前倒し・やり直し用）。
+ */
+export function premiumSalesOpen(nowMs = Date.now()): boolean {
+  if (process.env.PREMIUM_SALES_OPEN === 'true') return true;
+  const from = Date.parse(process.env.PREMIUM_SALES_FROM ?? '');
+  return Number.isFinite(from) && nowMs >= from;
+}
+
 export const handler: APIGatewayProxyHandler = async (event) => {
-  // オープンベータ中はプレミアムを売らない（template.yaml の PREMIUM_SALES_OPEN）
-  if (process.env.PREMIUM_SALES_OPEN !== 'true') {
-    return { statusCode: 403, headers: HEADERS, body: JSON.stringify({ error: 'SALES_CLOSED' }) };
+  // オープンベータ中はプレミアムを売らない（template.yaml の PREMIUM_SALES_OPEN / PREMIUM_SALES_FROM）
+  if (!premiumSalesOpen()) {
+    const opensAt = Date.parse(process.env.PREMIUM_SALES_FROM ?? '');
+    return { statusCode: 403, headers: HEADERS, body: JSON.stringify({
+      error: 'SALES_CLOSED', ...(Number.isFinite(opensAt) ? { opens_at: new Date(opensAt).toISOString() } : {}),
+    }) };
   }
 
   const claims = event.requestContext.authorizer?.claims;

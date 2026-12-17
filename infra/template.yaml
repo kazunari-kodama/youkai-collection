@@ -2734,9 +2734,10 @@ Resources:
       Environment:
         Variables:
           STRIPE_SECRET_PARAM: /youkai-collection/stripe/secret-key
-          # プレミアムの販売を受け付けるか。オープンベータ中は止めておく（画面に購入ボタンは無いが、API を直接呼べてしまうため）。
-          # 再開するときは 'true' にしてデプロイする（KDM-198）
+          # プレミアムの販売。オープンベータ中は止め、正式リリース（2027-01-15 0時 JST）から自動で売り出す（KDM-198）。
+          # 前倒しするときは PREMIUM_SALES_OPEN を 'true' にしてデプロイする
           PREMIUM_SALES_OPEN: 'false'
+          PREMIUM_SALES_FROM: '2027-01-15T00:00:00+09:00'
           CHECKOUT_SUCCESS_URL: 'https://www.youkai-collection.jp/academic.html?checkout=success'
           CHECKOUT_CANCEL_URL:  'https://www.youkai-collection.jp/academic.html?checkout=cancel'
       Policies:
