@@ -117,7 +117,7 @@
     out.append(table(['種類', '配布先', '発行', '使われた', '上限'], d.codes.map((c) => [
       { sale: '販売コード', shared: '共用コード', purchase: '復元コード' }[c.kind] || c.kind, c.label, fmt(c.issued), fmt(c.used), c.max_uses ? fmt(c.max_uses) : '—',
     ]), [2, 3, 4]));
-    out.append(h('div', 'note', '販売コードの「使われた」は、精算（國學院大學のチケット等）の根拠になります。共用コードの「使われた」は解放した端末の数です。'));
+    out.append(h('div', 'note', '販売コードの「使われた」は、精算（提携先が販売するチケット等）の根拠になります。共用コードの「使われた」は解放した端末の数です。'));
   }
 
   $('go').addEventListener('click', load);
