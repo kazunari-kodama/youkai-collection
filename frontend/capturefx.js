@@ -100,14 +100,18 @@ function showCaptureReveal(detail, isSupernatural, opts = {}) {
     // 一言は一文字ずつ出す
     const line = captureLine(detail, kind);
     const lineEl = el.querySelector('.cr-line');
+    // 何文字出すかは経過時間で決める（端末が一瞬詰まっても遅れを持ち越さない）
     let i = 0;
     let typer = null;
     const startTyping = setTimeout(() => {
-      typer = setInterval(() => {
-        i++;
-        lineEl.textContent = line.slice(0, i);
-        if (i >= line.length) { clearInterval(typer); typer = null; el.classList.add('cr-done'); }
-      }, 55);
+      const t0 = performance.now();
+      const step = () => {
+        const n = Math.min(line.length, Math.floor((performance.now() - t0) / 55) + 1);
+        if (n !== i) { i = n; lineEl.textContent = line.slice(0, i); }
+        if (i >= line.length) { typer = null; el.classList.add('cr-done'); return; }
+        typer = setTimeout(step, 55);
+      };
+      step();
     }, 1100);
 
     let closable = false;
@@ -117,7 +121,7 @@ function showCaptureReveal(detail, isSupernatural, opts = {}) {
       // 文字送りの途中なら、まず全文を出す
       if (typer || i < line.length) {
         clearTimeout(startTyping);
-        if (typer) clearInterval(typer);
+        if (typer) clearTimeout(typer);
         typer = null; i = line.length; lineEl.textContent = line; el.classList.add('cr-done');
         return;
       }

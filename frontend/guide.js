@@ -84,25 +84,28 @@ function _fcHide() {
   _fcClearMap();
   _fc.targetId = null;
   _fc.key = '';
-  if (_fc.el) _fc.el.hidden = true;
+  if (_fc.el) _fcSet(_fc.el, 'hidden', true);
 }
+
+/** 値が変わったときだけ書き込む（1.5 秒ごとの更新で、同じ内容を書き直して描画をやり直さない） */
+function _fcSet(node, prop, val) { if (node[prop] !== val) node[prop] = val; }
 
 function _fcShow(key, { head, sub = '', btn = '', bearing = null }) {
   const el = _fcEnsureEl();
   if (!el) return;
   _fc.key = key;
-  el.hidden = false;
-  el.dataset.kind = key;
-  el.querySelector('.fc-head').textContent = head;
+  _fcSet(el, 'hidden', false);
+  if (el.dataset.kind !== key) el.dataset.kind = key;
+  _fcSet(el.querySelector('.fc-head'), 'textContent', head);
   const subEl = el.querySelector('.fc-sub');
-  subEl.textContent = sub;
-  subEl.hidden = !sub;
+  _fcSet(subEl, 'textContent', sub);
+  _fcSet(subEl, 'hidden', !sub);
   const b = el.querySelector('.fc-btn');
-  b.textContent = btn;
-  b.hidden = !btn;
+  _fcSet(b, 'textContent', btn);
+  _fcSet(b, 'hidden', !btn);
   const arrow = el.querySelector('.fc-arrow');
-  arrow.hidden = bearing == null;
-  if (bearing != null) arrow.style.transform = `rotate(${bearing}deg)`;
+  _fcSet(arrow, 'hidden', bearing == null);
+  if (bearing != null) _fcSet(arrow.style, 'transform', `rotate(${Math.round(bearing)}deg)`);
 }
 
 /** 目標の人魂と現在地が両方入るように地図を寄せる */
@@ -221,4 +224,5 @@ function fcGuideStart() {
   fcGuideUpdate();
 }
 
-setInterval(fcGuideUpdate, 1500);
+// 画面が裏に回っている（別のアプリ・タブ）間は更新しない
+setInterval(() => { if (!document.hidden) fcGuideUpdate(); }, 1500);

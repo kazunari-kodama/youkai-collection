@@ -476,7 +476,7 @@ const SCENES = {
 /* ------------------------------------------------------------
  * 場面の再生
  * ------------------------------------------------------------ */
-const _scene = { el: null, queue: [], idx: 0, typing: null, onEnd: null, waitingChoice: false };
+const _scene = { el: null, queue: [], idx: 0, typing: null, onEnd: null, waitingChoice: false, starting: false };
 
 function _storyEnsureDom() {
   if (_scene.el) return _scene.el;
@@ -516,6 +516,53 @@ function _storyMarkSeen(id) {
   try { const s = _storySeen(); s.add(id); localStorage.setItem(STORY_SEEN_KEY, JSON.stringify([...s])); } catch {}
 }
 
+/* ---- 画像の先読み ----
+ * 背景・立ち絵は 1 枚 100〜300KB の画像。行が切り替わってから読み込み・展開を始めると、
+ * スマホではその間セリフ送りごと止まって見える。場面に入る前に、使う画像を全部読み込んで展開しておく */
+const _storyImgs = new Map();   // url -> Promise（展開済みの Image を持っておく）
+
+function _storyPreload(url) {
+  if (!url) return Promise.resolve();
+  if (_storyImgs.has(url)) return _storyImgs.get(url);
+  const img = new Image();
+  img.decoding = 'async';
+  img.src = url;
+  const p = (img.decode ? img.decode() : new Promise((r, j) => { img.onload = r; img.onerror = j; }))
+    .then(() => img, () => { _storyImgs.delete(url); return null; });
+  _storyImgs.set(url, p);
+  return p;
+}
+
+/** 場面で使う背景・立ち絵の URL（選択肢の返答の行も含む） */
+function _storySceneUrls(sc) {
+  const urls = new Set();
+  const visit = (lines) => {
+    for (const l of lines || []) {
+      if (l.bg) urls.add(STORY_ASSETS.bg[l.bg]);
+      for (const k of [l.who, l.side]) if (k && STORY_ASSETS.sprite[k]) urls.add(STORY_ASSETS.sprite[k]);
+      for (const ch of l.choices || []) visit(ch.reply);
+    }
+  };
+  visit(sc.lines);
+  return [...urls].filter(Boolean);
+}
+
+/** 場面の画像を先に読んでおく（受注・報告の前など、再生しそうな場面で呼んでよい） */
+function preloadScene(id) {
+  const sc = SCENES[id];
+  return sc ? Promise.all(_storySceneUrls(sc).map(_storyPreload)) : Promise.resolve();
+}
+
+/** 地図が出て落ち着いたころに、いちばんよく使う店の背景と店主の立ち絵を読んでおく */
+function _storyWarmUp() {
+  const go = () => { _storyPreload(STORY_ASSETS.bg.interior); _storyPreload(STORY_ASSETS.sprite.ban); };
+  if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 8000 });
+  else setTimeout(go, 4000);
+}
+window.addEventListener('load', () => setTimeout(_storyWarmUp, 3000));
+
+const STORY_FIRST_LINE_WAIT_MS = 600;   // 最初の行の画像を待つ上限（電波が悪くても場面は始める）
+
 /** 場面を再生する。終わったら onEnd を呼ぶ */
 function playScene(id, onEnd) {
   const sc = SCENES[id];
@@ -526,12 +573,29 @@ function playScene(id, onEnd) {
   _scene.onEnd = onEnd || null;
   _scene.id = id;
   _scene.ctx = _storyCtx();
+  const token = (_scene.token = (_scene.token || 0) + 1);
   const title = el.querySelector('#story-title');
   title.textContent = sc.title || '';
   title.classList.toggle('show', !!sc.title);
   el.querySelectorAll('.story-sprite').forEach((img) => img.classList.remove('show', 'appear'));
+  el.querySelector('#story-text').textContent = '';
+  el.querySelector('#story-name').style.visibility = 'hidden';
+  el.querySelector('#story-choices').innerHTML = '';
+  el.querySelector('#story-next').style.visibility = 'hidden';
   el.classList.add('show');
-  _storyShowLine();
+  _scene.starting = true;   // 最初の行が出るまでのタップは受けない（1 行目を飛ばさない）
+
+  // 場面の画像を全部読み始め、最初の行の画像がそろうまで（最大 0.6 秒）待ってから始める
+  const all = preloadScene(id);
+  const first = sc.lines[0] || {};
+  const firstUrls = [first.bg && STORY_ASSETS.bg[first.bg], ...[first.who, first.side].map((k) => k && STORY_ASSETS.sprite[k])].filter(Boolean);
+  const firstReady = Promise.all(firstUrls.map(_storyPreload));
+  Promise.race([firstReady, new Promise((r) => setTimeout(r, STORY_FIRST_LINE_WAIT_MS))]).then(() => {
+    if (_scene.token !== token || !el.classList.contains('show')) return;   // 待っている間に閉じた・次の場面が始まった
+    _scene.starting = false;
+    _storyShowLine();
+  });
+  return all;
 }
 
 function _storyShowLine() {
@@ -611,23 +675,32 @@ function _storyStage(line) {
   });
 }
 
+const STORY_CHAR_MS = 38;   // 1 文字あたりの時間
+
+/** 文字送り。何文字出すかは経過時間で決めるので、端末が一瞬詰まっても遅れを持ち越さず、すぐ追いつく */
 function _storyType(text, done) {
   const t = _scene.el.querySelector('#story-text');
-  clearInterval(_scene.typing?.timer);
-  let i = 0;
+  clearTimeout(_scene.typing?.timer);
   t.textContent = '';
-  const timer = setInterval(() => {
-    i++;
-    t.textContent = text.slice(0, i);
-    if (i >= text.length) { clearInterval(timer); _scene.typing = null; done(); }
-  }, 38);
-  _scene.typing = { timer, text, done };
+  const start = performance.now();
+  let shown = 0;
+  const typing = { timer: null, text, done };
+  _scene.typing = typing;
+  const step = () => {
+    if (_scene.typing !== typing) return;
+    const n = Math.min(text.length, Math.floor((performance.now() - start) / STORY_CHAR_MS) + 1);
+    if (n !== shown) { shown = n; t.textContent = text.slice(0, n); }
+    if (n >= text.length) { _scene.typing = null; done(); return; }
+    typing.timer = setTimeout(step, STORY_CHAR_MS);
+  };
+  step();
 }
 
 function _storyAdvance() {
+  if (_scene.starting) return;
   if (_scene.typing) {
     // 文字送りの途中なら、全文を出す
-    clearInterval(_scene.typing.timer);
+    clearTimeout(_scene.typing.timer);
     const { text, done } = _scene.typing;
     _scene.typing = null;
     _scene.el.querySelector('#story-text').textContent = text;
@@ -640,7 +713,9 @@ function _storyAdvance() {
 }
 
 function _storyEnd() {
-  clearInterval(_scene.typing?.timer);
+  clearTimeout(_scene.typing?.timer);
+  _scene.token = (_scene.token || 0) + 1;   // 最初の行を待っている途中で閉じたら、始めない
+  _scene.starting = false;
   _scene.typing = null;
   if (_scene.id) _storyMarkSeen(_scene.id);
   _scene.el?.classList.remove('show', 'bell');
@@ -669,7 +744,7 @@ function _shopEnsureDom() {
   el.id = 'shop-overlay';
   el.innerHTML = `
     <div class="shop-bg"></div>
-    <img class="shop-sprite" src="${STORY_ASSETS.sprite.ban}" alt="朱野 番">
+    <div class="shop-sprite-wrap"><img class="shop-sprite" src="${STORY_ASSETS.sprite.ban}" alt="朱野 番"></div>
     <div class="shop-bubble" id="shop-bubble"></div>
     <button class="shop-close" type="button" aria-label="店を出る">×</button>
     <div class="shop-ledger">
@@ -753,6 +828,7 @@ function _shopRender() {
   if (_shop.tab === 'goods') { if (typeof shopGoodsRender === 'function') shopGoodsRender(list); return; }
   if (_shop.tab === 'errands') { if (typeof errandsRender === 'function') errandsRender(list); return; }
   if (d.daily) _shopRenderDaily(list, d.daily);
+  _shopPreloadScenes(d.quests);
   const sorted = [...d.quests].sort((a, b) => (QUEST_STATE_ORDER[a.state] - QUEST_STATE_ORDER[b.state]) || (a.grade - b.grade));
   let lastState = null;
   for (const q of sorted) {
@@ -764,6 +840,14 @@ function _shopRender() {
       lastState = q.state;
     }
     list.appendChild(_shopCard(q));
+  }
+}
+
+/** 受けられる・報告できる依頼の場面の画像を、押される前に読んでおく（押した直後にセリフが詰まらない） */
+function _shopPreloadScenes(quests) {
+  for (const q of quests || []) {
+    if (q.state === 'available' && q.scenes?.accept) preloadScene(q.scenes.accept);
+    if (q.state === 'ready' && q.scenes?.report) preloadScene(q.scenes.report);
   }
 }
 
