@@ -283,6 +283,7 @@ async function _evRedeem(raw, btn) {
     if (_ev.el?.classList.contains('show')) _evError(msg); else showToast(msg, 4000);
     return;
   }
+  track('event_unlock', { event_id: res.data.event_id, transferred: !!res.data.transferred });
   await eventsFetch();
   showToast(res.data.transferred ? '解放をこの端末に移した（集めた妖怪は前の端末に残る）' : '催しを解放した', 3500);
   closeEventModal();
@@ -300,6 +301,7 @@ async function eventsStart(id, { quiet = false } = {}) {
     try {
       const data = await apiGet(`/rally?key=${encodeURIComponent(ev.rally_key)}&deviceId=${encodeURIComponent(DEVICE_ID)}`);
       await activateRallyMode(ev.rally_key, data);
+      if (!quiet) track('rally_start', { rally_key: ev.rally_key, event_id: ev.id, total: data.yokai.length });
     } catch (e) {
       if (!quiet) showToast('スタンプラリーを始められなかった');
     }

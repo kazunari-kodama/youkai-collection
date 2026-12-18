@@ -499,7 +499,7 @@ function _storyEnsureDom() {
   el.querySelector('#story-box').addEventListener('click', _storyAdvance);
   el.querySelector('#story-sprites').addEventListener('click', _storyAdvance);
   el.querySelector('#story-bg').addEventListener('click', _storyAdvance);
-  el.querySelector('#story-skip').addEventListener('click', (e) => { e.stopPropagation(); _storyEnd(); });
+  el.querySelector('#story-skip').addEventListener('click', (e) => { e.stopPropagation(); _scene.skipped = true; _storyEnd(); });
   _scene.el = el;
   return el;
 }
@@ -572,7 +572,9 @@ function playScene(id, onEnd) {
   _scene.idx = 0;
   _scene.onEnd = onEnd || null;
   _scene.id = id;
+  _scene.skipped = false;
   _scene.ctx = _storyCtx();
+  track('story_start', { scene: id });
   const token = (_scene.token = (_scene.token || 0) + 1);
   const title = el.querySelector('#story-title');
   title.textContent = sc.title || '';
@@ -717,7 +719,10 @@ function _storyEnd() {
   _scene.token = (_scene.token || 0) + 1;   // 最初の行を待っている途中で閉じたら、始めない
   _scene.starting = false;
   _scene.typing = null;
-  if (_scene.id) _storyMarkSeen(_scene.id);
+  if (_scene.id) {
+    _storyMarkSeen(_scene.id);
+    track('story_end', { scene: _scene.id, skipped: !!_scene.skipped, line: Math.min(_scene.idx, _scene.queue.length), lines: _scene.queue.length });
+  }
   _scene.el?.classList.remove('show', 'bell');
   const cb = _scene.onEnd;
   _scene.onEnd = null;
@@ -1034,6 +1039,7 @@ async function _shopAccept(q) {
     await _shopFetch(); _shopRender();
     return;
   }
+  track('quest_accept', { quest_id: q.id, quest_kind: q.kind || '' });
   await _shopFetch();
   const after = () => {
     _shopRender();
@@ -1055,6 +1061,7 @@ async function _shopReport(q) {
     return;
   }
   const r = res.data;
+  track('quest_report', { quest_id: q.id, quest_kind: q.kind || '' });
   await _shopFetch();
   const after = () => {
     _shopRender();

@@ -784,6 +784,7 @@ async function triggerUnseal(youkaiId, spawn = null) {
   talisman.classList.remove('breaking', 'sealing');
   nameEl.classList.remove('appear');
   document.getElementById('unseal-modal').classList.add('show');
+  track('unseal_open', { youkai_id: youkaiId, youkai_name: detail.name, kind: spawn ? 'spawn' : detail.rally_key ? 'rally' : state.pendingQrCode ? 'qr' : 'fixed' });
 }
 
 // ---- 封印・契約の試し間隔（docs/shop.md §6-1 急ぎ札） ----------------------
@@ -905,6 +906,7 @@ async function confirmCapture() {
   ]);
 
   if (!result.ok) {
+    track('seal_fail', { youkai_id: detail.id, reason: String(result.data?.code || result.data?.error || result.status).slice(0, 40) });
     btn.disabled = false;
     btn.textContent = isSupernatural ? '共 存 の 契 り を 結 ぶ' : '図 鑑 に 封 じ る';
     // 失敗時は札を破れ状態に戻して再挑戦できるようにする
@@ -956,6 +958,7 @@ async function confirmCapture() {
   if (spawn) {
     _removeComputedSpawn(spawn.spawn_id);
     if (resData.already_in_zukan) {
+      track('capture_repeat', { youkai_id: detail.id, youkai_name: detail.name });
       closeUnseal();
       const gNote = typeof gogyoBonusNote === 'function' ? gogyoBonusNote(resData) : '';
       showToast(`${gNote}「${detail.name}」と再び相見え、修練を積んだ（経験 +${resData.exp_gained ?? 0}）`);
@@ -966,6 +969,7 @@ async function confirmCapture() {
   const inProgress = resData.sealed === false;
 
   if (inProgress) {
+    track('seal_progress', { youkai_id: detail.id, progress: resData.progress, required: resData.required });
     // 封印途中 — 進捗を更新してマーカーゲージを再描画
     sealProgress.set(detail.id, { progress: resData.progress, required: resData.required, nextTryAt: resData.next_try_at });
     capturedIds.set(detail.id, 'in_progress');
@@ -997,6 +1001,15 @@ async function confirmCapture() {
 
   closeUnseal();
   state.pendingUnseal = null;
+
+  if (isRally) {
+    track('rally_stamp', { rally_key: rallyState.key, youkai_id: detail.id, count: rallyState.capturedIds.size, total: rallyState.yokai.length });
+    if (!rallyState.finalePending && rallyState.capturedIds.size === rallyState.yokai.length) track('rally_complete', { rally_key: rallyState.key, total: rallyState.yokai.length });
+  } else {
+    const zukanCount = [...capturedIds.values()].filter((v) => v === 'seal' || v === 'bond' || v === 'release').length;
+    track('capture', { youkai_id: detail.id, youkai_name: detail.name, mode: isSupernatural ? 'bond' : 'seal', kind: spawn ? 'spawn' : 'fixed', rank: resData.rank_name || '', zukan_count: zukanCount });
+    if (zukanCount === 1) track('first_capture', { youkai_id: detail.id, youkai_name: detail.name });
+  }
 
   // 成った妖怪が現れて一言しゃべる。閉じてから、ラリーの完集・依頼の進み・憑依を知らせる
   const rankLabel = resData.rank_name ? `【${resData.rank_name}】` : '';
@@ -1740,6 +1753,7 @@ function confirmRole(role) {
   localStorage.setItem(ROLE_KEY,    role);
   localStorage.setItem(FACTION_KEY, faction);
   _syncJobToBackend(role, faction);
+  track('select_job', { job: role, faction });
   document.getElementById('role-quiz-modal').classList.remove('show');
   updateFactionHUD();
   _initSkillUI();
@@ -1858,6 +1872,7 @@ function chooseFaction(f) {
   localStorage.setItem(FACTION_KEY, f);
   document.getElementById('faction-modal').classList.remove('show');
   updateFactionHUD();
+  track('select_faction', { faction: f });
   showToast(f === 'supernatural' ? '招き手として縫い目を開く道を歩む' : '祓い手として封印の道を歩む');
 }
 
@@ -2032,6 +2047,7 @@ async function submitRallyKey() {
     const data = await apiGet(`/rally?key=${encodeURIComponent(key)}&deviceId=${encodeURIComponent(DEVICE_ID)}`);
     await activateRallyMode(key, data);
     closeRallyEntry();
+    track('rally_start', { rally_key: key, total: data.yokai.length });
     showToast(`スタンプラリー開始！${data.yokai.length}体を集めよう`);
   } catch (e) {
     document.getElementById('rally-entry-error').textContent =
@@ -2133,6 +2149,7 @@ async function closeRallyCollectionAndDetail(id) {
 }
 
 function exitRallyMode() {
+  if (rallyState.active) track('rally_exit', { rally_key: rallyState.key, count: rallyState.capturedIds.size, total: rallyState.yokai.length });
   Object.values(rallyMarkers).forEach(({ marker }) => map.removeLayer(marker));
   rallyMarkers = {};
   rallyState.active = false;
@@ -2237,6 +2254,7 @@ function _scanQrFrame() {
       if (code.data === _qrTargetId) {
         const targetId = _qrTargetId;
         state.pendingQrCode = code.data;
+        track('qr_scan', { youkai_id: targetId });
         closeQrScanner();
         triggerUnseal(targetId);
         return;

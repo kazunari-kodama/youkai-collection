@@ -282,6 +282,7 @@ async function _mgAttack(pref) {
       NOT_ENOUGH_JUTSU: `術力が足りない（${d.current ?? 0}）`,
       DEFEATED: 'ひと足先に、誰かが退治した',
     }[d.error] || '一撃が届かなかった';
+    track('magaku_attack', { pref, result: String(d.error || r.status).slice(0, 40) });
     showToast(msg, 3000);
     if (d.magaku) _mgReplace(d.magaku);
     if (d.error === 'DAILY_LIMIT') _mg.hitsToday = _mg.rules.daily_hits;
@@ -292,6 +293,7 @@ async function _mgAttack(pref) {
     _jutsu.current = d.jutsu.current; _jutsu.max = d.jutsu.max;
     if (typeof _renderJutsuHUD === 'function') _renderJutsuHUD();
   }
+  track('magaku_attack', { pref, result: d.defeated ? 'defeated' : 'hit', damage: d.damage });
   _mg.hitsToday = d.hits_today ?? _mg.hitsToday + 1;
   _mgReplace(d.magaku);
   _mgRenderModal();
