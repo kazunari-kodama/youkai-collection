@@ -130,8 +130,12 @@ export interface ComputedSpawn {
   hourWindow: number;
   slot: number;
   yokai_id: string;
+  /** 人魂の座標（通路へ寄せた後） */
   lat: number;
   lng: number;
+  /** 通路へ寄せる前の乱数の点 */
+  rawLat: number;
+  rawLng: number;
   /** 時間枠の終了時刻（unix 秒） */
   expiresAtSec: number;
 }
@@ -139,21 +143,30 @@ export interface ComputedSpawn {
 /** 抽選表の引き方。マスの都道府県ごとに表を作ってキャッシュするのは呼び出し側の仕事 */
 export type TableFor = (geohash: string, hourWindow: number) => WeightedEntry[];
 
+/**
+ * 乱数の点を最終的な置き場所へ動かす関数（通路へ寄せる: lib/spawn/roadTiles.ts の makePlacer）。
+ * 同じ入力なら同じ点を返すこと（/spawns と POST /capture で一致させるため）。
+ */
+export type PlacePoint = (p: { lat: number; lng: number }, geohash: string) => { lat: number; lng: number };
+const asIs: PlacePoint = (p) => p;
+
 export function computeSlot(
   secret: string,
   geohash: string,
   hourWindow: number,
   slot: number,
   tableFor: TableFor,
+  place: PlacePoint = asIs,
 ): ComputedSpawn | null {
   const spawnId = `${geohash}:${hourWindow}:${slot}`;
   const seed = hmac(secret, spawnId);
   const yokaiId = weightedPick(tableFor(geohash, hourWindow), seed);
   if (!yokaiId) return null;
-  const { lat, lng } = pointInCell(geohash, seed);
+  const raw = pointInCell(geohash, seed);
+  const { lat, lng } = place(raw, geohash);
   return {
     spawn_id: spawnId, geohash, hourWindow, slot,
-    yokai_id: yokaiId, lat, lng,
+    yokai_id: yokaiId, lat, lng, rawLat: raw.lat, rawLng: raw.lng,
     expiresAtSec: windowEndSec(hourWindow),
   };
 }
@@ -163,11 +176,12 @@ export function computeCell(
   geohash: string,
   hourWindow: number,
   tableFor: TableFor,
+  place: PlacePoint = asIs,
 ): ComputedSpawn[] {
   const out: ComputedSpawn[] = [];
   const count = spawnCount(secret, geohash, hourWindow);
   for (let slot = 0; slot < count; slot++) {
-    const s = computeSlot(secret, geohash, hourWindow, slot, tableFor);
+    const s = computeSlot(secret, geohash, hourWindow, slot, tableFor, place);
     if (s) out.push(s);
   }
   return out;

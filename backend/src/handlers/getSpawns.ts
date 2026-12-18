@@ -6,6 +6,7 @@ import { cellsAround, computeCell, hourWindowOf } from '../lib/spawn/engine';
 import { getSpawnPool } from '../lib/spawn/pool';
 import { getSpawnSecret } from '../lib/spawn/secret';
 import { checkAndRecordMovement } from '../lib/spawn/movement';
+import { loadRoadTiles, makePlacer } from '../lib/spawn/roadTiles';
 import { isValidDeviceId } from '../lib/deviceId';
 import { recordMagakuZone } from '../lib/magaku';
 import { guarded } from '../lib/ownerGuard';
@@ -31,11 +32,13 @@ const _handler: APIGatewayProxyHandler = async (event) => {
   const deviceId = isValidDeviceId(q.deviceId) ? q.deviceId : null;
 
   const nowMs = Date.now();
-  const [secret, pool] = await Promise.all([getSpawnSecret(), getSpawnPool(nowMs)]);
   const hourWindow = hourWindowOf(nowMs / 1000);
   const cells = cellsAround(lat, lng);
+  // 人魂を通路へ寄せるための道の区画（取れなければ乱数の点のまま出す）
+  const [secret, pool, roads] = await Promise.all([getSpawnSecret(), getSpawnPool(nowMs), loadRoadTiles(cells)]);
+  const place = makePlacer(roads);
 
-  const computed = cells.flatMap((gh) => computeCell(secret, gh, hourWindow, pool.tableFor));
+  const computed = cells.flatMap((gh) => computeCell(secret, gh, hourWindow, pool.tableFor, place));
 
   // 固定配置は9マスを囲む矩形の中のもの
   let minLat = 90, minLng = 180, maxLat = -90, maxLng = -180;
