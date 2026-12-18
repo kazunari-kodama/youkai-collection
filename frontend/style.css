@@ -2656,10 +2656,20 @@ html, body {
 }
 
 /* ---- スタンプラリーの会場へ飛ぶ ---- */
-#btn-rally-area { bottom: 136px; right: 12px; padding: 8px 10px; display: flex; flex-direction: column; align-items: center; gap: 1px; border-color: var(--vermilion); }
-#btn-rally-area .icon { font-size: 18px; line-height: 1; }
-#btn-rally-area .float-label { font-size: 10px; letter-spacing: 0.1em; }
-@media (max-width: 600px) { #btn-rally-area { bottom: 124px; right: 10px; } }
+/* スタンプ帳のいちばん上に置く。どの催しの会場かを書いておく */
+.rally-venue-btn {
+  display: flex; align-items: center; gap: 10px; width: 100%; margin: 4px 0 12px; padding: 10px 12px;
+  font-family: 'Shippori Mincho B1', serif; text-align: left; cursor: pointer;
+  color: var(--paper); background: linear-gradient(180deg, var(--vermilion), var(--vermilion-deep, #8a1f1a));
+  border: 1px solid rgba(255,220,180,0.35); border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+}
+.rally-venue-btn:active { filter: brightness(1.15); }
+.rv-icon { flex: none; font-size: 22px; line-height: 1; }
+.rv-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rv-place { font-size: 11px; opacity: 0.85; letter-spacing: 0.05em; }
+.rv-place:empty { display: none; }
+.rv-title { font-size: 14px; font-weight: 700; letter-spacing: 0.04em; line-height: 1.35; }
+.rv-go { flex: none; font-size: 22px; line-height: 1; opacity: 0.85; }
 .rally-map-hint { text-align: center; font-size: 11.5px; color: var(--ink-soft, #8a7a66); margin: -4px 0 10px; }
 .collection-card.locked.tappable { cursor: pointer; opacity: 0.85; }
 .collection-card.locked.tappable:active { filter: brightness(1.2); }
@@ -3653,3 +3663,30 @@ body.ov-full > :is(#map, .hud-top, .side-menu, .faction-gauge, .jutsu-orb, .floa
 }
 /* 物語が妖怪屋の上で流れている間は、下の妖怪屋も描かない */
 body.ov-story > .shop-overlay.show { visibility: hidden; }
+
+/* ============================================================
+ * 上の帯：スマホ幅でタイトルと妖怪数が折り返さないように
+ * ============================================================ */
+.title, .stats { white-space: nowrap; }
+.title { flex: 0 1 auto; min-width: 0; }
+.stats { flex: none; }
+.title-actions { flex: none; }
+@media (max-width: 480px) {
+  .title-bar { gap: 8px; }
+  .title { font-size: 15px; letter-spacing: 0.02em; }
+  .title .accent { margin-right: 1px; }
+  .beta-mark { margin-left: 3px; padding: 0 3px; font-size: 9px; }
+  .stats { padding: 4px 7px; letter-spacing: 0; }
+  .stats .num { font-size: 14px; }
+}
+@media (max-width: 380px) {
+  .hud-top { padding-left: 8px; padding-right: 8px; }
+  .title-bar { gap: 6px; }
+  .title { font-size: 13.5px; letter-spacing: 0; }
+  .stats { font-size: 10px; padding: 3px 5px; }
+  .stats .num { font-size: 12.5px; }
+}
+@media (max-width: 340px) {
+  .title { font-size: 12.5px; }
+  .beta-mark { display: none; }
+}

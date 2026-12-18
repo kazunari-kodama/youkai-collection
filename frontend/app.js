@@ -84,6 +84,8 @@ const rallyState = {
   capturedIds: new Set(),
   /** 催しの結びの妖怪が、まだ一覧に出ていない（眷属がそろうと現れる） */
   finalePending: false,
+  /** 催しのラリーなら、その催しの名前（スタンプ帳の会場ボタンに出す） */
+  eventTitle: null,
 };
 let rallyMarkers = {};
 let _wakeLock = null;
@@ -1948,6 +1950,7 @@ async function activateRallyMode(key, data) {
   rallyState.key = key;
   rallyState.yokai = data.yokai;
   rallyState.finalePending = !!data.event?.finale_pending;
+  rallyState.eventTitle = data.event?.title || null;
 
   try {
     const col = await apiGet(`/rally/collection?deviceId=${encodeURIComponent(DEVICE_ID)}&key=${encodeURIComponent(key)}`);
@@ -1975,8 +1978,6 @@ async function restoreRallyFromStorage() {
 function updateRallyStats() {
   const btn = document.getElementById('btn-rally');
   const label = document.getElementById('rally-btn-label');
-  const areaBtn = document.getElementById('btn-rally-area');
-  if (areaBtn) areaBtn.style.display = rallyState.active ? '' : 'none';
   if (rallyState.active) {
     btn.classList.add('active');
     label.textContent = `スタンプ ${rallyState.capturedIds.size}/${rallyState.yokai.length}${rallyState.finalePending ? '+' : ''}`;
@@ -2049,6 +2050,12 @@ function openRallyCollection() {
 
   document.getElementById('rally-progress').textContent = `${done} / ${total}${rallyState.finalePending ? ' ＋ ？' : ''}`;
   document.getElementById('rally-complete-banner').style.display = isComplete ? 'block' : 'none';
+
+  // どの会場へ飛ぶのか分かるよう、催しの場所と名前をボタンに出す
+  const ev = typeof _eventByRally === 'function' ? _eventByRally(rallyState.key) : null;
+  const venueTitle = ev?.title || rallyState.eventTitle;
+  document.getElementById('rally-venue-place').textContent = ev?.place || '';
+  document.getElementById('rally-venue-title').textContent = venueTitle ? `「${venueTitle}」の会場へ` : 'ラリーの会場へ移動';
 
   const content = document.getElementById('rally-collection-content');
   let html = '<div class="collection-grid">';
