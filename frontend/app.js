@@ -84,6 +84,8 @@ const rallyState = {
   capturedIds: new Set(),
   /** 催しの結びの妖怪が、まだ一覧に出ていない（眷属がそろうと現れる） */
   finalePending: false,
+  /** 催しのラリーなら、その催しの名前（スタンプ帳の会場ボタンに出す） */
+  eventTitle: null,
 };
 let rallyMarkers = {};
 let _wakeLock = null;
@@ -351,7 +353,10 @@ function initMap() {
   }
 
   const visibleYoukai = youkaiData.filter((y) => !y.night_only || IS_NIGHT);
+  _markerViewBounds = map.getBounds().pad(MARKER_VIEW_PAD);
   visibleYoukai.forEach((y) => addYoukaiMarker(y));
+  map.on('moveend', cullMarkers);
+  cullMarkers();
 
   map.on('click', (e) => {
     if (state.debugMode) updatePlayerPosition(e.latlng.lat, e.latlng.lng);
@@ -364,6 +369,34 @@ function initMap() {
 
   document.getElementById('stat-total').textContent = visibleYoukai.length;
   updateStats();
+}
+
+// --- 画面の外の印を地図から外す -------------------------------
+// Leaflet は画面の外の印も DOM に持ち続ける。全国の妖怪（約300体）がそれぞれ揺れのアニメーションと
+// 光の影を持つため、そのままでは地図を開いているだけでスマホの描画が詰まり、物語のセリフ送りまで止まる。
+// 画面（＋周り半画面ぶん）に入る印だけを地図に載せ、地図を動かし終えるたびに入れ替える。
+const MARKER_VIEW_PAD = 0.5;
+const MARKER_FAR_ZOOM = 13;   // これ以下に引いた地図では、印の揺れを止める（数が多く、揺れも見分けられない）
+let _markerViewBounds = null;
+
+function _placeMarker(marker) {
+  if (!_markerViewBounds || _markerViewBounds.contains(marker.getLatLng())) marker.addTo(map);
+  return marker;
+}
+
+function cullMarkers() {
+  if (!map) return;
+  _markerViewBounds = map.getBounds().pad(MARKER_VIEW_PAD);
+  let added = false;
+  for (const { marker } of Object.values(youkaiMarkers)) {
+    const want = _markerViewBounds.contains(marker.getLatLng());
+    const has = map.hasLayer(marker);
+    if (want && !has) { marker.addTo(map); added = true; }
+    else if (!want && has) map.removeLayer(marker);
+  }
+  map.getContainer().classList.toggle('map-far', map.getZoom() <= MARKER_FAR_ZOOM);
+  // 載せ直した印は作り直されるので、手の届く印の光り方を付け直す（封印画面は開かない）
+  if (added && state.playerPos) _updateYoukaiRange(state.playerPos.lat, state.playerPos.lon, false);
 }
 
 function _hexToRgba(hex, alpha) {
@@ -456,7 +489,7 @@ function addYoukaiMarker(youkai) {
     iconSize: isCaptured ? [44, 44] : [sz, sz],
     iconAnchor: isCaptured ? [22, 22] : [sz / 2, sz / 2],
   });
-  const marker = L.marker([youkai.lat, youkai.lon], { icon }).addTo(map);
+  const marker = _placeMarker(L.marker([youkai.lat, youkai.lon], { icon }));
   marker.on('click', () => handleMarkerTap(youkai));
   youkaiMarkers[youkai.id] = { marker, data: youkai };
 }
@@ -525,6 +558,13 @@ function updatePlayerPosition(lat, lon, accuracy) {
       iconAnchor: [11, 11],
     });
     playerMarker = L.marker([lat, lon], { icon, zIndexOffset: 1000 }).addTo(map);
+    // 封印の届く範囲の円は専用の層に置き、明滅は層ごとの不透明度で行う（style.css .range-pane）。
+    // 円そのものの不透明度を動かすと、ほかの円や線と共有している地図の SVG を毎フレーム描き直してしまう
+    if (!map.getPane('rangePane')) {
+      const pane = map.createPane('rangePane');
+      pane.style.zIndex = 400;
+      pane.classList.add('range-pane');
+    }
     rangeCircle = L.circle([lat, lon], {
       radius: CAPTURE_RADIUS_M,
       color: '#c8302a',
@@ -533,29 +573,14 @@ function updatePlayerPosition(lat, lon, accuracy) {
       weight: 2,
       dashArray: '6 4',
       className: 'range-circle',
+      pane: 'rangePane',
     }).addTo(map);
   } else {
     playerMarker.setLatLng([lat, lon]);
     rangeCircle.setLatLng([lat, lon]);
   }
 
-  Object.values(youkaiMarkers).forEach(({ marker, data }) => {
-    if (capturedIds.has(data.id)) return;
-    const d = distanceMeters(lat, lon, data.lat, data.lon);
-    const el = marker.getElement();
-    if (!el) return;
-    const sealEl = el.querySelector('.hitodama-marker');
-    if (!sealEl) return;
-    if (d <= CAPTURE_RADIUS_M) {
-      sealEl.classList.add('in-range');
-      if (!isAnyModalOpen() && (!data.require_qr || (state.debugMode && !IS_QR_TEST))) {
-        if (data.require_qr) state.pendingQrCode = data.id;
-        triggerUnseal(data.id);
-      }
-    } else {
-      sealEl.classList.remove('in-range');
-    }
-  });
+  _updateYoukaiRange(lat, lon, true);
 
   _checkComputedSpawnsInRange(lat, lon);
   _maybeFetchSpawns(lat, lon);
@@ -587,6 +612,21 @@ function updatePlayerPosition(lat, lon, accuracy) {
       ? `デバッグ位置: ${lat.toFixed(5)}, ${lon.toFixed(5)}`
       : `現在地取得済 (${lat.toFixed(5)}, ${lon.toFixed(5)})`,
   );
+}
+
+/** 手の届く妖怪の印を光らせ、allowTrigger なら封印画面を開く。
+ *  印が画面の外で地図から外れていても（cullMarkers）、近さの判定と封印画面は止めない */
+function _updateYoukaiRange(lat, lon, allowTrigger) {
+  for (const { marker, data } of Object.values(youkaiMarkers)) {
+    if (capturedIds.has(data.id)) continue;
+    const inRange = distanceMeters(lat, lon, data.lat, data.lon) <= CAPTURE_RADIUS_M;
+    const sealEl = marker.getElement()?.querySelector('.hitodama-marker');
+    if (sealEl && sealEl.classList.contains('in-range') !== inRange) sealEl.classList.toggle('in-range', inRange);
+    if (inRange && allowTrigger && !isAnyModalOpen() && (!data.require_qr || (state.debugMode && !IS_QR_TEST))) {
+      if (data.require_qr) state.pendingQrCode = data.id;
+      triggerUnseal(data.id);
+    }
+  }
 }
 
 function startGeolocation() {
@@ -648,6 +688,37 @@ function centerOnPlayer() {
 function isAnyModalOpen() {
   return document.querySelector('.modal-overlay.show') !== null;
 }
+
+// --- 画面（モーダル）の開閉を body の印に写す -------------------------
+// style.css で「画面が開いている間は裏の地図・HUD のアニメーションを止める／描かない」ために使う。
+//   body.ov-modal: 何かの画面が開いている  body.ov-full: 物語か妖怪屋（不透明の全画面）が開いている
+//   body.ov-story: 物語が開いている
+// CSS の :has() で書くと、セリフの文字送りのたびにページ全体のスタイル計算がやり直しになって重いので、
+// 画面の開け閉め（body 直下の要素の class の変化）のときだけ付け直す。
+(function watchOverlays() {
+  const body = document.body;
+  const sync = () => {
+    let modal = false, full = false, story = false;
+    for (const el of body.children) {
+      const c = el.classList;
+      if (!c.contains('show')) continue;
+      if (c.contains('modal-overlay') || c.contains('reward-overlay')) modal = true;
+      if (c.contains('story-overlay') || c.contains('shop-overlay')) full = true;
+      if (c.contains('story-overlay')) story = true;
+    }
+    if (body.classList.contains('ov-modal') !== modal) body.classList.toggle('ov-modal', modal);
+    if (body.classList.contains('ov-full') !== full) body.classList.toggle('ov-full', full);
+    if (body.classList.contains('ov-story') !== story) body.classList.toggle('ov-story', story);
+  };
+  const classObserver = new MutationObserver(sync);
+  const watch = (el) => { if (el.nodeType === 1) classObserver.observe(el, { attributes: true, attributeFilter: ['class'] }); };
+  new MutationObserver((records) => {
+    for (const r of records) r.addedNodes.forEach(watch);
+    sync();
+  }).observe(body, { childList: true });
+  [...body.children].forEach(watch);
+  sync();
+})();
 
 const _unsealing = new Set();
 
@@ -1506,7 +1577,8 @@ function updateStats() {
 }
 
 function setStatus(msg) {
-  document.getElementById('status-bar').textContent = msg;
+  const el = document.getElementById('status-bar');
+  if (el.textContent !== msg) el.textContent = msg;
 }
 
 let _toastTimer = null;
@@ -1878,6 +1950,7 @@ async function activateRallyMode(key, data) {
   rallyState.key = key;
   rallyState.yokai = data.yokai;
   rallyState.finalePending = !!data.event?.finale_pending;
+  rallyState.eventTitle = data.event?.title || null;
 
   try {
     const col = await apiGet(`/rally/collection?deviceId=${encodeURIComponent(DEVICE_ID)}&key=${encodeURIComponent(key)}`);
@@ -1905,8 +1978,6 @@ async function restoreRallyFromStorage() {
 function updateRallyStats() {
   const btn = document.getElementById('btn-rally');
   const label = document.getElementById('rally-btn-label');
-  const areaBtn = document.getElementById('btn-rally-area');
-  if (areaBtn) areaBtn.style.display = rallyState.active ? '' : 'none';
   if (rallyState.active) {
     btn.classList.add('active');
     label.textContent = `スタンプ ${rallyState.capturedIds.size}/${rallyState.yokai.length}${rallyState.finalePending ? '+' : ''}`;
@@ -1979,6 +2050,12 @@ function openRallyCollection() {
 
   document.getElementById('rally-progress').textContent = `${done} / ${total}${rallyState.finalePending ? ' ＋ ？' : ''}`;
   document.getElementById('rally-complete-banner').style.display = isComplete ? 'block' : 'none';
+
+  // どの会場へ飛ぶのか分かるよう、催しの場所と名前をボタンに出す
+  const ev = typeof _eventByRally === 'function' ? _eventByRally(rallyState.key) : null;
+  const venueTitle = ev?.title || rallyState.eventTitle;
+  document.getElementById('rally-venue-place').textContent = ev?.place || '';
+  document.getElementById('rally-venue-title').textContent = venueTitle ? `「${venueTitle}」の会場へ` : 'ラリーの会場へ移動';
 
   const content = document.getElementById('rally-collection-content');
   let html = '<div class="collection-grid">';
@@ -2096,12 +2173,35 @@ function openQrScanner(youkaiId, onData = null) {
   _startQrCamera();
 }
 
+// QR の読み取り部品（jsQR）は使うときだけ読み込む（起動時の読み込み・解析を軽くする）
+const JSQR_SRC = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';
+let _jsqrLoading = null;
+function _loadJsQR() {
+  if (typeof jsQR === 'function') return Promise.resolve();
+  if (!_jsqrLoading) {
+    _jsqrLoading = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = JSQR_SRC;
+      s.onload = resolve;
+      s.onerror = () => { _jsqrLoading = null; reject(new Error('jsQR load failed')); };
+      document.head.appendChild(s);
+    });
+  }
+  return _jsqrLoading;
+}
+
+const QR_SCAN_INTERVAL_MS = 120;  // 毎フレーム解析すると画面全体が重くなるので、1秒に8回ほどに抑える
+const QR_SCAN_MAX_W = 640;        // 解析は縮小した画で行う（QR の読み取りには十分）
+let _qrLastScan = 0;
+
 async function _startQrCamera() {
   try {
+    const jsqrReady = _loadJsQR();
     _qrStream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: { ideal: 'environment' } },
       audio: false,
     });
+    await jsqrReady;
     if (!_qrTargetId && !_qrOnData) { _qrStream.getTracks().forEach((t) => t.stop()); _qrStream = null; return; }
     const video = document.getElementById('qr-video');
     video.srcObject = _qrStream;
@@ -2116,12 +2216,17 @@ async function _startQrCamera() {
 function _scanQrFrame() {
   if (!_qrTargetId && !_qrOnData) return;
   const video = document.getElementById('qr-video');
+  const now = performance.now();
+  if (now - _qrLastScan < QR_SCAN_INTERVAL_MS) { _qrAnimFrame = requestAnimationFrame(_scanQrFrame); return; }
+  _qrLastScan = now;
   if (video.readyState === video.HAVE_ENOUGH_DATA) {
     const canvas = document.getElementById('qr-canvas');
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
+    const scale = Math.min(1, QR_SCAN_MAX_W / (video.videoWidth || QR_SCAN_MAX_W));
+    const w = Math.round(video.videoWidth * scale), h = Math.round(video.videoHeight * scale);
+    if (canvas.width !== w) canvas.width = w;
+    if (canvas.height !== h) canvas.height = h;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(video, 0, 0);
+    ctx.drawImage(video, 0, 0, w, h);
     const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const code = jsQR(imageData.data, imageData.width, imageData.height, { inversionAttempts: 'dontInvert' });
     if (code && _qrOnData) {
