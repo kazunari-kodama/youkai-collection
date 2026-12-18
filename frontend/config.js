@@ -7,6 +7,15 @@ const API_BASE_URL = 'https://5rmuhg7c8d.execute-api.ap-northeast-1.amazonaws.co
 // 本番では ?debug=1 を無効化（位置偽装・データリセット等の不正利用を防止）
 const IS_DEV = ['localhost', '127.0.0.1'].includes(location.hostname);
 
+/**
+ * 遊びの記録を Google Analytics に送る（イベント名・中身は GA の「イベント」に出る）。
+ * 手元（localhost）では送らない。失敗しても遊びは止めない
+ */
+function track(name, params = {}) {
+  if (IS_DEV || typeof gtag !== 'function') return;
+  try { gtag('event', name, params); } catch { /* 無視 */ }
+}
+
 // ナイトタイムフラグ: 17時〜翌5時を夜とする
 const IS_NIGHT = new URLSearchParams(location.search).get('night') === '1'
   || (() => { const h = new Date().getHours(); return h >= 17 || h < 8; })();

@@ -314,6 +314,7 @@ function openLoginModal({ mode = 'login', lead = '' } = {}) {
     accountRenderChip();
     if (!IS_DEV) _adminDebugInit();
     showToast('ログインした', 2000);
+    track('login', { method: 'email' });
     // この端末の記録とアカウントの記録をつなぐ（切り替え・選択が要るときは案内が出る）
     _acHandle(await _acLink(r.id));
   };
@@ -396,6 +397,7 @@ function openLoginModal({ mode = 'login', lead = '' } = {}) {
     _acPool().signUp(email, password, attrs, null, (e2, result) => {
       busy(false);
       if (e2) { err.textContent = _acErrorText(e2); return; }
+      track('sign_up', { method: 'email' });
       if (result?.userConfirmed) { finishLogin(email, password); return; }
       toConfirm(email, password);
     }, AC_CLIENT_METADATA);
